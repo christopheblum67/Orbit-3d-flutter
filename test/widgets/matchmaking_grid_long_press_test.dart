@@ -1,8 +1,13 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_3d_flutter/core/widgets/media_card.dart';
+import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
+import 'package:orbit_3d_flutter/core/theme/app_theme.dart';
 import 'package:orbit_3d_flutter/features/matchmaking/matchmaking_screen.dart';
 import 'package:orbit_3d_flutter/features/matchmaking/widgets/matchmaking_tab.dart';
 import 'package:orbit_3d_flutter/features/matchmaking/widgets/prolong_decision_sheet.dart';
@@ -76,6 +81,81 @@ void main() {
     favoriteGenres: const [],
   );
   final other = profile.copyWith(id: 'two', firstName: 'Camille');
+
+  for (final kind in RecommendationKind.values) {
+    testWidgets('focused decision backgrounds are solid for ${kind.name}',
+        (tester) async {
+      tester.view.physicalSize = const Size(800, 600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final tvMode = TvModeNotifier()..enable();
+      addTearDown(tvMode.dispose);
+      final reco = Recommendation.fromMetadata(kind: kind, id: '1', title: 'Test');
+      final boundaryKey = GlobalKey();
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          tvModeNotifierProvider.overrideWithValue(tvMode),
+          currentProfileProvider.overrideWithBuild((ref, notifier) => profile),
+          activeSubscriptionProvider.overrideWith((ref) => null),
+        ],
+        child: RepaintBoundary(
+          key: boundaryKey,
+          child: MaterialApp(
+            theme: AppTheme.darkTheme(),
+            locale: const Locale('fr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(body: Consumer(builder: (context, ref, _) {
+              return TextButton(
+                onPressed: () => showProlongDecision(context, ref, reco),
+                child: const Text('Ouvrir'),
+              );
+            })),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('Ouvrir'));
+      await tester.pumpAndSettle();
+      final options = [
+        kind == RecommendationKind.movie ? 'Film déjà vu' : 'Série déjà vue',
+        'Pas intéressé',
+        'Ajouter aux favoris',
+      ];
+      for (final label in options) {
+        final text = find.text(label);
+        expect(Focus.of(tester.element(text)).hasPrimaryFocus, isTrue);
+        final material = find.ancestor(of: text, matching: find.byType(Material)).first;
+        final rect = tester.getRect(material);
+        final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(boundaryKey));
+        final origin = tester.getTopLeft(find.byKey(boundaryKey));
+        final x = (rect.left - origin.dx + 8).round();
+        final ys = [
+          (rect.top - origin.dy + 12).round(),
+          (rect.center.dy - origin.dy).round(),
+          (rect.bottom - origin.dy - 12).round(),
+        ];
+        final pixels = (await tester.runAsync(() async {
+          final image = await boundary.toImage();
+          final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+          final data = bytes!.buffer.asUint8List();
+          final result = [
+            for (final y in ys)
+              data.sublist((y * image.width + x) * 4, (y * image.width + x) * 4 + 3),
+          ];
+          image.dispose();
+          return result;
+        }))!;
+        expect(pixels[1], pixels[0]);
+        expect(pixels[2], pixels[0]);
+        if (label != options.last) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+          await tester.pumpAndSettle();
+        }
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('keeps focus on the same recommendation after reranking',
       (tester) async {

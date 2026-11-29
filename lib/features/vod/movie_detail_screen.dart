@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:orbit_3d_flutter/core/widgets/directional_focus_boundary.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_cached_image.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_loading_cinematic.dart';
@@ -28,52 +29,145 @@ import 'package:orbit_3d_flutter/services/playback_progress_service.dart';
 
 /// Page intermédiaire d'un film VOD : toutes les infos enrichies (TMDB/TVmaze/OMDB/IA)
 /// + bouton « Démarrer » et bouton « Reprendre » (si progression existe).
-class MovieDetailScreen extends ConsumerWidget {
+class MovieDetailScreen extends ConsumerStatefulWidget {
   const MovieDetailScreen({super.key, required this.movie});
 
   final Movie movie;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MovieDetailScreen> createState() => _MovieDetailScreenState();
+}
+
+class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
+  final _startFocus = FocusNode(debugLabel: 'Start movie');
+  final _resumeFocus = FocusNode(debugLabel: 'Resume movie');
+  bool _waitingForResumeFocus = false;
+
+  @override
+  void dispose() {
+    _startFocus.dispose();
+    _resumeFocus.dispose();
+    super.dispose();
+  }
+
+  bool get _hasProgress {
+    final profileId = ref.read(currentProfileProvider)?.id ?? '';
+    final id = PlaybackProgressService.idForProfile(
+      profileId,
+      'movie-${widget.movie.id}',
+    );
+    return ref.read(playbackProgressServiceProvider).get(id)?.hasProgress ==
+        true;
+  }
+
+  void _focusPlaybackButton(FocusNode target) {
+    final targetContext = target.context;
+    if (targetContext == null || !target.canRequestFocus) return;
+    target.requestFocus();
+    Scrollable.ensureVisible(
+      targetContext,
+      alignment: 0.5,
+      duration: const Duration(milliseconds: 150),
+    );
+  }
+
+  void _focusResumeIfReady() {
+    if (!_waitingForResumeFocus ||
+        !mounted ||
+        ModalRoute.of(context)?.isCurrent != true ||
+        !_hasProgress) return;
+    _waitingForResumeFocus = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted &&
+          ModalRoute.of(context)?.isCurrent == true &&
+          _resumeFocus.canRequestFocus) {
+        _focusPlaybackButton(_resumeFocus);
+      }
+    });
+  }
+
+  void _onPlayerReturned() {
+    if (!mounted) return;
+    _waitingForResumeFocus = true;
+    _focusResumeIfReady();
+  }
+
+  KeyEventResult _onHeaderKey(FocusNode node, KeyEvent event) {
+    if ((event is KeyDownEvent || event is KeyRepeatEvent) &&
+        event.logicalKey == LogicalKeyboardKey.arrowDown) {
+      final target = _hasProgress ? _resumeFocus : _startFocus;
+      if (target.context != null && target.canRequestFocus) {
+        _focusPlaybackButton(target);
+        return KeyEventResult.handled;
+      }
+    }
+    return KeyEventResult.ignored;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(playbackProgressServiceProvider, (_, __) {
+      _focusResumeIfReady();
+    });
+    final movie = widget.movie;
     final l = AppLocalizations.of(context);
     final detailAsync = ref.watch(movieDetailProvider(movie));
 
     return Scaffold(
       appBar: AppBar(
         leading: context.canPop()
-            ? TvFocus(
-                onActivate: () => context.pop(),
-                child: IconButton(
-                  icon: const Icon(Icons.arrow_back_rounded),
-                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                  onPressed: () => context.pop(),
+            ? Focus(
+                canRequestFocus: false,
+                onKeyEvent: _onHeaderKey,
+                child: TvFocus(
+                  onActivate: () => context.pop(),
+                  child: IconButton(
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                    onPressed: () => context.pop(),
+                  ),
                 ),
               )
             : null,
         title: Text(movie.title.isEmpty ? 'Détail' : movie.title),
         actions: [
-          FavoriteToggle(
-            entry: FavoriteEntry(
-              type: ContentType.vod,
-              id: movie.id,
-              title: movie.title,
-              posterUrl: movie.posterUrl,
-              subtitle: movie.year > 0 ? '${movie.year}' : '',
-              streamUrl: movie.streamUrl,
+          Focus(
+            canRequestFocus: false,
+            onKeyEvent: _onHeaderKey,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FavoriteToggle(
+                  entry: FavoriteEntry(
+                    type: ContentType.vod,
+                    id: movie.id,
+                    title: movie.title,
+                    posterUrl: movie.posterUrl,
+                    subtitle: movie.year > 0 ? '${movie.year}' : '',
+                    streamUrl: movie.streamUrl,
+                  ),
+                ),
+                DownloadButton(
+                  mediaItemId: movie.id,
+                  title: movie.title,
+                  streamUrl: movie.streamUrl,
+                  posterUrl: movie.posterUrl,
+                  contentType: 'vod',
+                ),
+              ],
             ),
-          ),
-          DownloadButton(
-            mediaItemId: movie.id,
-            title: movie.title,
-            streamUrl: movie.streamUrl,
-            posterUrl: movie.posterUrl,
-            contentType: 'vod',
           ),
         ],
       ),
       body: detailAsync.when(
         data: (detail) => TvScrollToTop(
-          child: _MovieDetailContent(detail: detail, movie: movie),
+          child: _MovieDetailContent(
+            detail: detail,
+            movie: movie,
+            startFocus: _startFocus,
+            resumeFocus: _resumeFocus,
+            onPlayerReturned: _onPlayerReturned,
+          ),
         ),
         loading: () => const Center(child: OrbitDelayedLoadingIndicator()),
         error: (err, _) => Center(
@@ -97,21 +191,30 @@ class MovieDetailScreen extends ConsumerWidget {
 }
 
 class _MovieDetailContent extends ConsumerWidget {
-  const _MovieDetailContent({required this.detail, required this.movie});
+  const _MovieDetailContent({
+    required this.detail,
+    required this.movie,
+    required this.startFocus,
+    required this.resumeFocus,
+    required this.onPlayerReturned,
+  });
 
   final MovieDetail detail;
   final Movie movie;
+  final FocusNode startFocus;
+  final FocusNode resumeFocus;
+  final VoidCallback onPlayerReturned;
 
   String _progressId(String profileId) =>
       PlaybackProgressService.idForProfile(profileId, 'movie-${movie.id}');
 
-  void _openPlayer(
+  Future<void> _openPlayer(
     BuildContext context, {
     required String progressId,
     int? positionMs,
-  }) {
+  }) async {
     final rating = detail.rating > 0 ? detail.rating : movie.rating;
-    context.push(
+    await context.push(
       '/player',
       extra: PlayerRouteData(
         streamUrl: movie.streamUrl,
@@ -140,6 +243,7 @@ class _MovieDetailContent extends ConsumerWidget {
         ),
       ),
     );
+    onPlayerReturned();
   }
 
   @override
@@ -408,6 +512,8 @@ class _MovieDetailContent extends ConsumerWidget {
           ),
           const SizedBox(height: 20),
           MoviePlaybackActions(
+            startFocusNode: startFocus,
+            resumeFocusNode: resumeFocus,
             onStart: () => _openPlayer(context, progressId: progressId),
             onResume: hasProgress
                 ? () => _openPlayer(

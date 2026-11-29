@@ -268,7 +268,7 @@ class _ProlongDecisionSheetState extends State<_ProlongDecisionSheet> {
   }
 }
 
-class _DecisionTile extends StatelessWidget {
+class _DecisionTile extends StatefulWidget {
   const _DecisionTile({
     required this.icon,
     required this.label,
@@ -286,43 +286,61 @@ class _DecisionTile extends StatelessWidget {
   final bool autofocus;
 
   @override
+  State<_DecisionTile> createState() => _DecisionTileState();
+}
+
+class _DecisionTileState extends State<_DecisionTile> {
+  bool _focused = false;
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color:
-          selected ? scheme.primaryContainer : scheme.surfaceContainerHighest,
+    return InkWell(
+      canRequestFocus: false,
+      onTap: widget.onTap,
       borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        canRequestFocus: false,
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: TvFocus(
-          autofocus: autofocus,
-          onActivate: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                Icon(icon, color: scheme.onSurfaceVariant),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(label,
-                          style: Theme.of(context).textTheme.titleSmall),
-                      const SizedBox(height: 2),
-                      Text(
-                        detail,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                      ),
-                    ],
+      child: TvFocus(
+        autofocus: widget.autofocus,
+        onActivate: widget.onTap,
+        onFocusChange: (focused) => setState(() => _focused = focused),
+        child: Padding(
+          padding: const EdgeInsets.all(3),
+          child: Material(
+            color: widget.selected
+                ? scheme.primaryContainer
+                : _focused
+                    ? Color.alphaBlend(
+                        scheme.primary.withValues(alpha: 0.08),
+                        scheme.surfaceContainerHighest,
+                      )
+                    : scheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(10),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  Icon(widget.icon, color: scheme.onSurfaceVariant),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(widget.label,
+                            style: Theme.of(context).textTheme.titleSmall),
+                        const SizedBox(height: 2),
+                        Text(
+                          widget.detail,
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
-              ],
+                  Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
+                ],
+              ),
             ),
           ),
         ),
