@@ -355,7 +355,7 @@ class _MatchmakingTabState extends ConsumerState<MatchmakingTab> {
     final async = ref.watch(matchmakingTabProvider(profile.id));
     return async.when(
       skipLoadingOnRefresh: false,
-      skipLoadingOnReload: true,
+      skipLoadingOnReload: false,
       data: (tab) {
         final list = _sortScored(_isMovie ? tab.movies : tab.series);
         if (list.isEmpty) return _emptyState();
@@ -454,7 +454,7 @@ class _MatchmakingTabState extends ConsumerState<MatchmakingTab> {
     final async = ref.watch(matchmakingGroupTabProvider(group));
     return async.when(
       skipLoadingOnRefresh: false,
-      skipLoadingOnReload: true,
+      skipLoadingOnReload: false,
       data: (tab) {
         final list = _sortGrouped(_isMovie ? tab.movies : tab.series);
         if (list.isEmpty) return _emptyState(group: true);
@@ -472,8 +472,6 @@ class _MatchmakingTabState extends ConsumerState<MatchmakingTab> {
   /// (catalogue en cours de chargement, ou calcul des recommandations).
   Widget _loadingView() {
     final l = AppLocalizations.of(context);
-    final catalogLoading = ref.watch(moviesProvider).isLoading ||
-        ref.watch(seriesProvider).isLoading;
     final scheme = Theme.of(context).colorScheme;
     return Center(
       child: Column(
@@ -496,9 +494,7 @@ class _MatchmakingTabState extends ConsumerState<MatchmakingTab> {
           ),
           const SizedBox(height: 16),
           Text(
-            catalogLoading
-                ? l.recommendationLoadingCatalog
-                : l.recommendationBuilding,
+            l.recommendationBuilding,
             textAlign: TextAlign.center,
             style: TextStyle(color: scheme.onSurface, fontSize: 16),
           ),

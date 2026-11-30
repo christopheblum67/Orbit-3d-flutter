@@ -471,6 +471,7 @@
     "subscriptionDuplicateHelp":  "Possible duplicate: several subscriptions have the same configuration. None were deleted; their favorites may differ.",
     "subscriptionRefreshActive":  "Force update of the active subscription",
     "subscriptionActivationFailed":  "Could not activate the subscription.",
+    "subscriptionRestartFailed":  "Could not restart. Check the subscription, then restart the app manually.",
     "subscriptionDeleteTitle":  "Delete subscription?",
     "subscriptionDeleteHelp":  "Delete “{name}”? This action cannot be undone.",
     "subscriptionNoActive":  "No active subscription. Select one or add a new one.",

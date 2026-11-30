@@ -27,6 +27,86 @@ import 'package:orbit_3d_flutter/services/stream_audio_tracks.dart';
 import 'package:orbit_3d_flutter/services/stream_subtitle_tracks.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 import 'package:orbit_3d_flutter/features/widgets/translated_synopsis_view.dart';
+import 'package:orbit_3d_flutter/features/downloads/download_access.dart';
+import 'package:orbit_3d_flutter/models/download.dart';
+import 'package:orbit_3d_flutter/providers/vod_category_filter_provider.dart';
+import 'package:orbit_3d_flutter/services/download_snapshot.dart';
+
+class OfflineSeriesDetailScreen extends ConsumerWidget {
+  const OfflineSeriesDetailScreen({super.key, required this.task});
+
+  final DownloadTask task;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final filter = ref.watch(contentFilterProvider);
+    final categories = ref.watch(vodCategoryFilterProvider);
+    final activeId = ref.watch(activeSubscriptionProvider)?.id;
+    final visible = (task.subscriptionId == null ||
+            task.subscriptionId == activeId) &&
+        isDownloadVisible(
+      task,
+      filter,
+      categories,
+    );
+    final downloadedTasks = ref.watch(downloadTasksStreamProvider).value;
+    final snapshot = readDownloadSnapshot(task);
+    if (!visible || snapshot is! DownloadEpisodeSnapshot) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l.series)),
+        body: Center(child: Text(l.detailUnavailable)),
+      );
+    }
+    final series = snapshot.series;
+    final detail = snapshot.detail ?? SeriesDetail.fromSeries(series);
+    final episodes = <(DownloadEpisodeSnapshot, DownloadTask)>[];
+    final tasks = <DownloadTask>[...?downloadedTasks, task];
+    final seen = <String>{};
+    for (final item in tasks) {
+      if (!seen.add(item.id) ||
+          !item.isCompleted ||
+          item.seriesId != series.id ||
+          item.subscriptionId != task.subscriptionId ||
+          !isDownloadVisible(item, filter, categories)) continue;
+      final saved = readDownloadSnapshot(item);
+      if (saved is DownloadEpisodeSnapshot) episodes.add((saved, item));
+    }
+    episodes.sort((a, b) {
+      final bySeason = a.$1.episode.season.compareTo(b.$1.episode.season);
+      return bySeason != 0
+          ? bySeason
+          : a.$1.episode.episodeNumber.compareTo(b.$1.episode.episodeNumber);
+    });
+    return Scaffold(
+      appBar: AppBar(title: Text(series.title)),
+      body: ListView(
+        children: [
+          _SeriesHeader(series: detail, baseSeries: series, l: l, offline: true),
+          for (final (saved, item) in episodes)
+            Builder(builder: (context) {
+              final episode = saved.episode;
+              final number = 'S${episode.season.toString().padLeft(2, '0')}'
+                  'E${episode.episodeNumber.toString().padLeft(2, '0')}';
+              void open() {
+                if (canOpenDownloadedContent(context, item)) {
+                  context.push('/episode/detail', extra: (saved, item));
+                }
+              }
+              return TvFocus(
+                onActivate: open,
+                child: ListTile(
+                  leading: const Icon(Icons.download_done),
+                  title: Text('$number — ${episode.title}'),
+                  onTap: open,
+                ),
+              );
+            }),
+        ],
+      ),
+    );
+  }
+}
 
 class SeriesDetailScreen extends ConsumerWidget {
   const SeriesDetailScreen({
@@ -451,11 +531,13 @@ class _SeriesHeader extends ConsumerWidget {
     required this.series,
     required this.baseSeries,
     required this.l,
+    this.offline = false,
   });
 
   final SeriesDetail series;
   final Series baseSeries;
   final AppLocalizations l;
+  final bool offline;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -605,7 +687,12 @@ class _SeriesHeader extends ConsumerWidget {
               ),
             ],
           ),
-          if (series.description.isNotEmpty)
+          if (series.description.isNotEmpty && offline)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(series.description),
+            )
+          else if (series.description.isNotEmpty)
             // Synopsis traduit si la source n'est pas en français. `isSeries`
             // aiguille la résolution TMDB vers `/search/tv` + `/tv/{id}` : le
             // chemin film ne trouvait rien et les synopsis restaient en anglais.
@@ -618,12 +705,19 @@ class _SeriesHeader extends ConsumerWidget {
           // Cast principal (compact)
           const SizedBox(height: 12),
           if (series.cast.isNotEmpty)
-            CompactCastCarousel(
-              actors: series.cast,
-              title: l.mainCast,
-              maxVisible: 8,
-              onActorTap: (actor) =>
-                  context.push('/actor/detail', extra: actor),
+            ExcludeFocus(
+              excluding: offline,
+              child: IgnorePointer(
+                ignoring: offline,
+                child: CompactCastCarousel(
+                  actors: series.cast,
+                  title: l.mainCast,
+                  maxVisible: 8,
+                  onActorTap: offline
+                      ? null
+                      : (actor) => context.push('/actor/detail', extra: actor),
+                ),
+              ),
             )
           else
             Padding(

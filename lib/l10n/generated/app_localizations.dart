@@ -3790,6 +3790,12 @@ abstract class AppLocalizations {
   /// **'Impossible d’activer l’abonnement.'**
   String get subscriptionActivationFailed;
 
+  /// No description provided for @subscriptionRestartFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de redémarrer. Vérifiez l’abonnement puis relancez l’application manuellement.'**
+  String get subscriptionRestartFailed;
+
   /// No description provided for @subscriptionDeleteTitle.
   ///
   /// In fr, this message translates to:

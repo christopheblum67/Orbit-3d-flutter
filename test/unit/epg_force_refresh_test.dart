@@ -13,7 +13,11 @@ class _FakeApi extends ApiService {
   Future<String?> resolveSubscriptionCacheKey() async => null;
 
   @override
-  Future<List<EPGProgram>> fetchEpg() {
+  Future<List<EPGProgram>> fetchEpg({
+    Set<String>? channels,
+    DateTime? windowStart,
+    DateTime? horizon,
+  }) {
     calls++;
     if (calls == 1) return first.future;
     return Future.value([_program('new')]);

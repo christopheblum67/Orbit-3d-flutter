@@ -43,6 +43,7 @@ class Movie {
   final double rating;
   final String pegi;
   final String categoryId;
+  final bool isCatalogSummary;
 
   // Composants minimaux pour construire l'URL à la demande
   final String _streamId;
@@ -87,6 +88,7 @@ class Movie {
     required String streamId,
     String containerExtension = '',
     this.categoryId = '',
+    this.isCatalogSummary = false,
     this.cast = const [],
     this.crew = const [],
     this.keywords = const <String>[],
@@ -131,6 +133,7 @@ class Movie {
         rating: 0,
         pegi: '',
         streamId: streamId,
+        isCatalogSummary: true,
       );
 
   bool get isNew => isRecentlyAdded(addedDate);
@@ -307,8 +310,8 @@ class Movie {
       streamId: map['stream_id']?.toString() ?? '',
       containerExtension: map['container_extension']?.toString() ?? '',
       categoryId: map['category_id']?.toString() ?? '',
-      cast: castList,
-      crew: crewList,
+      cast: castList.isEmpty ? const <Actor>[] : castList,
+      crew: crewList.isEmpty ? const <CrewMember>[] : crewList,
       keywords: keywordsRaw.isEmpty ? const <String>[] : keywordsRaw,
       runtime: runtimeRaw > 0 ? runtimeRaw : 0,
       budget: budgetRaw > 0 ? budgetRaw : 0,
@@ -335,6 +338,7 @@ class Movie {
     String? streamId,
     String? containerExtension,
     String? categoryId,
+    bool? isCatalogSummary,
     List<Actor>? cast,
     List<CrewMember>? crew,
     List<String>? keywords,
@@ -361,6 +365,7 @@ class Movie {
       streamId: streamId ?? _streamId,
       containerExtension: containerExtension ?? _containerExtension,
       categoryId: categoryId ?? this.categoryId,
+      isCatalogSummary: isCatalogSummary ?? this.isCatalogSummary,
       cast: cast ?? this.cast,
       crew: crew ?? this.crew,
       keywords: keywords ?? this.keywords,

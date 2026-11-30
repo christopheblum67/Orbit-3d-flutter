@@ -179,7 +179,14 @@ class EPGDataCache {
     }
 
     final allowed = allowedChannelKeys?.call();
-    final fetched = await api.fetchEpg();
+    final now = DateTime.now();
+    final dayStart = EpgDayWindow.ofNow().start;
+    final horizon = now.add(const Duration(hours: EpgBufferStore.horizonHours));
+    final fetched = await api.fetchEpg(
+      channels: allowed,
+      windowStart: dayStart,
+      horizon: horizon,
+    );
     final programs = (allowed == null || allowed.isEmpty)
         ? fetched
         : fetched
@@ -193,9 +200,6 @@ class EPGDataCache {
     // que le dump XMLTV la contenait — 93 128 entrées récupérées, aucune
     // affichée. Couper à minuit couvre la journée affichée sans garder les
     // semaines précédentes contenues dans le dump.
-    final now = DateTime.now();
-    final dayStart = EpgDayWindow.ofNow().start;
-    final horizon = now.add(const Duration(hours: EpgBufferStore.horizonHours));
     final projected = EpgBufferStore.project(
       programs,
       windowStart: dayStart,

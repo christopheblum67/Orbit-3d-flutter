@@ -82,13 +82,14 @@ class DownloadTaskAdapter extends TypeAdapter<DownloadTask> {
       headers: (fields[19] as Map?)?.cast<String, String>(),
       downloadValidator: fields[20] as String?,
       subscriptionId: fields[21] as String?,
+      metadataSnapshot: fields[22] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, DownloadTask obj) {
     writer
-      ..writeByte(22)
+      ..writeByte(23)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -132,7 +133,9 @@ class DownloadTaskAdapter extends TypeAdapter<DownloadTask> {
       ..writeByte(20)
       ..write(obj.downloadValidator)
       ..writeByte(21)
-      ..write(obj.subscriptionId);
+      ..write(obj.subscriptionId)
+      ..writeByte(22)
+      ..write(obj.metadataSnapshot);
   }
 
   @override

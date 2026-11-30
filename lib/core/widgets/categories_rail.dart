@@ -46,12 +46,11 @@ class CategoriesRail extends StatelessWidget {
       ),
       child: EdgeLockedFocusGroup(
         axis: Axis.vertical,
-        child: ListView(
+        child: SingleChildScrollView(
           // Toutes les tuiles restent construites : le focus D-pad doit pouvoir
           // atteindre les catégories hors écran.
-          cacheExtent: double.infinity,
           padding: const EdgeInsets.symmetric(vertical: 12),
-          children: [
+          child: Column(children: [
             if (isWide)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
@@ -78,7 +77,7 @@ class CategoriesRail extends StatelessWidget {
                 compact: !isWide,
                 onTap: () => onSelected(category.id),
               ),
-          ],
+          ]),
         ),
       ),
     );

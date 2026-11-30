@@ -31,5 +31,25 @@ void main() {
       expect(movie.title, 'Une action');
       expect(movie.year, 2020);
     });
+
+    test('catalogue entries share empty credits without losing populated ones',
+        () {
+      final first = Movie.fromMap({'stream_id': 1});
+      final second = Movie.fromMap({'stream_id': 2});
+      final detailed = Movie.fromMap({
+        'stream_id': 3,
+        'cast': [
+          {'name': 'Alice'},
+        ],
+        'crew': [
+          {'name': 'Bob', 'department': 'Directing'},
+        ],
+      });
+
+      expect(identical(first.cast, second.cast), isTrue);
+      expect(identical(first.crew, second.crew), isTrue);
+      expect(detailed.cast.single.name, 'Alice');
+      expect(detailed.crew.single.name, 'Bob');
+    });
   });
 }

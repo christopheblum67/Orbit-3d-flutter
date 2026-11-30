@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,8 +7,19 @@ import 'package:orbit_3d_flutter/core/widgets/orbit_cached_image.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 import 'package:orbit_3d_flutter/models/download.dart';
+import 'package:orbit_3d_flutter/models/movie.dart';
+import 'package:orbit_3d_flutter/models/movie_detail.dart';
+import 'package:orbit_3d_flutter/features/downloads/download_access.dart';
+import 'package:orbit_3d_flutter/features/downloads/download_file.dart';
+import 'package:orbit_3d_flutter/features/player/player_route_data.dart';
+import 'package:orbit_3d_flutter/providers/content_filter_provider.dart';
+import 'package:orbit_3d_flutter/providers/core_providers.dart';
+import 'package:orbit_3d_flutter/providers/advanced_settings_provider.dart';
 import 'package:orbit_3d_flutter/providers/download_providers.dart';
+import 'package:orbit_3d_flutter/providers/vod_category_filter_provider.dart';
 import 'package:orbit_3d_flutter/services/download_manager.dart';
+import 'package:orbit_3d_flutter/services/download_snapshot.dart';
+import 'package:orbit_3d_flutter/services/playback_progress_service.dart';
 
 /// Écran de gestion des téléchargements hors-ligne.
 class DownloadsScreen extends ConsumerWidget {
@@ -107,15 +117,18 @@ int downloadStatusOrder(DownloadStatus status) {
 /// `DownloadTile` exige six callbacks, dont l'ouverture du contenu, qui
 /// reposait sur du code privé. Dupliquer cette logique aurait produit deux
 /// listes qui divergent au premier correctif.
-class DownloadList extends StatelessWidget {
+class DownloadList extends ConsumerWidget {
   const DownloadList({super.key, required this.tasks});
 
   final List<DownloadTask> tasks;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final manager = DownloadManager();
-    final sorted = [...tasks]..sort((a, b) {
+    final filter = ref.watch(contentFilterProvider);
+    final categories = ref.watch(vodCategoryFilterProvider);
+    final sorted = tasks.where((task) => isDownloadVisible(task, filter, categories)).toList()
+      ..sort((a, b) {
         final byStatus = downloadStatusOrder(a.status)
             .compareTo(downloadStatusOrder(b.status));
         if (byStatus != 0) return byStatus;
@@ -150,34 +163,40 @@ class DownloadList extends StatelessWidget {
   }
 }
 
-/// Ouvre le contenu d'un téléchargement terminé.
-///
-/// Les routes `/live/detail` et `/replay/detail` n'existent pas : y naviguer
-/// depuis une liste ne pouvait donc rien ouvrir. On renvoie vers l'accueil
-/// plutôt que de pousser une route inconnue.
+/// Ouvre la fiche conservée avec le fichier téléchargé.
 void openDownloadedContent(BuildContext context, DownloadTask task) {
-  final id = task.mediaItemId;
-  final seriesId = task.seriesId;
-  final season = task.seasonNumber;
-  final episode = task.episodeNumber;
-
+  final l = AppLocalizations.of(context);
+  if (!canOpenDownloadedContent(context, task)) return;
+  final snapshot = readDownloadSnapshot(task);
   switch (task.contentType) {
     case 'vod':
-      context.go('/vod/detail', extra: {'id': id});
-    case 'series':
-      if (seriesId != null && season != null && episode != null) {
-        // L'écran de détail d'épisode gère l'extra, on garde l'existant.
-        context.go(
-          '/episode/detail',
-          extra: {
-            'seriesId': seriesId,
-            'season': season,
-            'episode': episode,
-          },
+      final movie = Movie(
+        id: task.mediaItemId,
+        title: task.title,
+        description: '',
+        posterUrl: task.posterUrl ?? '',
+        year: 0,
+        genre: '',
+        director: '',
+        rating: 0,
+        pegi: '',
+        streamId: task.streamUrl,
+      );
+      final details = snapshot is DownloadMovieSnapshot
+          ? snapshot
+          : DownloadMovieSnapshot(movie: movie, detail: MovieDetail.fromMovie(movie));
+      if (snapshot == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l.detailUnavailable)),
         );
-      } else if (seriesId != null) {
-        context.go(
-          '/series/detail?id=${Uri.encodeComponent(seriesId)}',
+      }
+      context.push('/vod/detail', extra: (details, task));
+    case 'series':
+      if (snapshot is DownloadEpisodeSnapshot) {
+        context.push('/episode/detail', extra: (snapshot, task));
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l.detailUnavailable)),
         );
       }
     // Aucun téléchargement Live ni Replay n'est possible : le gestionnaire
@@ -195,40 +214,29 @@ void openDownloadedContent(BuildContext context, DownloadTask task) {
 /// Lance la lecture **directe** d'un fichier téléchargé (hors-ligne).
 /// N'utilise pas le flux réseau — passe par le lecteur interne avec le chemin local.
 void playDownloadedContent(BuildContext context, DownloadTask task) {
-  final l = AppLocalizations.of(context);
-  final path = task.localPath;
-  final file = File(path);
-  final dir = file.parent;
+  if (!canOpenDownloadedContent(context, task)) return;
+  if (!downloadedFileAvailable(context, task)) return;
 
-  if (!dir.existsSync()) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l.downloadDirectoryMissing(dir.path))),
-    );
-    return;
-  }
-
-  if (!file.existsSync()) {
-    // Lister les fichiers dans le répertoire pour diagnostic
-    final files = dir.listSync();
-    final names = files.map((f) => f.path.split('/').last).join(', ');
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(l.downloadFileMissing(path, names)),
-        duration: const Duration(seconds: 5),
-      ),
-    );
-    return;
-  }
-
-  context.go(
+  final ref = ProviderScope.containerOf(context, listen: false);
+  final profileId = ref.read(currentProfileProvider)?.id ?? '';
+  final isSeries = task.contentType == 'series';
+  final snapshot = readDownloadSnapshot(task);
+  context.push(
     '/player',
-    extra: {
-      'url': path,
-      'title': task.title,
-      'isLocalFile': true,
-      'headers': task.headers,
-      'posterUrl': task.posterUrl,
-    },
+    extra: PlayerRouteData(
+      streamUrl: task.localPath,
+      title: task.title,
+      isLocalFile: true,
+      headers: task.headers,
+      posterUrl: task.posterUrl,
+      contentType: isSeries ? PlaybackContentType.series : PlaybackContentType.vod,
+      progressId: PlaybackProgressService.idForProfile(
+        profileId,
+        '${isSeries ? 'episode' : 'movie'}-${task.mediaItemId}',
+      ),
+      series: snapshot is DownloadEpisodeSnapshot ? snapshot.series : null,
+      episode: snapshot is DownloadEpisodeSnapshot ? snapshot.episode : null,
+    ),
   );
 }
 

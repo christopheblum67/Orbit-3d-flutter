@@ -16,6 +16,7 @@ class CastCarousel extends StatelessWidget {
   final Function(Actor)? onActorTap;
   final double itemWidth;
   final double imageSize;
+  final bool autofocus;
 
   const CastCarousel({
     super.key,
@@ -26,6 +27,7 @@ class CastCarousel extends StatelessWidget {
     this.onActorTap,
     this.itemWidth = 130,
     this.imageSize = 100,
+    this.autofocus = true,
   });
 
   @override
@@ -93,7 +95,7 @@ class CastCarousel extends StatelessWidget {
                   showCharacter: showCharacter,
                   imageSize: imageSize,
                   itemWidth: itemWidth,
-                  autofocus: index == 0,
+                  autofocus: autofocus && index == 0,
                   onTap: () => onActorTap?.call(actor),
                 );
               },

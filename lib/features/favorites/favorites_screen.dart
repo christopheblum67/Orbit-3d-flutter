@@ -7,16 +7,18 @@ import 'package:orbit_3d_flutter/core/utils/device_type.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
 import 'package:orbit_3d_flutter/core/widgets/widgets.dart';
 import 'package:orbit_3d_flutter/features/favorites/widgets/favorite_toggle.dart';
+import 'package:orbit_3d_flutter/features/downloads/download_access.dart';
 import 'package:orbit_3d_flutter/features/player/player_screen.dart';
 import 'package:orbit_3d_flutter/models/channel.dart';
 import 'package:orbit_3d_flutter/models/download.dart';
 import 'package:orbit_3d_flutter/models/favorite_entry.dart';
-import 'package:orbit_3d_flutter/models/movie.dart';
+import 'package:orbit_3d_flutter/models/movie_compact.dart';
 import 'package:orbit_3d_flutter/models/replay_item.dart';
-import 'package:orbit_3d_flutter/models/series.dart';
+import 'package:orbit_3d_flutter/models/series_compact.dart';
 import 'package:orbit_3d_flutter/providers/advanced_settings_provider.dart';
 import 'package:orbit_3d_flutter/providers/favorites_provider.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
+import 'package:orbit_3d_flutter/providers/vod_category_filter_provider.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 
 Future<void> confirmClearAllFavorites(
@@ -36,6 +38,7 @@ Future<void> confirmClearAllFavorites(
     }
     return KeyEventResult.ignored;
   }
+
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
@@ -185,8 +188,18 @@ class FavoritesVodSection extends ConsumerWidget {
     // (DownloadTask, DownloadTask) => int ») : on type explicitement.
     final tasks =
         ref.watch(downloadTasksStreamProvider).value ?? const <DownloadTask>[];
+    final filter = ref.watch(contentFilterProvider);
+    final categories = ref.watch(vodCategoryFilterProvider);
+    final activeId = ref.watch(activeSubscriptionProvider)?.id;
     final completed = tasks
-        .where((t) => t.contentType == 'vod' && t.isCompleted && t.isFileExists)
+        .where(
+          (t) =>
+              t.contentType == 'vod' &&
+              t.isCompleted &&
+              t.isFileExists &&
+              (t.subscriptionId == null || t.subscriptionId == activeId) &&
+              isDownloadVisible(t, filter, categories),
+        )
         .toList();
     completed.sort((a, b) => b.id.compareTo(a.id));
     return completed;
@@ -212,11 +225,20 @@ class FavoritesVodSection extends ConsumerWidget {
       );
     }
 
-    final moviesAsync = ref.watch(moviesProvider);
-    final byId = <String, Movie>{
-      for (final m in moviesAsync.value ?? const <Movie>[])
-        if (m.id.isNotEmpty) m.id: m,
+    final filter = ref.watch(contentFilterProvider);
+    final categories = ref.watch(vodCategoryFilterProvider);
+    final moviesAsync = ref.watch(moviesCompactProvider);
+    final byId = <String, MovieCompact>{
+      for (final m in moviesAsync.isLoading || moviesAsync.hasError
+          ? const <MovieCompact>[]
+          : moviesAsync.value ?? const <MovieCompact>[])
+        if (m.id.isNotEmpty &&
+            !filter.hiddenContentIds.contains(m.id) &&
+            !categories.hiddenVodCategoryIds.contains(m.categoryId))
+          m.id: m,
     };
+    final requireClassification =
+        !filter.isPermissive || categories.hiddenVodCategoryIds.isNotEmpty;
 
     // Les téléchargements sans fiche en catalogue (hors-ligne) passent en
     // premier : c'est ce que l'utilisateur cherche quand il n'a plus réseau.
@@ -227,7 +249,8 @@ class FavoritesVodSection extends ConsumerWidget {
           movie: byId[t.mediaItemId],
         ),
       for (final e in manual)
-        _VodFavoriteItem.manual(entry: e, movie: byId[e.id]),
+        if (!requireClassification || byId.containsKey(e.id))
+          _VodFavoriteItem.manual(entry: e, movie: byId[e.id]),
     ];
 
     return GridView.builder(
@@ -302,10 +325,12 @@ class FavoritesVodSection extends ConsumerWidget {
     final movie = item.movie;
     // Un téléchargementCompleted est prioritaire : on lit le fichier local.
     if (item.task != null && item.task!.isFileExists) {
+      if (!canOpenDownloadedContent(context, item.task!)) return;
       context.push(
         '/player',
         extra: PlayerRouteData(
           streamUrl: item.task!.fullLocalPath,
+          isLocalFile: true,
           title: item.title,
           contentType: PlaybackContentType.vod,
           posterUrl: item.posterUrl.isNotEmpty ? item.posterUrl : null,
@@ -315,7 +340,7 @@ class FavoritesVodSection extends ConsumerWidget {
       return;
     }
     if (movie != null) {
-      context.push('/vod/detail', extra: movie);
+      context.push('/vod/detail?id=${Uri.encodeComponent(movie.id)}');
       return;
     }
     final entry = item.entry;
@@ -344,7 +369,7 @@ class _VodFavoriteItem {
 
   final FavoriteEntry? entry;
   final DownloadTask? task;
-  final Movie? movie;
+  final MovieCompact? movie;
 
   bool get isDownloaded => task != null;
 
@@ -371,14 +396,14 @@ class FavoritesSeriesSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final entries = ref
+    final allEntries = ref
         .watch(favoritesProvider)
         .values
         .where((e) => e.type == ContentType.series)
         .toList()
         .reversed
         .toList();
-    if (entries.isEmpty) {
+    if (allEntries.isEmpty) {
       return EmptyState(
         icon: Icons.favorite_border,
         title: l.noFavoriteSeries,
@@ -386,11 +411,24 @@ class FavoritesSeriesSection extends ConsumerWidget {
       );
     }
 
-    final seriesAsync = ref.watch(seriesProvider);
-    final byId = <String, Series>{
-      for (final s in seriesAsync.value ?? const <Series>[])
-        if (s.id.isNotEmpty) s.id: s,
+    final filter = ref.watch(contentFilterProvider);
+    final categories = ref.watch(vodCategoryFilterProvider);
+    final seriesAsync = ref.watch(seriesCompactProvider);
+    final byId = <String, SeriesCompact>{
+      for (final s in seriesAsync.isLoading || seriesAsync.hasError
+          ? const <SeriesCompact>[]
+          : seriesAsync.value ?? const <SeriesCompact>[])
+        if (s.id.isNotEmpty &&
+            !filter.hiddenContentIds.contains(s.id) &&
+            !categories.hiddenSeriesCategoryIds.contains(s.categoryId))
+          s.id: s,
     };
+    final requireClassification =
+        !filter.isPermissive || categories.hiddenSeriesCategoryIds.isNotEmpty;
+    final entries = [
+      for (final entry in allEntries)
+        if (!requireClassification || byId.containsKey(entry.id)) entry,
+    ];
 
     return GridView.builder(
       scrollCacheExtent: const ScrollCacheExtent.pixels(500),
@@ -429,7 +467,11 @@ class FavoritesSeriesSection extends ConsumerWidget {
     );
   }
 
-  void _openSeries(BuildContext context, FavoriteEntry entry, Series? series) {
+  void _openSeries(
+    BuildContext context,
+    FavoriteEntry entry,
+    SeriesCompact? series,
+  ) {
     if (series == null) {
       final l = AppLocalizations.of(context);
       ScaffoldMessenger.of(context)
@@ -534,4 +576,3 @@ class FavoritesReplaySection extends ConsumerWidget {
     );
   }
 }
-

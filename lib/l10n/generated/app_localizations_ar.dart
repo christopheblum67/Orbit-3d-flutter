@@ -2108,6 +2108,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get subscriptionActivationFailed => 'تعذر تفعيل الاشتراك.';
 
   @override
+  String get subscriptionRestartFailed =>
+      'تعذرت إعادة التشغيل. تحقق من الاشتراك ثم أعد تشغيل التطبيق يدوياً.';
+
+  @override
   String get subscriptionDeleteTitle => 'حذف الاشتراك؟';
 
   @override

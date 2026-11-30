@@ -2146,6 +2146,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not activate the subscription.';
 
   @override
+  String get subscriptionRestartFailed =>
+      'Could not restart. Check the subscription, then restart the app manually.';
+
+  @override
   String get subscriptionDeleteTitle => 'Delete subscription?';
 
   @override

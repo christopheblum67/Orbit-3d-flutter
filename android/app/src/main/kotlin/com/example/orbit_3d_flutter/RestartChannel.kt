@@ -9,8 +9,7 @@ import io.flutter.plugin.common.MethodChannel
  * Pont Dart <-> natif : redémarrage de l'application.
  *
  * Méthode (MethodChannel « orbit/restart ») :
- *  - `restartApp` : relance l'Activity principale (MainActivity) via Intent
- *    avec FLAG_ACTIVITY_CLEAR_TOP | FLAG_ACTIVITY_NEW_TASK.
+ *  - `restartApp` : recrée l'Activity et son FlutterEngine.
  */
 object RestartChannel {
     private const val CHANNEL = "orbit/restart"
@@ -23,8 +22,12 @@ object RestartChannel {
         ch.setMethodCallHandler { call, result ->
             when (call.method) {
                 "restartApp" -> {
-                    restartApplication(activity)
-                    result.success(true)
+                    try {
+                        restartApplication(activity)
+                        result.success(true)
+                    } catch (error: Exception) {
+                        result.error("restart_failed", "Activity restart failed", null)
+                    }
                 }
                 else -> result.notImplemented()
             }
@@ -32,17 +35,8 @@ object RestartChannel {
     }
 
     private fun restartApplication(activity: Activity) {
-        val intent = Intent(activity, MainActivity::class.java)
-        intent.apply {
-            addFlags(
-                Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                Intent.FLAG_ACTIVITY_NEW_TASK or
-                Intent.FLAG_ACTIVITY_CLEAR_TASK
-            )
-        }
-        activity.startActivity(intent)
-        activity.finishAffinity()
-        System.exit(0)
+        activity.intent = Intent(activity, MainActivity::class.java)
+        activity.recreate()
     }
 
     fun detach() {

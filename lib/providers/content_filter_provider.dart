@@ -104,6 +104,16 @@ class ContentFilter {
     'sadistic',
   };
 
+  static const _wordBoundary = r'[^a-z0-9àâäéèêëîïôöùûüçœ]';
+  static final _adultPattern = _keywordPattern(_adultKeywords);
+  static final _violentPattern = _keywordPattern(_violentKeywords);
+
+  static RegExp _keywordPattern(Iterable<String> tokens) => RegExp(
+        '(^|$_wordBoundary)(?:${tokens.map(RegExp.escape).join('|')})'
+        '($_wordBoundary|\$)',
+        caseSensitive: false,
+      );
+
   // --- Classification adulte -------------------------------------------------
 
   bool isAdultMovie(Movie movie) {
@@ -230,11 +240,14 @@ class ContentFilter {
   static bool _matchesAny(String text, Iterable<String> tokens) {
     if (text.isEmpty) return false;
     final lower = text.toLowerCase();
-    const boundary = r'[^a-z0-9àâäéèêëîïôöùûüçœ]';
+    if (identical(tokens, _adultKeywords)) return _adultPattern.hasMatch(lower);
+    if (identical(tokens, _violentKeywords)) {
+      return _violentPattern.hasMatch(lower);
+    }
     for (final token in tokens) {
       final escaped = RegExp.escape(token.toLowerCase());
       if (RegExp(
-        '(^|$boundary)$escaped($boundary|\$)',
+        '(^|$_wordBoundary)$escaped($_wordBoundary|\$)',
         caseSensitive: false,
       ).hasMatch(lower)) {
         return true;

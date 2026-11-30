@@ -151,6 +151,9 @@ class DownloadTask extends HiveObject {
   @HiveField(21)
   String? subscriptionId;
 
+  @HiveField(22)
+  String? metadataSnapshot;
+
   DownloadTask({
     required this.id,
     required this.mediaItemId,
@@ -174,6 +177,7 @@ class DownloadTask extends HiveObject {
     this.headers,
     this.downloadValidator,
     this.subscriptionId,
+    this.metadataSnapshot,
   }) : progress = progress ?? DownloadProgress();
 
   /// Chemin local complet du fichier téléchargé.

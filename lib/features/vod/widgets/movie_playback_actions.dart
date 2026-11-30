@@ -10,6 +10,7 @@ class MoviePlaybackActions extends StatelessWidget {
     this.onTrailer,
     this.startFocusNode,
     this.resumeFocusNode,
+    this.autofocus = true,
   });
 
   final VoidCallback onStart;
@@ -17,6 +18,7 @@ class MoviePlaybackActions extends StatelessWidget {
   final VoidCallback? onTrailer;
   final FocusNode? startFocusNode;
   final FocusNode? resumeFocusNode;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +32,7 @@ class MoviePlaybackActions extends StatelessWidget {
           children: [
             MediaActionButton(
               focusNode: startFocusNode,
-              autofocus: onResume == null,
+              autofocus: autofocus && onResume == null,
               onPressed: onStart,
               icon: Icons.play_arrow_rounded,
               label: AppLocalizations.of(context).start,
@@ -38,7 +40,7 @@ class MoviePlaybackActions extends StatelessWidget {
             ),
             MediaActionButton(
               focusNode: resumeFocusNode,
-              autofocus: onResume != null,
+              autofocus: autofocus && onResume != null,
               onPressed: onResume,
               icon: Icons.replay_rounded,
               label: AppLocalizations.of(context).resumeAction,

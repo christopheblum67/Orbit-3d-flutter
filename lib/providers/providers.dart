@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:orbit_3d_flutter/models/channel.dart';
 import 'package:orbit_3d_flutter/models/epg_program.dart';
 import 'package:orbit_3d_flutter/models/movie.dart';
+import 'package:orbit_3d_flutter/models/movie_compact.dart';
 import 'package:orbit_3d_flutter/models/series.dart';
 import 'package:orbit_3d_flutter/models/subscription.dart';
 import 'package:orbit_3d_flutter/services/api_service.dart';
@@ -40,16 +41,16 @@ final sourceTypeProvider = FutureProvider<String?>((ref) async {
 });
 
 final localSimilarMoviesProvider = FutureProvider.autoDispose
-    .family<List<Movie>, ({String excludeId, String genre})>((ref, args) async {
+    .family<List<MovieCompact>, ({String excludeId, String genre})>((ref, args) async {
   final genres = args.genre
       .toLowerCase()
       .split(RegExp(r'[,|/]'))
       .map((genre) => genre.trim())
       .where((genre) => genre.isNotEmpty)
       .toSet();
-  if (genres.isEmpty) return const <Movie>[];
-  final movies = await ref.watch(moviesProvider.future);
-  final matches = <Movie>[];
+  if (genres.isEmpty) return const <MovieCompact>[];
+  final movies = await ref.watch(moviesCompactProvider.future);
+  final matches = <MovieCompact>[];
   for (final movie in movies) {
     if (movie.id == args.excludeId) continue;
     final genre = movie.genre.toLowerCase();

@@ -884,7 +884,7 @@ void main() {
           () => messenger.setMockMethodCallHandler(MethodChannel(name), null));
     }
     final episodes = List.generate(
-      4,
+      8,
       (i) => Episode(
         id: '${i + 1}',
         title: 'Episode ${i + 1}',
@@ -918,7 +918,7 @@ void main() {
               contentType: PlaybackContentType.series,
               series: data?.series ?? series,
               episode: data?.episode ?? episodes.first,
-              consecutiveEpisodes: data?.consecutiveEpisodes ?? 1,
+              consecutiveEpisodes: data?.consecutiveEpisodes ?? 0,
               favorite: const FavoriteEntry(
                 type: ContentType.series,
                 id: 'series',
@@ -1034,11 +1034,39 @@ void main() {
       video.calls.where((call) => call == 'play:3'),
       hasLength(playsBefore + 1),
     );
-    video.complete(3);
+    for (var current = 3; current <= 5; current++) {
+      video.complete(current);
+      await tester.pump();
+      expect(find.textContaining('Episode ${current + 1} (15 s)'),
+          findsOneWidget);
+      await tester.pump(const Duration(seconds: 15));
+      for (var i = 0;
+          i < 50 && !video.calls.contains('play:${current + 1}');
+          i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(video.calls, contains('play:${current + 1}'));
+    }
+    video.complete(6);
     await tester.pump();
+    await tester.pump();
+    expect(find.textContaining('Episode 7'), findsOneWidget);
+    expect(find.textContaining('Episode 7 (15 s)'), findsNothing);
+    expect(Focus.of(tester.element(find.textContaining('Episode 7'))).hasFocus,
+        isTrue);
     await tester.pump(const Duration(seconds: 16));
-    expect(video.next, 3);
-    expect(find.textContaining('Episode 4'), findsNothing);
+    expect(video.next, 6);
+    expect(Focus.of(tester.element(find.textContaining('Episode 7'))).hasFocus,
+        isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pump();
+    for (var i = 0; i < 50 && !video.calls.contains('play:7'); i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(video.calls, contains('play:7'));
+    video.complete(7);
+    await tester.pump();
+    expect(find.textContaining('Episode 8 (15 s)'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
     debugDefaultTargetPlatformOverride = null;
@@ -1049,7 +1077,7 @@ void main() {
         (tester) => testNextEpisode(tester, cancelMode));
   }
 
-  for (final result in ['stopped', 'completed', 'cancelled']) {
+  for (final result in ['stopped', 'completed', 'cancelled', 'limit']) {
     testWidgets('external episode return: $result', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -1073,7 +1101,7 @@ void main() {
       });
       addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
       final episodes = List.generate(
-        2,
+        3,
         (i) => Episode(
           id: '$i',
           title: 'Episode ${i + 1}',
@@ -1094,18 +1122,21 @@ void main() {
         pegi: '',
         episodes: episodes,
       );
+      PlayerRouteData? lastData;
       final router = GoRouter(initialLocation: '/player', routes: [
         GoRoute(
           path: '/player',
           builder: (_, state) {
             final data = state.extra as PlayerRouteData?;
+            lastData = data;
             return PlayerScreen(
               key: ValueKey(data?.streamUrl ?? episodes.first.streamUrl),
               streamUrl: data?.streamUrl ?? episodes.first.streamUrl,
               contentType: PlaybackContentType.series,
               series: data?.series ?? series,
               episode: data?.episode ?? episodes.first,
-              consecutiveEpisodes: data?.consecutiveEpisodes ?? 1,
+              consecutiveEpisodes:
+                  data?.consecutiveEpisodes ?? (result == 'limit' ? 3 : 0),
             );
           },
         ),
@@ -1156,7 +1187,12 @@ void main() {
       await sendResult(session + 100, true);
       expect(find.textContaining('(15 s)'), findsNothing);
       await sendResult(session, result != 'stopped');
-      if (result != 'stopped') {
+      if (result == 'limit') {
+        expect(find.textContaining('(15 s)'), findsNothing);
+        await tester.pump(const Duration(seconds: 16));
+        expect(calls, hasLength(1));
+        await tester.tap(find.textContaining('Épisode suivant : Episode 2'));
+      } else if (result != 'stopped') {
         expect(find.textContaining('(15 s)'), findsOneWidget);
         if (result == 'cancelled') {
           await tester.tap(find.text('Annuler'));
@@ -1187,6 +1223,11 @@ void main() {
       }
       expect(calls, hasLength(2));
       expect(calls.last['url'], episodes[1].streamUrl);
+      if (result == 'limit') {
+        expect(lastData?.consecutiveEpisodes, 0);
+        await sendResult(calls.last['session'] as int, true);
+        expect(find.textContaining('Episode 3 (15 s)'), findsOneWidget);
+      }
       await tester.pumpWidget(const SizedBox());
       await tester.pump();
       debugDefaultTargetPlatformOverride = null;

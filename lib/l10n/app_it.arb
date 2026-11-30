@@ -471,6 +471,7 @@
     "subscriptionDuplicateHelp":  "Possibile duplicato: più abbonamenti hanno la stessa configurazione. Nessuno è stato eliminato; i preferiti potrebbero essere diversi.",
     "subscriptionRefreshActive":  "Forza aggiornamento dell’abbonamento attivo",
     "subscriptionActivationFailed":  "Impossibile attivare l’abbonamento.",
+    "subscriptionRestartFailed":  "Riavvio non riuscito. Controlla l’abbonamento e riavvia l’app manualmente.",
     "subscriptionDeleteTitle":  "Eliminare l’abbonamento?",
     "subscriptionDeleteHelp":  "Eliminare «{name}»? L’operazione è irreversibile.",
     "subscriptionNoActive":  "Nessun abbonamento attivo. Selezionane uno o aggiungine uno nuovo.",

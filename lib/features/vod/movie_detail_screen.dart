@@ -11,6 +11,10 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:orbit_3d_flutter/features/player/player_screen.dart';
 import 'package:orbit_3d_flutter/models/movie.dart';
+import 'package:orbit_3d_flutter/models/movie_compact.dart';
+import 'package:orbit_3d_flutter/models/download.dart';
+import 'package:orbit_3d_flutter/features/downloads/download_file.dart';
+import 'package:orbit_3d_flutter/features/downloads/download_access.dart';
 import 'package:orbit_3d_flutter/models/movie_detail.dart';
 import 'package:orbit_3d_flutter/models/favorite_entry.dart';
 import 'package:orbit_3d_flutter/models/tmdb_rank_entry.dart';
@@ -20,6 +24,7 @@ import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
 import 'package:orbit_3d_flutter/providers/advanced_settings_provider.dart';
 import 'package:orbit_3d_flutter/core/utils/logger_service.dart';
+import 'package:orbit_3d_flutter/providers/vod_category_filter_provider.dart';
 import 'package:orbit_3d_flutter/core/utils/safe_async.dart';
 import 'package:orbit_3d_flutter/core/widgets/cast_carousel.dart';
 import 'package:orbit_3d_flutter/features/vod/widgets/crew_section.dart';
@@ -30,9 +35,16 @@ import 'package:orbit_3d_flutter/services/playback_progress_service.dart';
 /// Page intermédiaire d'un film VOD : toutes les infos enrichies (TMDB/TVmaze/OMDB/IA)
 /// + bouton « Démarrer » et bouton « Reprendre » (si progression existe).
 class MovieDetailScreen extends ConsumerStatefulWidget {
-  const MovieDetailScreen({super.key, required this.movie});
+  const MovieDetailScreen({
+    super.key,
+    required this.movie,
+    this.offlineDetail,
+    this.offlineTask,
+  });
 
   final Movie movie;
+  final MovieDetail? offlineDetail;
+  final DownloadTask? offlineTask;
 
   @override
   ConsumerState<MovieDetailScreen> createState() => _MovieDetailScreenState();
@@ -42,6 +54,7 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
   final _startFocus = FocusNode(debugLabel: 'Start movie');
   final _resumeFocus = FocusNode(debugLabel: 'Resume movie');
   bool _waitingForResumeFocus = false;
+  bool _resumeFocusScheduled = false;
 
   @override
   void dispose() {
@@ -73,14 +86,20 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
 
   void _focusResumeIfReady() {
     if (!_waitingForResumeFocus ||
+        _resumeFocusScheduled ||
         !mounted ||
         ModalRoute.of(context)?.isCurrent != true ||
         !_hasProgress) return;
-    _waitingForResumeFocus = false;
+    _resumeFocusScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _resumeFocusScheduled = false;
       if (mounted &&
           ModalRoute.of(context)?.isCurrent == true &&
+          _waitingForResumeFocus &&
+          _hasProgress &&
+          _resumeFocus.context != null &&
           _resumeFocus.canRequestFocus) {
+        _waitingForResumeFocus = false;
         _focusPlaybackButton(_resumeFocus);
       }
     });
@@ -109,9 +128,32 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
     ref.listen(playbackProgressServiceProvider, (_, __) {
       _focusResumeIfReady();
     });
-    final movie = widget.movie;
+    final sourceMovie = widget.movie;
     final l = AppLocalizations.of(context);
-    final detailAsync = ref.watch(movieDetailProvider(movie));
+    final detailAsync = widget.offlineDetail == null
+        ? ref.watch(movieDetailProvider(sourceMovie))
+        : AsyncData(widget.offlineDetail!);
+    final detail = detailAsync.value;
+    final movie = sourceMovie.isCatalogSummary && detail != null
+        ? sourceMovie.copyWith(
+            title: detail.title,
+            description: detail.description,
+            posterUrl: detail.posterUrl,
+            year: detail.year,
+            genre: detail.genre,
+            director: detail.director,
+            rating: detail.rating,
+            pegi: detail.pegi,
+            categoryId: detail.categoryId,
+            streamId: detail.streamId.isNotEmpty
+                ? detail.streamId
+                : sourceMovie.streamId,
+            containerExtension: detail.containerExtension.isNotEmpty
+                ? detail.containerExtension
+                : sourceMovie.containerExtension,
+          )
+        : sourceMovie;
+    _focusResumeIfReady();
 
     return Scaffold(
       appBar: AppBar(
@@ -120,10 +162,12 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
                 canRequestFocus: false,
                 onKeyEvent: _onHeaderKey,
                 child: TvFocus(
+                  autofocus: true,
                   onActivate: () => context.pop(),
                   child: IconButton(
                     icon: const Icon(Icons.arrow_back_rounded),
-                    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                    tooltip:
+                        MaterialLocalizations.of(context).backButtonTooltip,
                     onPressed: () => context.pop(),
                   ),
                 ),
@@ -132,28 +176,33 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
         title: Text(movie.title.isEmpty ? 'Détail' : movie.title),
         actions: [
           Focus(
-            canRequestFocus: false,
+            canRequestFocus: !context.canPop(),
+            autofocus: !context.canPop(),
             onKeyEvent: _onHeaderKey,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                FavoriteToggle(
-                  entry: FavoriteEntry(
-                    type: ContentType.vod,
-                    id: movie.id,
-                    title: movie.title,
-                    posterUrl: movie.posterUrl,
-                    subtitle: movie.year > 0 ? '${movie.year}' : '',
-                    streamUrl: movie.streamUrl,
+                if (!sourceMovie.isCatalogSummary || detail != null)
+                  FavoriteToggle(
+                    entry: FavoriteEntry(
+                      type: ContentType.vod,
+                      id: movie.id,
+                      title: movie.title,
+                      posterUrl: movie.posterUrl,
+                      subtitle: movie.year > 0 ? '${movie.year}' : '',
+                      streamUrl: movie.streamUrl,
+                    ),
                   ),
-                ),
-                DownloadButton(
-                  mediaItemId: movie.id,
-                  title: movie.title,
-                  streamUrl: movie.streamUrl,
-                  posterUrl: movie.posterUrl,
-                  contentType: 'vod',
-                ),
+                if (widget.offlineTask == null &&
+                    (!sourceMovie.isCatalogSummary || detail != null))
+                  DownloadButton(
+                    mediaItemId: movie.id,
+                    title: movie.title,
+                    streamUrl: movie.streamUrl,
+                    posterUrl: movie.posterUrl,
+                    contentType: 'vod',
+                    movie: sourceMovie,
+                  ),
               ],
             ),
           ),
@@ -167,6 +216,7 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
             startFocus: _startFocus,
             resumeFocus: _resumeFocus,
             onPlayerReturned: _onPlayerReturned,
+            offlineTask: widget.offlineTask,
           ),
         ),
         loading: () => const Center(child: OrbitDelayedLoadingIndicator()),
@@ -179,7 +229,8 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
               Text(l.errorLoading(err.toString())),
               const SizedBox(height: 16),
               ElevatedButton(
-                onPressed: () => ref.invalidate(movieDetailProvider(movie)),
+                onPressed: () =>
+                    ref.invalidate(movieDetailProvider(sourceMovie)),
                 child: Text(l.retry),
               ),
             ],
@@ -197,6 +248,7 @@ class _MovieDetailContent extends ConsumerWidget {
     required this.startFocus,
     required this.resumeFocus,
     required this.onPlayerReturned,
+    this.offlineTask,
   });
 
   final MovieDetail detail;
@@ -204,6 +256,7 @@ class _MovieDetailContent extends ConsumerWidget {
   final FocusNode startFocus;
   final FocusNode resumeFocus;
   final VoidCallback onPlayerReturned;
+  final DownloadTask? offlineTask;
 
   String _progressId(String profileId) =>
       PlaybackProgressService.idForProfile(profileId, 'movie-${movie.id}');
@@ -213,11 +266,17 @@ class _MovieDetailContent extends ConsumerWidget {
     required String progressId,
     int? positionMs,
   }) async {
+    if (offlineTask != null &&
+        (!canOpenDownloadedContent(context, offlineTask!) ||
+            !downloadedFileAvailable(context, offlineTask!))) {
+      return;
+    }
     final rating = detail.rating > 0 ? detail.rating : movie.rating;
     await context.push(
       '/player',
       extra: PlayerRouteData(
-        streamUrl: movie.streamUrl,
+        streamUrl: offlineTask?.localPath ?? movie.streamUrl,
+        isLocalFile: offlineTask != null,
         title: movie.title,
         progressId: progressId,
         initialPositionMs: positionMs,
@@ -256,17 +315,18 @@ class _MovieDetailContent extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
 
     // TMDB Similar / Recommendations
-    final similarAsync = detail.tmdbId > 0
+    final similarAsync = offlineTask == null && detail.tmdbId > 0
         ? ref.watch(tmdbSimilarMoviesProvider(detail.tmdbId))
         : null;
-    final recommendationsAsync = detail.tmdbId > 0
+    final recommendationsAsync = offlineTask == null && detail.tmdbId > 0
         ? ref.watch(tmdbMovieRecommendationsProvider(detail.tmdbId))
         : null;
     // Sans identifiant TMDB, la section resterait invisible : on propose un
     // repli sur le catalogue local (même genre), calculé une seule fois.
     final localArgs = (excludeId: movie.id, genre: detail.genre);
-    final localSimilarAsync =
-        detail.tmdbId <= 0 && detail.genre.trim().isNotEmpty
+    final localSimilarAsync = offlineTask == null &&
+            detail.tmdbId <= 0 &&
+            detail.genre.trim().isNotEmpty
         ? ref.watch(localSimilarMoviesProvider(localArgs))
         : null;
 
@@ -514,6 +574,7 @@ class _MovieDetailContent extends ConsumerWidget {
           MoviePlaybackActions(
             startFocusNode: startFocus,
             resumeFocusNode: resumeFocus,
+            autofocus: false,
             onStart: () => _openPlayer(context, progressId: progressId),
             onResume: hasProgress
                 ? () => _openPlayer(
@@ -538,11 +599,30 @@ class _MovieDetailContent extends ConsumerWidget {
           ],
           // Synopsis (traduit si la source n'est pas en français)
           if (detail.description.isNotEmpty)
-            TranslatedSynopsisView(
-              title: detail.title,
-              rawSynopsis: detail.description,
-              originalLanguageCode: detail.originalLanguage,
-            ),
+            if (offlineTask == null)
+              TranslatedSynopsisView(
+                title: detail.title,
+                rawSynopsis: detail.description,
+                originalLanguageCode: detail.originalLanguage,
+              )
+            else
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 20),
+                  Text('Synopsis',
+                      style: textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 8),
+                  Text(
+                    detail.description,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
           // Mots-clés (ou genres en repli quand aucune métadonnée TMDB)
           if (detail.keywords.isNotEmpty ||
               (detail.keywords.isEmpty && detail.genre.trim().isNotEmpty)) ...[
@@ -580,6 +660,7 @@ class _MovieDetailContent extends ConsumerWidget {
           if (detail.cast.isNotEmpty)
             CastCarousel(
               actors: detail.cast,
+              autofocus: false,
               title: l.detailCast,
               maxVisible: 12,
               onActorTap: (actor) {
@@ -640,7 +721,8 @@ class _MovieDetailContent extends ConsumerWidget {
             _LocalSimilarSection(
               title: l.similarMovies,
               async: localSimilarAsync,
-              onTap: (m) => context.push('/vod/detail', extra: m),
+              onTap: (m) =>
+                  context.push('/vod/detail?id=${Uri.encodeComponent(m.id)}'),
             ),
           ],
         ],
@@ -648,23 +730,44 @@ class _MovieDetailContent extends ConsumerWidget {
     );
   }
 
-  void _openSimilarMovie(
+  Future<void> _openSimilarMovie(
     BuildContext context,
     WidgetRef ref,
     TmdbRankEntry entry,
-  ) {
+  ) async {
     final normalized = entry.title.trim().toLowerCase();
-    final movies = ref.read(moviesProvider).value ?? const <Movie>[];
-    Movie? match;
-    for (final m in movies) {
-      if (m.title.trim().toLowerCase() == normalized) {
-        match = m;
-        break;
+    final subscriptionId = ref.read(activeSubscriptionProvider)?.id;
+    final parental = ref.read(contentFilterProvider);
+    final categories = ref.read(vodCategoryFilterProvider);
+    final listener = ref.listenManual(moviesCompactProvider, (_, __) {});
+    try {
+      final movies = await ref.read(moviesCompactProvider.future);
+      if (!context.mounted ||
+          ref.read(activeSubscriptionProvider)?.id != subscriptionId ||
+          !identical(ref.read(contentFilterProvider), parental) ||
+          !identical(ref.read(vodCategoryFilterProvider), categories)) {
+        return;
       }
-    }
-    if (match != null) {
-      context.push('/vod/detail', extra: match);
+      for (final movie in movies) {
+        if (movie.title.trim().toLowerCase() == normalized) {
+          context.push('/vod/detail?id=${Uri.encodeComponent(movie.id)}');
+          return;
+        }
+      }
+    } catch (error) {
+      LoggerService.instance.error(
+        'Recherche du film recommandé dans le catalogue : ${error.runtimeType}',
+        tag: 'catalog',
+      );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+              content: Text(AppLocalizations.of(context).detailUnavailable)),
+        );
+      }
       return;
+    } finally {
+      listener.close();
     }
     // Pas dans le catalogue : on affiche une fiche d'info TMDB légère.
     showModalBottomSheet<void>(
@@ -774,18 +877,18 @@ class _SimilarSection extends ConsumerWidget {
                 height: 280,
                 child: DirectionalFocusBoundary(
                   lockedAxis: Axis.horizontal,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  itemCount: shown.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 12),
-                  itemBuilder: (context, index) {
-                    final entry = shown[index];
-                    return _SimilarCard(
-                      entry: entry,
-                      onTap: () => onTap(entry),
-                    );
-                  },
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    itemCount: shown.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 12),
+                    itemBuilder: (context, index) {
+                      final entry = shown[index];
+                      return _SimilarCard(
+                        entry: entry,
+                        onTap: () => onTap(entry),
+                      );
+                    },
                   ),
                 ),
               ),
@@ -820,7 +923,7 @@ class _SimilarSection extends ConsumerWidget {
 }
 
 /// Section de repli « Films similaires » alimentée par le catalogue local
-/// (`Movie`), utilisée quand TMDB n'est pas disponible.
+/// compact, utilisée quand TMDB n'est pas disponible.
 class _LocalSimilarSection extends StatelessWidget {
   const _LocalSimilarSection({
     required this.title,
@@ -829,8 +932,8 @@ class _LocalSimilarSection extends StatelessWidget {
   });
 
   final String title;
-  final AsyncValue<List<Movie>> async;
-  final void Function(Movie) onTap;
+  final AsyncValue<List<MovieCompact>> async;
+  final void Function(MovieCompact) onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -838,6 +941,8 @@ class _LocalSimilarSection extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
 
     return async.when(
+      skipLoadingOnRefresh: false,
+      skipLoadingOnReload: false,
       data: (list) {
         if (list.isEmpty) return const SizedBox.shrink();
         final shown = list.take(12).toList();
@@ -854,83 +959,83 @@ class _LocalSimilarSection extends StatelessWidget {
               height: 280,
               child: DirectionalFocusBoundary(
                 lockedAxis: Axis.horizontal,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                itemCount: shown.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 12),
-                itemBuilder: (context, index) {
-                  final item = shown[index];
-                  return TvFocus(
-                    onActivate: () => onTap(item),
-                    child: GestureDetector(
-                      onTap: () => onTap(item),
-                      child: SizedBox(
-                      width: 130,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: item.posterUrl.isNotEmpty
-                                ? OrbitCachedImage(
-                                    imageUrl: item.posterUrl,
-                                    width: 130,
-                                    height: 195,
-                                    fit: BoxFit.cover,
-                                    placeholder: (_, __) => Container(
-                                      color: scheme.surfaceContainerHighest,
-                                      child: Icon(
-                                        Icons.movie_outlined,
-                                        color: scheme.primary,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  itemCount: shown.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 12),
+                  itemBuilder: (context, index) {
+                    final item = shown[index];
+                    return TvFocus(
+                      onActivate: () => onTap(item),
+                      child: GestureDetector(
+                        onTap: () => onTap(item),
+                        child: SizedBox(
+                          width: 130,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: item.posterUrl.isNotEmpty
+                                    ? OrbitCachedImage(
+                                        imageUrl: item.posterUrl,
+                                        width: 130,
+                                        height: 195,
+                                        fit: BoxFit.cover,
+                                        placeholder: (_, __) => Container(
+                                          color: scheme.surfaceContainerHighest,
+                                          child: Icon(
+                                            Icons.movie_outlined,
+                                            color: scheme.primary,
+                                          ),
+                                        ),
+                                        errorWidget: (_, __, ___) => Container(
+                                          color: scheme.surfaceContainerHighest,
+                                          child: Icon(
+                                            Icons.movie_outlined,
+                                            color: scheme.primary,
+                                          ),
+                                        ),
+                                      )
+                                    : Container(
+                                        width: 130,
+                                        height: 195,
+                                        color: scheme.surfaceContainerHighest,
+                                        child: Icon(
+                                          Icons.movie_outlined,
+                                          color: scheme.primary,
+                                          size: 44,
+                                        ),
                                       ),
-                                    ),
-                                    errorWidget: (_, __, ___) => Container(
-                                      color: scheme.surfaceContainerHighest,
-                                      child: Icon(
-                                        Icons.movie_outlined,
-                                        color: scheme.primary,
-                                      ),
-                                    ),
-                                  )
-                                : Container(
-                                    width: 130,
-                                    height: 195,
-                                    color: scheme.surfaceContainerHighest,
-                                    child: Icon(
-                                      Icons.movie_outlined,
-                                      color: scheme.primary,
-                                      size: 44,
-                                    ),
-                                  ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                item.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                [
+                                  if (item.year > 0) '${item.year}',
+                                  if (item.genre.isNotEmpty) item.genre,
+                                ].join('  •  '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.bodySmall
+                                    ?.copyWith(color: scheme.onSurfaceVariant),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 8),
-                          Text(
-                            item.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.titleSmall
-                                ?.copyWith(fontWeight: FontWeight.w700),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            [
-                              if (item.year > 0) '${item.year}',
-                              if (item.genre.isNotEmpty) item.genre,
-                            ].join('  •  '),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.bodySmall
-                                ?.copyWith(color: scheme.onSurfaceVariant),
-                          ),
-                        ],
+                        ),
                       ),
-                      ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
-            ),
             ),
           ],
         );

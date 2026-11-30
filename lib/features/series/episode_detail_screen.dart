@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:orbit_3d_flutter/features/player/player_screen.dart';
 import 'package:orbit_3d_flutter/models/series.dart';
+import 'package:orbit_3d_flutter/models/download.dart';
+import 'package:orbit_3d_flutter/features/downloads/download_access.dart';
+import 'package:orbit_3d_flutter/features/downloads/download_file.dart';
 import 'package:orbit_3d_flutter/models/watched_episode.dart';
 import 'package:orbit_3d_flutter/models/favorite_entry.dart';
 import 'package:orbit_3d_flutter/features/favorites/widgets/favorite_toggle.dart';
@@ -15,6 +18,7 @@ import 'package:orbit_3d_flutter/providers/advanced_settings_provider.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 import 'package:orbit_3d_flutter/services/playback_progress_service.dart';
+import 'package:orbit_3d_flutter/services/download_snapshot.dart';
 
 /// Page intermédiaire d'un épisode de série : infos + boutons « Démarrer »
 /// et « Reprendre » (si une progression de lecture existe pour l'épisode).
@@ -23,10 +27,12 @@ class EpisodeDetailScreen extends ConsumerStatefulWidget {
     super.key,
     required this.series,
     required this.episode,
+    this.offlineTask,
   });
 
   final Series series;
   final Episode episode;
+  final DownloadTask? offlineTask;
 
   @override
   ConsumerState<EpisodeDetailScreen> createState() =>
@@ -36,8 +42,10 @@ class EpisodeDetailScreen extends ConsumerStatefulWidget {
 class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
   Series get series => widget.series;
   Episode get episode => widget.episode;
+  bool get _canPlay => widget.offlineTask != null || episode.streamUrl.isNotEmpty;
   final FocusNode _resumeFocus = FocusNode(debugLabel: 'Resume episode');
   bool _waitingForResumeFocus = false;
+  bool _resumeFocusScheduled = false;
 
   @override
   void dispose() {
@@ -47,6 +55,7 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
 
   void _focusResumeIfReady() {
     if (!_waitingForResumeFocus ||
+        _resumeFocusScheduled ||
         !mounted ||
         ModalRoute.of(context)?.isCurrent != true) return;
     final id = _progressId(ref.read(currentProfileProvider)?.id ?? '');
@@ -54,9 +63,19 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
         true) {
       return;
     }
-    _waitingForResumeFocus = false;
+    _resumeFocusScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+      _resumeFocusScheduled = false;
+      if (mounted &&
+          ModalRoute.of(context)?.isCurrent == true &&
+          _waitingForResumeFocus &&
+          _canPlay &&
+          ref.read(playbackProgressServiceProvider).get(
+                _progressId(ref.read(currentProfileProvider)?.id ?? ''),
+              )?.hasProgress == true &&
+          _resumeFocus.context != null &&
+          _resumeFocus.canRequestFocus) {
+        _waitingForResumeFocus = false;
         _resumeFocus.requestFocus();
       }
     });
@@ -93,14 +112,20 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
     required String progressId,
     int? positionMs,
   }) async {
-    if (episode.streamUrl.isEmpty) return;
+    if (!_canPlay) return;
+    if (widget.offlineTask != null &&
+        (!canOpenDownloadedContent(context, widget.offlineTask!) ||
+            !downloadedFileAvailable(context, widget.offlineTask!))) {
+      return;
+    }
     final label = _label(AppLocalizations.of(context));
     // Le statut « vu » est décidé par la progression : il n'est posé qu'à
     // 80 % regardés (voir `_saveProgress` du player). Rien à enregistrer ici.
     await context.push(
       '/player',
       extra: PlayerRouteData(
-        streamUrl: episode.streamUrl,
+        streamUrl: widget.offlineTask?.localPath ?? episode.streamUrl,
+        isLocalFile: widget.offlineTask != null,
         title: label,
         progressId: progressId,
         initialPositionMs: positionMs,
@@ -132,6 +157,7 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
     final progressId = _progressId(ref.watch(currentProfileProvider)?.id ?? '');
     final progress = ref.watch(playbackProgressServiceProvider).get(progressId);
     final hasProgress = progress?.hasProgress ?? false;
+    _focusResumeIfReady();
     final scheme = Theme.of(context).colorScheme;
     final isTvLayout = MediaQuery.sizeOf(context).width >= 900;
     final profile = ref.watch(currentProfileProvider);
@@ -161,12 +187,25 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
         title: Text(l.episode),
         actions: [
           FavoriteToggle(entry: _favoriteEntry),
-          DownloadButton(
+          if (widget.offlineTask != null &&
+              readDownloadSnapshot(widget.offlineTask!) is DownloadEpisodeSnapshot)
+            IconButton(
+              tooltip: l.series,
+              icon: const Icon(Icons.info_outline),
+              onPressed: () {
+                if (canOpenDownloadedContent(context, widget.offlineTask!)) {
+                  context.push('/series/offline-detail', extra: widget.offlineTask);
+                }
+              },
+            ),
+          if (widget.offlineTask == null) DownloadButton(
             mediaItemId: episode.id,
             title: label,
             streamUrl: episode.streamUrl,
             posterUrl: series.coverUrl,
             contentType: 'series',
+            series: series,
+            episode: episode,
           ),
         ],
       ),
@@ -240,8 +279,8 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
                 runSpacing: 12,
                 children: [
                   MediaActionButton(
-                    autofocus: !hasProgress && episode.streamUrl.isNotEmpty,
-                    onPressed: episode.streamUrl.isNotEmpty
+                    autofocus: !hasProgress && _canPlay,
+                    onPressed: _canPlay
                         ? () => _openPlayer(
                               context,
                               ref,
@@ -254,8 +293,8 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
                   ),
                   MediaActionButton(
                     focusNode: _resumeFocus,
-                    autofocus: hasProgress && episode.streamUrl.isNotEmpty,
-                    onPressed: hasProgress && episode.streamUrl.isNotEmpty
+                    autofocus: hasProgress && _canPlay,
+                    onPressed: hasProgress && _canPlay
                         ? () => _openPlayer(
                               context,
                               ref,

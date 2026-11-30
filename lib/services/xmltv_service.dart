@@ -6,6 +6,7 @@ import 'package:orbit_3d_flutter/core/utils/catalog_diagnostic.dart';
 import 'package:orbit_3d_flutter/models/epg_program.dart';
 import 'package:orbit_3d_flutter/services/conditional_xmltv_cache.dart';
 import 'package:orbit_3d_flutter/services/epg_stream_parser.dart';
+import 'package:orbit_3d_flutter/services/xmltv_file_parser.dart';
 
 typedef XmltvHttpGet = Future<Response<dynamic>> Function(
   String url, {
@@ -22,7 +23,13 @@ class XmltvService {
   final ConditionalXmltvCache _cache;
   final XmltvHttpGet _get;
 
-  Future<List<EPGProgram>> fetch(String url) => _cache.fetch(
+  Future<List<EPGProgram>> fetch(
+    String url, {
+    Set<String>? channels,
+    DateTime? windowStart,
+    DateTime? horizon,
+  }) =>
+      _cache.fetchFile(
         resource: url,
         request: (headers) async {
           final response = await traceCatalogStep(
@@ -32,7 +39,7 @@ class XmltvService {
               url,
               options: Options(
                 headers: headers,
-                responseType: ResponseType.bytes,
+                responseType: ResponseType.stream,
                 validateStatus: (status) =>
                     status != null &&
                     (status == 304 || (status >= 200 && status < 300)),
@@ -40,9 +47,13 @@ class XmltvService {
             ),
           );
           final data = response.data;
+          if (response.statusCode != 200 && data is ResponseBody) {
+            await data.stream.drain<void>();
+          }
           return XmltvResponse(
             statusCode: response.statusCode ?? 0,
             body: data is List<int> ? Uint8List.fromList(data) : null,
+            bodyStream: data is ResponseBody ? data.stream : null,
             contentType: response.headers.value('content-type'),
             etag: response.headers.value('etag'),
             lastModified: response.headers.value('last-modified'),
@@ -50,10 +61,16 @@ class XmltvService {
             vary: response.headers.value('vary'),
           );
         },
-        parse: (bytes, contentType) => traceCatalogStep(
+        parse: (file, contentType) => traceCatalogStep(
           'epg',
           'parse',
-          () => parseBytesInIsolate(bytes, contentType: contentType),
+          () => compute(parseXmltvFile, (
+            path: file.path,
+            contentType: contentType,
+            channels: channels,
+            windowStart: windowStart,
+            horizon: horizon,
+          )),
         ),
       );
 

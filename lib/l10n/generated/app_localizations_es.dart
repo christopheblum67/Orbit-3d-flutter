@@ -2191,6 +2191,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo activar la suscripción.';
 
   @override
+  String get subscriptionRestartFailed =>
+      'No se pudo reiniciar. Comprueba la suscripción y reinicia la aplicación manualmente.';
+
+  @override
   String get subscriptionDeleteTitle => '¿Eliminar la suscripción?';
 
   @override

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:orbit_3d_flutter/core/utils/logger_service.dart';
 import 'package:orbit_3d_flutter/models/movie.dart';
 import 'package:orbit_3d_flutter/models/movie_detail.dart';
 import 'package:orbit_3d_flutter/models/series.dart';
@@ -10,10 +11,14 @@ import 'package:orbit_3d_flutter/models/subscription.dart';
 import 'package:orbit_3d_flutter/models/tmdb_rank_entry.dart';
 import 'package:orbit_3d_flutter/providers/metadata_providers.dart';
 import 'package:orbit_3d_flutter/providers/catalog_providers.dart';
+import 'package:orbit_3d_flutter/providers/catalog_db_provider.dart';
+import 'package:orbit_3d_flutter/providers/content_filter_provider.dart';
 import 'package:orbit_3d_flutter/providers/core_providers.dart';
 import 'package:orbit_3d_flutter/providers/subscription_provider.dart';
 import 'package:orbit_3d_flutter/providers/tmdb_api_key_provider.dart';
+import 'package:orbit_3d_flutter/providers/vod_category_filter_provider.dart';
 import 'package:orbit_3d_flutter/services/metadata_enrichment_service.dart';
+import 'package:orbit_3d_flutter/services/catalog_db.dart';
 
 class _PosterRequestQueue {
   int _running = 0;
@@ -91,12 +96,28 @@ final movieTmdbPosterProvider =
 final vodGridEnrichmentsProvider =
     FutureProvider.autoDispose<Map<String, TmdbRankEntry>>((ref) async {
   ref.watch(tmdbApiKeyOverrideProvider);
-  final movies = ref.watch(moviesProvider).value ?? const <Movie>[];
-  if (movies.isEmpty) return const <String, TmdbRankEntry>{};
-
   const maxEnrichmentsPerPass = 30;
   final tmdb = ref.watch(tmdbServiceProvider);
   if (!tmdb.hasApiKey) return const <String, TmdbRankEntry>{};
+  final key = await ref.watch(catalogDbKeyProvider(CatalogKind.vod).future);
+  if (!ref.mounted) return const <String, TmdbRankEntry>{};
+  List<Movie>? indexed;
+  if (key != null) {
+    final parental = ref.watch(contentFilterProvider);
+    final hidden = ref.watch(vodCategoryFilterProvider).hiddenVodCategoryIds;
+    indexed = await ref.read(catalogDatabaseProvider).moviesNeedingEnrichment(
+          key,
+          filter: CatalogFilter(
+            hiddenCategories: hidden,
+            hiddenContentIds: parental.hiddenContentIds,
+            hideAdultContent: parental.hideAdultContent,
+            hideViolentContent: parental.hideViolentContent,
+          ),
+        );
+    if (!ref.mounted) return const <String, TmdbRankEntry>{};
+  }
+  final movies = indexed ?? ref.watch(moviesProvider).value ?? const <Movie>[];
+  if (movies.isEmpty) return const <String, TmdbRankEntry>{};
 
   final result = <String, TmdbRankEntry>{};
   var enriched = 0;
@@ -125,21 +146,90 @@ final enrichmentServiceProvider = Provider<MetadataEnrichmentService>((ref) {
   );
 });
 
-/// Le résultat reste en mémoire et la clé est l'objet Movie entier.
+final detailCatalogDbProvider =
+    Provider<CatalogDb>((ref) => CatalogDb.instance);
+
+class _DetailRetentionCache {
+  static const _maximumIdleDetails = 50;
+  final _idle = LinkedHashMap<Object, void Function()>();
+
+  void retain(Object key, void Function() evict) {
+    _idle.remove(key);
+    _idle[key] = evict;
+    if (_idle.length > _maximumIdleDetails) {
+      final oldest = _idle.keys.first;
+      _idle.remove(oldest)?.call();
+    }
+  }
+
+  void remove(Object key) => _idle.remove(key);
+}
+
+final _detailRetentionCacheProvider =
+    Provider((ref) => _DetailRetentionCache());
+
+void _retainDetailBriefly(Ref ref) {
+  final cache = ref.watch(_detailRetentionCacheProvider);
+  final key = Object();
+  final link = ref.keepAlive();
+  Timer? timer;
+  ref.onCancel(() {
+    cache.retain(key, link.close);
+    timer = Timer(const Duration(minutes: 5), () {
+      cache.remove(key);
+      link.close();
+    });
+  });
+  ref.onResume(() {
+    timer?.cancel();
+    timer = null;
+    cache.remove(key);
+  });
+  ref.onDispose(() {
+    timer?.cancel();
+    cache.remove(key);
+  });
+}
+
+/// Conserve au plus 50 fiches inutilisées pendant cinq minutes.
 final movieDetailProvider =
-    FutureProvider.family<MovieDetail, Movie>((ref, movie) async {
+    FutureProvider.autoDispose.family<MovieDetail, Movie>((ref, movie) async {
+  _retainDetailBriefly(ref);
   ref.watch(tmdbApiKeyOverrideProvider);
-  final isM3u =
-      ref.watch(activeSubscriptionProvider)?.type == SubscriptionType.m3u;
-  final detail = await ref.watch(enrichmentServiceProvider).enrichMovie(movie);
+  final subscription = ref.watch(activeSubscriptionProvider);
+  final isM3u = subscription?.type == SubscriptionType.m3u;
+  final enrichment = ref.watch(enrichmentServiceProvider);
+  var source = movie;
+  if (movie.isCatalogSummary && isM3u) {
+    final movies = await ref.watch(moviesProvider.future);
+    if (!ref.mounted) throw StateError('Fiche abandonnée.');
+    source = movies.where((item) => item.id == movie.id).firstOrNull ?? movie;
+  } else if (movie.isCatalogSummary &&
+      subscription != null &&
+      subscription.type == SubscriptionType.xtream) {
+    final api = ref.watch(apiServiceProvider);
+    final db = ref.watch(detailCatalogDbProvider);
+    try {
+      final key = await api.resolveSubscriptionCacheKey();
+      if (key != null) source = await db.fullMovie(key, movie.id) ?? movie;
+    } catch (error) {
+      LoggerService.instance.error(
+        'Fiche locale indisponible : ${error.runtimeType}',
+        tag: 'catalog',
+      );
+    }
+  }
+  if (!ref.mounted) throw StateError('Fiche abandonnée.');
+  final detail = await enrichment.enrichMovie(source);
   return isM3u && detail.dataSource == 'xtream'
       ? detail.copyWith(dataSource: 'm3u')
       : detail;
 });
 
-/// Comme pour les films, le résultat et la clé Series restent en mémoire.
-final seriesDetailProvider =
-    FutureProvider.family<SeriesDetail, Series>((ref, series) async {
+/// Les fiches de séries partagent la limite avec celles des films.
+final seriesDetailProvider = FutureProvider.autoDispose
+    .family<SeriesDetail, Series>((ref, series) async {
+  _retainDetailBriefly(ref);
   ref.watch(tmdbApiKeyOverrideProvider);
   final isM3u =
       ref.watch(activeSubscriptionProvider)?.type == SubscriptionType.m3u;

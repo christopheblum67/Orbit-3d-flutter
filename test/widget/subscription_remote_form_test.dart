@@ -13,12 +13,16 @@ import 'package:orbit_3d_flutter/providers/subscription_provider.dart';
 import 'package:orbit_3d_flutter/services/api_service.dart';
 
 class _Subscriptions extends SubscriptionsNotifier {
-  _Subscriptions(this.saved, this.activated, this.testResult, this.pending);
+  _Subscriptions(this.saved, this.activated, this.testResult, this.pending,
+      this.events, this.prepareFailure, this.activationFailure);
 
   final List<Subscription> saved;
   final List<String> activated;
   final TestResultStatus testResult;
   final Completer<void>? pending;
+  final List<String>? events;
+  final bool prepareFailure;
+  final bool activationFailure;
 
   @override
   List<Subscription> build() => [];
@@ -31,6 +35,7 @@ class _Subscriptions extends SubscriptionsNotifier {
 
   @override
   Future<void> testConnection(Subscription sub, {ApiService? api}) async {
+    events?.add('test');
     if (pending != null) await pending!.future;
     state = [
       for (final item in state)
@@ -48,8 +53,16 @@ class _Subscriptions extends SubscriptionsNotifier {
 
   @override
   Future<void> setActive(String id) async {
+    events?.add('activate');
+    if (activationFailure) throw StateError('activation failed');
     activated.add(id);
     state = [for (final item in state) item.copyWith(isActive: item.id == id)];
+  }
+
+  @override
+  Future<void> prepareActiveSubscriptionRestart(String id) async {
+    events?.add('persist');
+    if (prepareFailure) throw StateError('flush failed');
   }
 }
 
@@ -68,6 +81,9 @@ Future<void> _openForm(
   List<String>? activated,
   TestResultStatus testResult = TestResultStatus.success,
   Completer<void>? pending,
+  List<String>? events,
+  bool prepareFailure = false,
+  bool activationFailure = false,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -86,8 +102,8 @@ Future<void> _openForm(
     ProviderScope(
       overrides: [
         subscriptionsProvider.overrideWith(
-          () =>
-              _Subscriptions(saved ?? [], activated ?? [], testResult, pending),
+          () => _Subscriptions(saved ?? [], activated ?? [], testResult,
+              pending, events, prepareFailure, activationFailure),
         ),
         activeSubscriptionProvider.overrideWithValue(null),
         tvModeNotifierProvider.overrideWithValue(mode),
@@ -245,6 +261,15 @@ void main() {
   testWidgets('test puis activation au D-pad après ajout', (tester) async {
     final saved = <Subscription>[];
     final activated = <String>[];
+    var restarted = false;
+    const channel = MethodChannel('orbit/restart');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (_) async {
+      restarted = true;
+      return true;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
     await _openForm(tester, tv: true, saved: saved, activated: activated);
     for (final (label, text) in [
       ("Nom de l’abonnement", 'Maison'),
@@ -265,8 +290,82 @@ void main() {
     await _key(tester, LogicalKeyboardKey.arrowDown);
     await _key(tester, LogicalKeyboardKey.select);
     expect(activated, [saved.single.id]);
-    expect(find.text('Démarrage'), findsOneWidget);
-  });
+    expect(restarted, isTrue);
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+
+  testWidgets('sur Android Activer persiste avant de relancer', (tester) async {
+    final events = <String>[];
+    const channel = MethodChannel('orbit/restart');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'restartApp');
+      events.add('restart');
+      return true;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await _openForm(tester, tv: false, events: events);
+    await _addSubscription(tester);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Tester'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Activer'));
+    await tester.pumpAndSettle();
+    expect(events, ['test', 'activate', 'persist', 'restart']);
+    expect(find.text('Démarrage'), findsNothing);
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+
+  testWidgets('si la persistance échoue la relance est refusée',
+      (tester) async {
+    final events = <String>[];
+    const channel = MethodChannel('orbit/restart');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      events.add('restart');
+      return true;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await _openForm(tester, tv: false, events: events, prepareFailure: true);
+    await _addSubscription(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Activer'));
+    await tester.pumpAndSettle();
+    expect(events, ['activate', 'persist']);
+    expect(find.textContaining('Impossible de redémarrer'), findsOneWidget);
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+
+  testWidgets('si l’activation échoue aucune relance ne se produit',
+      (tester) async {
+    final events = <String>[];
+    await _openForm(tester, tv: false, events: events, activationFailure: true);
+    await _addSubscription(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Activer'));
+    await tester.pumpAndSettle();
+    expect(events, ['activate']);
+    expect(find.textContaining('Impossible de redémarrer'), findsNothing);
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+
+  for (final refused in [true, false]) {
+    testWidgets(
+        'l’échec du canal de relance est signalé (${refused ? "refus" : "erreur"})',
+        (tester) async {
+      final events = <String>[];
+      const channel = MethodChannel('orbit/restart');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (_) async {
+        events.add('restart');
+        if (refused) return false;
+        throw PlatformException(code: 'restart_failed');
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      await _openForm(tester, tv: false, events: events);
+      await _addSubscription(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'Activer'));
+      await tester.pumpAndSettle();
+      expect(events, ['activate', 'persist', 'restart']);
+      expect(find.textContaining('Impossible de redémarrer'), findsOneWidget);
+    }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+  }
 
   testWidgets('test en échec, nouvel essai ou activation restent possibles',
       (tester) async {
@@ -282,7 +381,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(activated, hasLength(1));
     expect(find.text('Démarrage'), findsOneWidget);
-  });
+  }, variant: const TargetPlatformVariant({TargetPlatform.linux}));
 
   testWidgets('annuler conserve l’abonnement sans l’activer', (tester) async {
     final saved = <Subscription>[];

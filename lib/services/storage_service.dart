@@ -429,6 +429,9 @@ class StorageService {
     await _saveSubscriptionWithSecret(subscription);
   }
 
+  Future<void> flushSubscriptions() =>
+      HiveSync.writeAsync(_subscriptionsBox, (box) => box.flush());
+
   Future<List<Subscription>> getSubscriptions() async {
     final subs = await HiveSync.read(
       _subscriptionsBox,

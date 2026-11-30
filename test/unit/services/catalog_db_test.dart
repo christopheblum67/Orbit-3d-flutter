@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_3d_flutter/models/movie.dart';
+import 'package:orbit_3d_flutter/models/cast.dart';
 import 'package:orbit_3d_flutter/models/series.dart';
+import 'package:orbit_3d_flutter/providers/content_filter_provider.dart';
 import 'package:orbit_3d_flutter/services/catalog_db.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -16,17 +20,19 @@ Movie _movie(
   double rating = 5,
   String category = 'c1',
   DateTime? added,
+  String description = 'desc',
+  String pegi = '',
 }) {
   return Movie(
     id: id,
     title: title,
-    description: 'desc',
+    description: description,
     posterUrl: 'p$id',
     year: year,
     genre: genre,
     director: '',
     rating: rating,
-    pegi: '',
+    pegi: pegi,
     streamId: 's$id',
     containerExtension: 'mkv',
     categoryId: category,
@@ -86,6 +92,344 @@ void main() {
     expect(await db.isCurrent(CatalogKind.vod, sub, 'sig1'), isTrue);
     expect(await db.isCurrent(CatalogKind.vod, sub, 'autre'), isFalse);
     expect(await db.count(CatalogKind.vod, sub), 3);
+  });
+
+  test('only a complete classified generation matches the cached source',
+      () async {
+    final bytes = Uint8List.fromList(utf8.encode('[{"id":"a"},{"id":"b"}]'));
+    final other = Uint8List.fromList(utf8.encode('[{"id":"a"},{"id":"c"}]'));
+    final items = [_movie('a', 'A'), _movie('b', 'B')];
+    await db.replaceMovies(
+        sub, CatalogDb.signatureOf(bytes, items.length), items);
+    expect(await db.matchesCompleteSource(CatalogKind.vod, sub, bytes), isTrue);
+    final digest = sha256.convert(bytes).toString();
+    expect(
+        await db.matchesCompleteDigest(CatalogKind.vod, sub, digest), isTrue);
+    expect(
+        await db.matchesCompleteDigest(
+            CatalogKind.vod, sub, sha256.convert(other).toString()),
+        isFalse);
+    expect(
+        await db.matchesCompleteSource(CatalogKind.vod, sub, other), isFalse);
+    expect(await db.matchesCompleteSource(CatalogKind.series, sub, bytes),
+        isFalse);
+    expect(await db.matchesCompleteSource(CatalogKind.vod, 'another', bytes),
+        isFalse);
+    final duplicates = [_movie('a', 'A'), _movie('a', 'A2')];
+    await db.replaceMovies(
+      sub,
+      CatalogDb.signatureOf(bytes, duplicates.length),
+      duplicates,
+    );
+    expect(
+        await db.matchesCompleteSource(CatalogKind.vod, sub, bytes), isFalse);
+    expect(
+        await db.matchesCompleteDigest(CatalogKind.vod, sub, digest), isFalse);
+  });
+
+  test('full catalog batches retain descriptions, order and filters', () async {
+    final items = [
+      _movie('a', 'A', description: 'Action in the synopsis'),
+      _movie('b', 'B', category: 'blocked'),
+      _movie('c', 'C', description: 'Third description'),
+    ];
+    await db.replaceMovies(
+      sub,
+      CatalogDb.signatureOf(Uint8List.fromList(utf8.encode('full')), items.length),
+      items,
+    );
+    final batches = <List<Movie>>[];
+    final complete = await db.visitMovies(
+      sub,
+      filter: const CatalogFilter(hiddenCategories: {'blocked'}),
+      batchSize: 1,
+      onBatch: (batch) async => batches.add(batch),
+    );
+    expect(complete, isTrue);
+    expect(batches.map((batch) => batch.single.id), ['a', 'c']);
+    expect(batches.first.single.description, 'Action in the synopsis');
+    expect(batches.last.single.description, 'Third description');
+  });
+
+  test('full batch traversal rejects a replaced generation', () async {
+    final items = [_movie('a', 'A'), _movie('b', 'B')];
+    String signature(String value, int count) =>
+        CatalogDb.signatureOf(Uint8List.fromList(utf8.encode(value)), count);
+    await db.replaceMovies(sub, signature('old', items.length), items);
+    var changed = false;
+    final complete = await db.visitMovies(
+      sub,
+      filter: const CatalogFilter(),
+      batchSize: 1,
+      onBatch: (batch) async {
+        if (!changed) {
+          changed = true;
+          final replacement = [_movie('new', 'New')];
+          await db.replaceMovies(
+              sub, signature('new', replacement.length), replacement);
+        }
+      },
+    );
+    expect(changed, isTrue);
+    expect(complete, isFalse);
+  });
+
+  test('full batch traversal propagates callback errors', () async {
+    final items = [_movie('a', 'A')];
+    await db.replaceMovies(
+      sub,
+      CatalogDb.signatureOf(Uint8List.fromList(utf8.encode('one')), 1),
+      items,
+    );
+    await expectLater(
+      db.visitMovies(
+        sub,
+        filter: const CatalogFilter(),
+        onBatch: (_) async => throw StateError('scoring failed'),
+      ),
+      throwsStateError,
+    );
+  });
+
+  test('compact catalog preserves source order and applies parental filters',
+      () async {
+    final items = [
+      for (var i = 0; i < 1002; i++)
+        _movie('$i', 'Film $i',
+            category: i == 500 ? 'blocked' : 'visible',
+            description: i == 700 ? 'Scène gore' : 'description'),
+    ];
+    final bytes = Uint8List.fromList(utf8.encode('compact test'));
+    await db.replaceMovies(
+      sub,
+      CatalogDb.signatureOf(bytes, items.length),
+      items,
+    );
+    final compact = await db.compactMovies(
+      sub,
+      filter: const CatalogFilter(
+        hiddenCategories: {'blocked'},
+        hiddenContentIds: {'800'},
+        hideViolentContent: true,
+      ),
+    );
+    expect(compact, isNotNull);
+    expect(compact!.length, 999);
+    expect(compact.first.id, '0');
+    expect(compact.first.streamId, 's0');
+    expect(compact.first.containerExtension, 'mkv');
+    expect(compact.last.id, '1001');
+    expect(compact.any((item) => {'500', '700', '800'}.contains(item.id)),
+        isFalse);
+    expect(
+        compact.map((item) => item.id),
+        orderedEquals([
+          for (var i = 0; i < 1002; i++)
+            if (i != 500 && i != 700 && i != 800) '$i',
+        ]));
+  });
+
+  test('compact catalog rejects an incomplete generation', () async {
+    final bytes = Uint8List.fromList(utf8.encode('duplicate test'));
+    final items = [_movie('a', 'First'), _movie('a', 'Second')];
+    await db.replaceMovies(
+        sub, CatalogDb.signatureOf(bytes, items.length), items);
+    expect(await db.compactMovies(sub, filter: const CatalogFilter()), isNull);
+  });
+
+  test('compact catalog stops between batches when its consumer is gone',
+      () async {
+    final items = [for (var i = 0; i < 1001; i++) _movie('$i', 'Film $i')];
+    final bytes = Uint8List.fromList(utf8.encode('cancel compact test'));
+    await db.replaceMovies(
+      sub,
+      CatalogDb.signatureOf(bytes, items.length),
+      items,
+    );
+    var checks = 0;
+    expect(
+      await db.compactMovies(
+        sub,
+        filter: const CatalogFilter(),
+        stillValid: () => ++checks == 1,
+      ),
+      isNull,
+    );
+    expect(checks, 2);
+  });
+
+  test('enrichment selects visible missing metadata in source order', () async {
+    final items = [
+      _movie('z', 'First').copyWith(posterUrl: ''),
+      _movie('a', 'Hidden', description: 'Scène gore').copyWith(posterUrl: ''),
+      _movie('b', 'Category', category: 'blocked').copyWith(rating: 0),
+      _movie('c', 'Already complete'),
+      _movie('d', 'Second').copyWith(rating: 0),
+    ];
+    final bytes = Uint8List.fromList(utf8.encode('catalog'));
+    await db.replaceMovies(
+        sub, CatalogDb.signatureOf(bytes, items.length), items);
+    final candidates = await db.moviesNeedingEnrichment(
+      sub,
+      filter: const CatalogFilter(
+        hideViolentContent: true,
+        hiddenCategories: {'blocked'},
+      ),
+    );
+    expect(candidates?.map((item) => item.id).toList(), ['z', 'd']);
+    await db.replaceMovies(sub, 'legacy', items);
+    expect(
+      await db.moviesNeedingEnrichment(sub, filter: const CatalogFilter()),
+      isNull,
+    );
+  });
+
+  test('SQLite preserves parental decisions including description and IDs',
+      () async {
+    final movies = [
+      _movie('a', 'Family', category: 'c1'),
+      _movie('b', 'Restricted', category: 'c1', description: 'Scène explicite'),
+      _movie('c', 'Night', category: 'c2', description: 'Scène gore'),
+      _movie('d', 'Rated', category: 'c2', pegi: 'NC-17'),
+      _movie('e', 'Hidden manually', category: 'c1'),
+    ];
+    final series = [
+      for (final m in movies)
+        Series(
+          id: m.id,
+          title: m.title,
+          description: m.description,
+          coverUrl: '',
+          year: m.year,
+          genre: m.genre,
+          director: '',
+          rating: 0,
+          pegi: m.pegi,
+          episodes: const [],
+          categoryId: m.categoryId,
+        ),
+    ];
+    await db.replaceMovies(sub, 'parental-movies', movies);
+    await db.replaceSeries(sub, 'parental-series', series);
+    expect(await db.hasClassifiedData(CatalogKind.vod, sub), isTrue);
+    for (final adult in [false, true]) {
+      for (final violent in [false, true]) {
+        final content = ContentFilter(
+          hiddenContentIds: const {'e'},
+          hideAdultContent: adult,
+          hideViolentContent: violent,
+        );
+        final filter = CatalogFilter(
+          hiddenContentIds: content.hiddenContentIds,
+          hideAdultContent: adult,
+          hideViolentContent: violent,
+        );
+        final expectedMovies =
+            content.visibleList(movies).map((m) => m.id).toSet();
+        final expectedSeries =
+            content.visibleList(series).map((s) => s.id).toSet();
+        expect(
+            (await db.queryMovies(sub, filter: filter))
+                .map((m) => m.id)
+                .toSet(),
+            expectedMovies);
+        expect(
+            (await db.querySeries(sub, filter: filter))
+                .map((s) => s.id)
+                .toSet(),
+            expectedSeries);
+        expect(await db.count(CatalogKind.vod, sub, filter: filter),
+            expectedMovies.length);
+        final counts =
+            await db.categoryCounts(CatalogKind.vod, sub, filter: filter);
+        expect(
+            counts.values.fold<int>(0, (a, b) => a + b), expectedMovies.length);
+      }
+    }
+  });
+
+  test(
+      'full catalog records are restored on demand from the published generation',
+      () async {
+    final movie =
+        _movie('rich', 'Film', description: 'Synopsis complet').copyWith(
+      cast: [
+        Actor(
+            id: 'actor',
+            name: 'Acteur',
+            character: 'Rôle',
+            profilePath: '/actor',
+            order: 2,
+            isGuestStar: true,
+            source: ActorSource.tmdb),
+      ],
+      crew: [
+        CrewMember(
+            id: 'crew',
+            name: 'Réalisateur',
+            job: 'Director',
+            department: 'Directing',
+            profilePath: '/crew',
+            order: 1),
+      ],
+      keywords: ['mot'],
+      runtime: 120,
+      budget: 123,
+      revenue: 456,
+      productionCompanies: ['Studio'],
+      trailerUrl: 'trailer',
+      backdropUrl: 'backdrop',
+      tmdbId: 7,
+      imdbId: 'tt7',
+    );
+    final series = Series(
+      id: 'series',
+      title: 'Série',
+      description: 'Synopsis série',
+      coverUrl: 'cover',
+      year: 2020,
+      genre: 'Drame',
+      director: 'A',
+      rating: 7,
+      pegi: '12',
+      categoryId: 'c2',
+      episodes: [
+        Episode(
+            id: 'ep',
+            title: 'Épisode',
+            season: 1,
+            episodeNumber: 2,
+            streamId: 'raw-reference'),
+      ],
+      lastModifiedDate: DateTime.utc(2024),
+    );
+    await db.replaceMovies(sub, 'rich-movie', [movie]);
+    await db.replaceSeries(sub, 'rich-series', [series]);
+    final summary = (await db.queryMovies(sub)).single;
+    expect(summary.isCatalogSummary, isTrue);
+    expect(summary.description, isEmpty);
+    final restored = (await db.fullMovie(sub, movie.id))!;
+    expect(restored.isCatalogSummary, isFalse);
+    expect(restored.description, movie.description);
+    expect(restored.streamId, movie.streamId);
+    expect(restored.containerExtension, movie.containerExtension);
+    expect(restored.cast.single.source, ActorSource.tmdb);
+    expect(restored.cast.single.isGuestStar, isTrue);
+    expect(restored.crew.single.job, 'Director');
+    expect(restored.keywords, ['mot']);
+    expect(restored.productionCompanies, ['Studio']);
+    expect(restored.runtime, 120);
+    expect(restored.budget, 123);
+    expect(restored.revenue, 456);
+    expect(restored.trailerUrl, 'trailer');
+    expect(restored.backdropUrl, 'backdrop');
+    expect(restored.tmdbId, 7);
+    expect(restored.imdbId, 'tt7');
+    final restoredSeries = (await db.fullSeries(sub, series.id))!;
+    expect(restoredSeries.description, series.description);
+    expect(restoredSeries.episodes.single.streamReference, 'raw-reference');
+    expect(restoredSeries.lastModifiedDate, series.lastModifiedDate);
+    expect(await db.fullMovie('other-subscription', movie.id), isNull);
   });
 
   test('tris', () async {
@@ -459,6 +803,8 @@ void main() {
     );
     await legacy.close();
     final migrated = CatalogDb.forTesting(path);
+    expect(await migrated.hasClassifiedData(CatalogKind.vod, sub), isFalse);
+    expect(await migrated.isCurrent(CatalogKind.vod, sub, 'old'), isFalse);
     final oldMovie = (await migrated.queryMovies(sub)).single;
     expect(oldMovie.id, 'legacy');
     expect(oldMovie.addedDate!.millisecondsSinceEpoch, 1700000000 * 1000);
@@ -468,6 +814,7 @@ void main() {
     expect(rows.single['sort_added'], 1700000000);
     await migrated.replaceMovies(sub, 'new', [_movie('new', 'Nouveau')]);
     expect((await migrated.queryMovies(sub)).single.id, 'new');
+    expect(await migrated.hasClassifiedData(CatalogKind.vod, sub), isTrue);
   });
 
   test('signatureOf varie avec le contenu', () {
@@ -495,12 +842,16 @@ void main() {
     await db.syncSeries(
       sub,
       oldSignature,
-      [Series.fromMap({'series_id': 'old', 'name': 'Ancienne'})],
+      [
+        Series.fromMap({'series_id': 'old', 'name': 'Ancienne'})
+      ],
     );
     await db.syncSeries(
       sub,
       newSignature,
-      [Series.fromMap({'series_id': 'new', 'name': 'Nouvelle'})],
+      [
+        Series.fromMap({'series_id': 'new', 'name': 'Nouvelle'})
+      ],
     );
     expect((await db.querySeries(sub)).single.id, 'new');
   });

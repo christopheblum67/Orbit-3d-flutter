@@ -471,6 +471,7 @@
     "subscriptionDuplicateHelp":  "Posible duplicado: varias suscripciones tienen la misma configuración. No se ha eliminado ninguna; sus favoritos pueden ser distintos.",
     "subscriptionRefreshActive":  "Forzar actualización de la suscripción activa",
     "subscriptionActivationFailed":  "No se pudo activar la suscripción.",
+    "subscriptionRestartFailed":  "No se pudo reiniciar. Comprueba la suscripción y reinicia la aplicación manualmente.",
     "subscriptionDeleteTitle":  "¿Eliminar la suscripción?",
     "subscriptionDeleteHelp":  "¿Eliminar «{name}»? Esta acción es irreversible.",
     "subscriptionNoActive":  "No hay suscripción activa. Selecciona una o añade una nueva.",

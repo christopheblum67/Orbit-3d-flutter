@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:orbit_3d_flutter/features/matchmaking/duo_profile_selection_screen.dart';
 import 'package:orbit_3d_flutter/models/movie.dart';
+import 'package:orbit_3d_flutter/models/download.dart';
+import 'package:orbit_3d_flutter/services/download_snapshot.dart';
 import 'package:orbit_3d_flutter/models/cast.dart';
 import 'package:orbit_3d_flutter/models/series.dart';
 import 'package:orbit_3d_flutter/models/favorite_entry.dart';
@@ -380,6 +382,14 @@ final GoRouter router = GoRouter(
           meta: const RouteMeta.pop(restorationId: 'vod_detail'),
           child: () {
             final movie = state.extra;
+            if (movie is (DownloadMovieSnapshot, DownloadTask)) {
+              final (snapshot, task) = movie;
+              return MovieDetailScreen(
+                movie: snapshot.movie,
+                offlineDetail: snapshot.detail,
+                offlineTask: task,
+              );
+            }
             if (movie is Movie) return MovieDetailScreen(movie: movie);
             // Navigation depuis un modèle compact : on reconstruit une fiche
             // minimale, l'écran recharge le détail complet via son provider.
@@ -408,6 +418,19 @@ final GoRouter router = GoRouter(
       ),
     ),
     GoRoute(
+      path: '/series/offline-detail',
+      builder: (context, state) {
+        final task = state.extra;
+        if (task is DownloadTask) {
+          return ModalBackHandling(
+            meta: const RouteMeta.pop(),
+            child: OfflineSeriesDetailScreen(task: task),
+          );
+        }
+        return const Material(child: SizedBox.shrink());
+      },
+    ),
+    GoRoute(
       path: '/series/detail',
       pageBuilder: (context, state) => MaterialPage(
         key: state.pageKey,
@@ -430,6 +453,14 @@ final GoRouter router = GoRouter(
           meta: const RouteMeta.pop(restorationId: 'episode_detail'),
           child: () {
             final args = state.extra;
+            if (args is (DownloadEpisodeSnapshot, DownloadTask)) {
+              final (snapshot, task) = args;
+              return EpisodeDetailScreen(
+                series: snapshot.series,
+                episode: snapshot.episode,
+                offlineTask: task,
+              );
+            }
             if (args is (Series, Episode)) {
               final (series, episode) = args;
               return EpisodeDetailScreen(series: series, episode: episode);

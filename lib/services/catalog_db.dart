@@ -4,12 +4,22 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:orbit_3d_flutter/core/utils/logger_service.dart';
 import 'package:orbit_3d_flutter/models/movie.dart';
+import 'package:orbit_3d_flutter/models/movie_compact.dart';
 import 'package:orbit_3d_flutter/models/series.dart';
+import 'package:orbit_3d_flutter/models/series_compact.dart';
+import 'package:orbit_3d_flutter/providers/content_filter_provider.dart';
+import 'package:orbit_3d_flutter/services/catalog_item_codec.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 /// Types de catalogue stockés.
 enum CatalogKind { vod, series }
+
+class _CatalogVisitorError {
+  const _CatalogVisitorError(this.error, this.stackTrace);
+  final Object error;
+  final StackTrace stackTrace;
+}
 
 String _catalogSignature(({Uint8List bytes, int itemCount}) input) =>
     CatalogDb.signatureOf(input.bytes, input.itemCount);
@@ -46,7 +56,7 @@ class CatalogDb {
   CatalogDb.forTesting(this._testPath, {this.afterBatchForTesting});
 
   static const String _dbName = 'orbit_catalog.db';
-  static const int _schemaVersion = 4;
+  static const int _schemaVersion = 8;
   static const int _insertChunk = 500;
   static int _nextGeneration = 0;
 
@@ -57,6 +67,13 @@ class CatalogDb {
   bool _failed = false;
 
   bool get isAvailable => !_failed;
+
+  @visibleForTesting
+  Future<void> closeForTesting() async {
+    final db = await _opening;
+    await db?.close();
+    _opening = null;
+  }
 
   /// Incrémenté à chaque écriture réussie : les providers qui dépendent de la
   /// base se rafraîchissent quand un nouveau catalogue devient disponible.
@@ -123,6 +140,10 @@ class CatalogDb {
               sort_added INTEGER NOT NULL,
               stream_id TEXT NOT NULL DEFAULT '',
               ext TEXT NOT NULL DEFAULT '',
+              is_adult INTEGER NOT NULL DEFAULT -1,
+              is_violent INTEGER NOT NULL DEFAULT -1,
+              full_json TEXT NOT NULL DEFAULT '',
+              source_order INTEGER NOT NULL DEFAULT -1,
               PRIMARY KEY (kind, sub_key, id)
             ) WITHOUT ROWID
           ''');
@@ -138,6 +159,9 @@ class CatalogDb {
           await db.execute(
             'CREATE INDEX idx_items_cat_title ON items(kind, sub_key, category_id, title_key, id)',
           );
+          await db.execute(
+            'CREATE INDEX idx_items_source_order ON items(kind, sub_key, source_order)',
+          );
           await db.execute('''
             CREATE TABLE meta (
               kind INTEGER NOT NULL,
@@ -146,6 +170,7 @@ class CatalogDb {
               count INTEGER NOT NULL,
               updated_at INTEGER NOT NULL,
               data_key TEXT,
+              classification_version INTEGER NOT NULL DEFAULT 0,
               PRIMARY KEY (kind, sub_key)
             )
           ''');
@@ -186,6 +211,32 @@ class CatalogDb {
               'CREATE INDEX idx_items_added ON items(kind, sub_key, sort_added DESC)',
             );
           }
+          if (oldVersion < 5) {
+            await db.execute(
+              'ALTER TABLE items ADD COLUMN is_adult INTEGER NOT NULL DEFAULT -1',
+            );
+            await db.execute(
+              'ALTER TABLE items ADD COLUMN is_violent INTEGER NOT NULL DEFAULT -1',
+            );
+            await db.execute(
+              'ALTER TABLE meta ADD COLUMN classification_version INTEGER NOT NULL DEFAULT 0',
+            );
+          }
+          if (oldVersion < 6) {
+            await db.execute(
+              "ALTER TABLE items ADD COLUMN full_json TEXT NOT NULL DEFAULT ''",
+            );
+          }
+          if (oldVersion < 7) {
+            await db.execute(
+              'ALTER TABLE items ADD COLUMN source_order INTEGER NOT NULL DEFAULT -1',
+            );
+          }
+          if (oldVersion < 8) {
+            await db.execute(
+              'CREATE INDEX idx_items_source_order ON items(kind, sub_key, source_order)',
+            );
+          }
         },
       );
       unawaited(_cleanupPending(db));
@@ -214,8 +265,67 @@ class CatalogDb {
       );
       if (rows.isEmpty) return false;
       return rows.first['signature'] == signature &&
-          _asInt(rows.first['count']) > 0;
+          _asInt(rows.first['count']) > 0 &&
+          _asInt(rows.first['classification_version']) == 3;
     } catch (_) {
+      return false;
+    }
+  }
+
+  /// Confirme que chaque entrée de la source est présente dans une génération
+  /// classifiée publiée ; les identifiants absents ou répétés réduisent count.
+  Future<bool> matchesCompleteSource(
+    CatalogKind kind,
+    String subKey,
+    Uint8List bytes,
+  ) async {
+    final db = await _db();
+    if (db == null || bytes.isEmpty) return false;
+    try {
+      final rows = await db.query(
+        'meta',
+        columns: ['count'],
+        where: 'kind = ? AND sub_key = ?',
+        whereArgs: [kind.index, subKey],
+      );
+      if (rows.isEmpty) return false;
+      final count = _asInt(rows.first['count']);
+      if (count <= 0) return false;
+      final signature = await signatureInBackground(bytes, count);
+      return await isCurrent(kind, subKey, signature);
+    } catch (error) {
+      LoggerService.instance.error(
+        'CatalogDb vérification de source : ${error.runtimeType}',
+        tag: 'db',
+      );
+      return false;
+    }
+  }
+
+  /// Vérifie une empreinte déjà calculée en flux contre la génération active.
+  Future<bool> matchesCompleteDigest(
+    CatalogKind kind,
+    String subKey,
+    String digest,
+  ) async {
+    final db = await _db();
+    if (db == null || digest.isEmpty) return false;
+    try {
+      final rows = await db.query(
+        'meta',
+        columns: ['count'],
+        where: 'kind = ? AND sub_key = ?',
+        whereArgs: [kind.index, subKey],
+      );
+      if (rows.isEmpty) return false;
+      final count = _asInt(rows.first['count']);
+      if (count <= 0) return false;
+      return await isCurrent(kind, subKey, 'sha256:$digest:$count');
+    } catch (error) {
+      LoggerService.instance.error(
+        'CatalogDb vérification de source : ${error.runtimeType}',
+        tag: 'db',
+      );
       return false;
     }
   }
@@ -237,6 +347,29 @@ class CatalogDb {
     }
   }
 
+  /// Older generations lack classification and must not serve filtered views.
+  Future<bool> hasClassifiedData(CatalogKind kind, String subKey) async {
+    final db = await _db();
+    if (db == null) return false;
+    try {
+      final rows = await db.query(
+        'meta',
+        columns: ['count', 'classification_version'],
+        where: 'kind = ? AND sub_key = ?',
+        whereArgs: [kind.index, subKey],
+      );
+      return rows.isNotEmpty &&
+          _asInt(rows.first['count']) > 0 &&
+          _asInt(rows.first['classification_version']) >= 2;
+    } catch (error) {
+      LoggerService.instance.error(
+        'CatalogDb classification indisponible : $error',
+        tag: 'db',
+      );
+      return false;
+    }
+  }
+
   Future<void> replaceMovies(
     String subKey,
     String signature,
@@ -249,6 +382,7 @@ class CatalogDb {
       movies.length,
       (i) {
         final m = movies[i];
+        const filter = ContentFilter.none();
         return _row(
           CatalogKind.vod,
           subKey,
@@ -263,6 +397,10 @@ class CatalogDb {
           added: m.addedDate,
           streamId: m.streamId,
           ext: m.containerExtension,
+          isAdult: filter.isAdultMovie(m),
+          isViolent: filter.isViolentMovie(m),
+          fullJson: encodeCatalogMovie(m),
+          sourceOrder: i,
         );
       },
     );
@@ -280,6 +418,7 @@ class CatalogDb {
       series.length,
       (i) {
         final s = series[i];
+        const filter = ContentFilter.none();
         return _row(
           CatalogKind.series,
           subKey,
@@ -293,6 +432,10 @@ class CatalogDb {
           pegi: s.pegi,
           added: s.addedDate,
           sortAdded: s.catalogSortDate,
+          isAdult: filter.isAdultSeries(s),
+          isViolent: filter.isViolentSeries(s),
+          fullJson: encodeCatalogSeries(s),
+          sourceOrder: i,
         );
       },
     );
@@ -313,6 +456,10 @@ class CatalogDb {
     DateTime? sortAdded,
     String streamId = '',
     String ext = '',
+    required bool isAdult,
+    required bool isViolent,
+    required String fullJson,
+    required int sourceOrder,
   }) {
     final lowerTitle = title.toLowerCase();
     return {
@@ -332,6 +479,10 @@ class CatalogDb {
       'pegi': pegi,
       'added': added == null ? 0 : added.millisecondsSinceEpoch ~/ 1000,
       'sort_added': ((sortAdded ?? added)?.millisecondsSinceEpoch ?? 0) ~/ 1000,
+      'is_adult': isAdult ? 1 : 0,
+      'is_violent': isViolent ? 1 : 0,
+      'full_json': fullJson,
+      'source_order': sourceOrder,
     };
   }
 
@@ -411,6 +562,7 @@ class CatalogDb {
             'count': stored,
             'updated_at': DateTime.now().millisecondsSinceEpoch,
             'data_key': stageKey,
+            'classification_version': 3,
           },
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
@@ -587,6 +739,7 @@ class CatalogDb {
     CatalogKind kind,
     String subKey, {
     Set<String> hiddenCategories = const {},
+    CatalogFilter? filter,
   }) async {
     final db = await _db();
     if (db == null) return const {};
@@ -594,7 +747,7 @@ class CatalogDb {
       final q = _where(
         kind,
         subKey,
-        CatalogFilter(hiddenCategories: hiddenCategories),
+        filter ?? CatalogFilter(hiddenCategories: hiddenCategories),
       );
       final rows = await db.rawQuery(
         'SELECT category_id, COUNT(*) AS c FROM items WHERE ${q.clause} '
@@ -628,24 +781,338 @@ class CatalogDb {
       offset,
       after,
     );
-    return [
-      for (final r in rows)
-        Movie(
+    return [for (final row in rows) _movieFromRow(row)];
+  }
+
+  static Movie _movieFromRow(Map<String, Object?> r) => Movie(
+        id: r['id'] as String,
+        title: r['title'] as String,
+        description: '',
+        posterUrl: r['poster'] as String,
+        year: _asInt(r['year']),
+        genre: r['genre'] as String,
+        director: '',
+        rating: (r['rating'] as num).toDouble(),
+        pegi: (r['pegi'] as String?) ?? '',
+        streamId: r['stream_id'] as String,
+        containerExtension: r['ext'] as String,
+        categoryId: r['category_id'] as String,
+        addedDate: _date(r['added']),
+        isCatalogSummary: true,
+      );
+
+  Future<List<MovieCompact>?> compactMovies(
+    String subKey, {
+    required CatalogFilter filter,
+    bool Function()? stillValid,
+  }) =>
+      _compactItems(
+        CatalogKind.vod,
+        subKey,
+        filter,
+        (r) => MovieCompact.fromMovie(_movieFromRow(r)),
+        stillValid,
+      );
+
+  Future<List<SeriesCompact>?> compactSeries(
+    String subKey, {
+    required CatalogFilter filter,
+    bool Function()? stillValid,
+  }) =>
+      _compactItems(
+        CatalogKind.series,
+        subKey,
+        filter,
+        (r) => SeriesCompact(
           id: r['id'] as String,
           title: r['title'] as String,
-          description: '',
-          posterUrl: r['poster'] as String,
+          coverUrl: r['poster'] as String,
           year: _asInt(r['year']),
           genre: r['genre'] as String,
-          director: '',
           rating: (r['rating'] as num).toDouble(),
-          pegi: (r['pegi'] as String?) ?? '',
-          streamId: r['stream_id'] as String,
-          containerExtension: r['ext'] as String,
           categoryId: r['category_id'] as String,
+          pegi: r['pegi'] as String?,
           addedDate: _date(r['added']),
         ),
-    ];
+        stillValid,
+      );
+
+  /// Parcourt une génération complète sans conserver le catalogue en mémoire.
+  /// Les résultats produits par [onBatch] doivent être abandonnés si la
+  /// génération change ou si la lecture retourne false.
+  Future<bool> visitMovies(
+    String subKey, {
+    required CatalogFilter filter,
+    required Future<void> Function(List<Movie>) onBatch,
+    bool Function()? stillValid,
+    int batchSize = 500,
+  }) =>
+      _visitFullItems(
+        CatalogKind.vod,
+        subKey,
+        filter,
+        decodeCatalogMovie,
+        onBatch,
+        stillValid,
+        batchSize,
+      );
+
+  Future<bool> visitSeries(
+    String subKey, {
+    required CatalogFilter filter,
+    required Future<void> Function(List<Series>) onBatch,
+    bool Function()? stillValid,
+    int batchSize = 500,
+  }) =>
+      _visitFullItems(
+        CatalogKind.series,
+        subKey,
+        filter,
+        decodeCatalogSeries,
+        onBatch,
+        stillValid,
+        batchSize,
+      );
+
+  Future<bool> _visitFullItems<T>(
+    CatalogKind kind,
+    String subKey,
+    CatalogFilter filter,
+    T Function(String) decode,
+    Future<void> Function(List<T>) onBatch,
+    bool Function()? stillValid,
+    int batchSize,
+  ) async {
+    if (batchSize <= 0) {
+      throw ArgumentError.value(batchSize, 'batchSize', 'must be positive');
+    }
+    final db = await _db();
+    if (db == null) return false;
+    try {
+      Future<List<Map<String, Object?>>> generation() => db.query(
+            'meta',
+            columns: ['signature', 'count', 'classification_version', 'data_key'],
+            where: 'kind = ? AND sub_key = ?',
+            whereArgs: [kind.index, subKey],
+          );
+      final meta = await generation();
+      if (meta.isEmpty) return false;
+      final entry = meta.first;
+      final signature = entry['signature'] as String;
+      final count = _asInt(entry['count']);
+      if (_asInt(entry['classification_version']) < 3 ||
+          !signature.startsWith('sha256:') ||
+          count <= 0 ||
+          int.tryParse(signature.split(':').last) != count) {
+        return false;
+      }
+
+      final q = _where(kind, subKey, filter);
+      var lastOrder = -1;
+      while (true) {
+        if (stillValid?.call() == false) return false;
+        final rows = await db.rawQuery(
+          'SELECT full_json, source_order FROM items '
+          'WHERE ${q.clause} AND source_order > ? '
+          'ORDER BY source_order LIMIT ?',
+          [...q.args, lastOrder, batchSize],
+        );
+        if (rows.isNotEmpty) {
+          final batch = <T>[];
+          for (final row in rows) {
+            final json = row['full_json'] as String?;
+            if (json == null || json.isEmpty) return false;
+            batch.add(decode(json));
+          }
+          try {
+            await onBatch(batch);
+          } catch (error, stack) {
+            throw _CatalogVisitorError(error, stack);
+          }
+        }
+        if (rows.length < batchSize) break;
+        lastOrder = _asInt(rows.last['source_order']);
+        await Future<void>.delayed(Duration.zero);
+      }
+      final current = await generation();
+      return stillValid?.call() != false &&
+          current.isNotEmpty &&
+          current.first['signature'] == entry['signature'] &&
+          current.first['data_key'] == entry['data_key'] &&
+          current.first['count'] == entry['count'] &&
+          current.first['classification_version'] ==
+              entry['classification_version'];
+    } on _CatalogVisitorError catch (error) {
+      Error.throwWithStackTrace(error.error, error.stackTrace);
+    } catch (error, stack) {
+      LoggerService.instance.error(
+        'CatalogDb lecture complète impossible : ${error.runtimeType}',
+        tag: 'db',
+        error: error,
+      );
+      LoggerService.instance.error('$stack', tag: 'db');
+      return false;
+    }
+  }
+
+  Future<List<T>?> _compactItems<T>(
+    CatalogKind kind,
+    String subKey,
+    CatalogFilter filter,
+    T Function(Map<String, Object?>) convert,
+    bool Function()? stillValid,
+  ) async {
+    final db = await _db();
+    if (db == null) return null;
+    try {
+      Future<List<Map<String, Object?>>> generation() => db.query(
+            'meta',
+            columns: [
+              'signature',
+              'count',
+              'classification_version',
+              'data_key'
+            ],
+            where: 'kind = ? AND sub_key = ?',
+            whereArgs: [kind.index, subKey],
+          );
+      final meta = await generation();
+      if (meta.isEmpty || _asInt(meta.first['classification_version']) < 3) {
+        return null;
+      }
+      final entry = meta.first;
+      final signature = entry['signature'] as String;
+      final count = _asInt(entry['count']);
+      if (!signature.startsWith('sha256:') ||
+          count <= 0 ||
+          int.tryParse(signature.split(':').last) != count) {
+        return null;
+      }
+      final q = _where(kind, subKey, filter);
+      final result = <T>[];
+      var lastOrder = -1;
+      const batchSize = 1000;
+      while (true) {
+        if (stillValid?.call() == false) return null;
+        final rows = await db.rawQuery(
+          'SELECT id, title, poster, stream_id, ext, year, genre, rating, '
+          'category_id, pegi, added, source_order FROM items '
+          'WHERE ${q.clause} AND source_order > ? '
+          'ORDER BY source_order LIMIT ?',
+          [...q.args, lastOrder, batchSize],
+        );
+        for (final row in rows) {
+          result.add(convert(row));
+        }
+        if (rows.length < batchSize) break;
+        lastOrder = _asInt(rows.last['source_order']);
+        await Future<void>.delayed(Duration.zero);
+      }
+      final current = await generation();
+      if (stillValid?.call() == false ||
+          current.isEmpty ||
+          current.first['signature'] != entry['signature'] ||
+          current.first['data_key'] != entry['data_key'] ||
+          current.first['count'] != entry['count'] ||
+          current.first['classification_version'] !=
+              entry['classification_version']) {
+        return null;
+      }
+      return result;
+    } catch (error) {
+      LoggerService.instance.error(
+        'CatalogDb lecture compacte impossible : ${error.runtimeType}',
+        tag: 'db',
+      );
+      return null;
+    }
+  }
+
+  /// Retourne null si l'ordre source ou le catalogue complet ne sont pas
+  /// disponibles : l'appelant doit alors conserver le chemin mémoire.
+  Future<List<Movie>?> moviesNeedingEnrichment(
+    String subKey, {
+    required CatalogFilter filter,
+    int limit = 30,
+  }) async {
+    final db = await _db();
+    if (db == null) return null;
+    try {
+      final meta = await db.query(
+        'meta',
+        columns: ['signature', 'count', 'classification_version'],
+        where: 'kind = ? AND sub_key = ?',
+        whereArgs: [CatalogKind.vod.index, subKey],
+      );
+      if (meta.isEmpty || _asInt(meta.first['classification_version']) < 3) {
+        return null;
+      }
+      final signature = meta.first['signature'] as String;
+      final count = _asInt(meta.first['count']);
+      if (!signature.startsWith('sha256:') ||
+          count <= 0 ||
+          int.tryParse(signature.split(':').last) != count) {
+        return null;
+      }
+      final q = _where(CatalogKind.vod, subKey, filter);
+      final rows = await db.rawQuery(
+        'SELECT id, title, poster, stream_id, ext, year, genre, rating, '
+        'category_id, pegi, added FROM items WHERE ${q.clause} '
+        "AND (poster = '' OR rating <= 0) ORDER BY source_order LIMIT ?",
+        [...q.args, limit],
+      );
+      return [for (final row in rows) _movieFromRow(row)];
+    } catch (error) {
+      LoggerService.instance.error(
+        'CatalogDb sélection enrichissement : ${error.runtimeType}',
+        tag: 'db',
+      );
+      return null;
+    }
+  }
+
+  Future<String?> _fullJson(CatalogKind kind, String subKey, String id) async {
+    final db = await _db();
+    if (db == null) return null;
+    try {
+      final rows = await db.rawQuery(
+        'SELECT full_json FROM items WHERE kind = ? AND id = ? AND sub_key = '
+        '(SELECT COALESCE(data_key, sub_key) FROM meta WHERE kind = ? AND sub_key = ?)',
+        [kind.index, id, kind.index, subKey],
+      );
+      final value = rows.isEmpty ? null : rows.first['full_json'] as String?;
+      return value == null || value.isEmpty ? null : value;
+    } catch (error) {
+      LoggerService.instance.error(
+        'CatalogDb lecture fiche impossible : $error',
+        tag: 'db',
+      );
+      return null;
+    }
+  }
+
+  Future<Movie?> fullMovie(String subKey, String id) async {
+    final value = await _fullJson(CatalogKind.vod, subKey, id);
+    if (value == null) return null;
+    try {
+      return decodeCatalogMovie(value);
+    } catch (error) {
+      LoggerService.instance
+          .error('CatalogDb fiche film invalide : $error', tag: 'db');
+      return null;
+    }
+  }
+
+  Future<Series?> fullSeries(String subKey, String id) async {
+    final value = await _fullJson(CatalogKind.series, subKey, id);
+    if (value == null) return null;
+    try {
+      return decodeCatalogSeries(value);
+    } catch (error) {
+      LoggerService.instance
+          .error('CatalogDb fiche série invalide : $error', tag: 'db');
+      return null;
+    }
   }
 
   Future<List<Series>> querySeries(
@@ -802,6 +1269,14 @@ class CatalogDb {
       );
       args.addAll(f.hiddenCategories);
     }
+    if (f.hideAdultContent) clause.write(' AND is_adult = 0');
+    if (f.hideViolentContent) clause.write(' AND is_violent = 0');
+    if (f.hiddenContentIds.isNotEmpty) {
+      clause.write(
+        ' AND id NOT IN (${List.filled(f.hiddenContentIds.length, '?').join(',')})',
+      );
+      args.addAll(f.hiddenContentIds);
+    }
     final ids = f.onlyIds;
     if (ids != null) {
       if (ids.isEmpty) {
@@ -872,6 +1347,9 @@ class CatalogFilter {
     this.hiddenCategories = const {},
     this.onlyIds,
     this.query = '',
+    this.hiddenContentIds = const {},
+    this.hideAdultContent = false,
+    this.hideViolentContent = false,
   });
 
   /// Catégorie serveur (vide = toutes).
@@ -884,4 +1362,7 @@ class CatalogFilter {
 
   /// Recherche sur titre et genre (insensible à la casse).
   final String query;
+  final Set<String> hiddenContentIds;
+  final bool hideAdultContent;
+  final bool hideViolentContent;
 }

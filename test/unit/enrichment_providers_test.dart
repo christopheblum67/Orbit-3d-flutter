@@ -9,9 +9,11 @@ import 'package:orbit_3d_flutter/models/series_detail.dart';
 import 'package:orbit_3d_flutter/models/subscription.dart';
 import 'package:orbit_3d_flutter/models/tmdb_rank_entry.dart';
 import 'package:orbit_3d_flutter/providers/enrichment_providers.dart' as split;
+import 'package:orbit_3d_flutter/providers/catalog_db_provider.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart' as public;
 import 'package:orbit_3d_flutter/services/metadata_enrichment_service.dart';
 import 'package:orbit_3d_flutter/services/api_service.dart';
+import 'package:orbit_3d_flutter/services/catalog_db.dart';
 import 'package:orbit_3d_flutter/services/tmdb_service.dart';
 
 class _Tmdb implements TmdbService {
@@ -35,10 +37,12 @@ class _Tmdb implements TmdbService {
 class _Enrichment implements MetadataEnrichmentService {
   int movies = 0;
   int series = 0;
+  Movie? lastMovie;
 
   @override
   Future<MovieDetail> enrichMovie(Movie movie) async {
     movies++;
+    lastMovie = movie;
     return MovieDetail.fromMovie(movie);
   }
 
@@ -66,6 +70,31 @@ class _PosterApi implements ApiService {
     pending.add(result);
     return result.future;
   }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _CatalogDb implements CatalogDb {
+  _CatalogDb(this.movie);
+  final Movie movie;
+  String? requestedKey;
+  String? requestedId;
+
+  @override
+  Future<Movie?> fullMovie(String subKey, String id) async {
+    requestedKey = subKey;
+    requestedId = id;
+    return movie;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _CatalogApi implements ApiService {
+  @override
+  Future<String?> resolveSubscriptionCacheKey() async => 'panel|user';
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -139,6 +168,7 @@ void main() {
       overrides: [
         public.moviesProvider.overrideWith((ref) async => movies),
         public.tmdbServiceProvider.overrideWithValue(tmdb),
+        catalogDbKeyProvider(CatalogKind.vod).overrideWith((ref) async => null),
       ],
     );
     addTearDown(container.dispose);
@@ -163,6 +193,7 @@ void main() {
       overrides: [
         public.moviesProvider.overrideWith((ref) async => [_movie(0)]),
         public.tmdbServiceProvider.overrideWithValue(tmdb),
+        catalogDbKeyProvider(CatalogKind.vod).overrideWith((ref) async => null),
       ],
     );
     addTearDown(container.dispose);
@@ -232,9 +263,12 @@ void main() {
       overrides: [
         public.moviesProvider.overrideWith((ref) async => [_movie(0)]),
         public.tmdbServiceProvider.overrideWithValue(tmdb),
+        catalogDbKeyProvider(CatalogKind.vod).overrideWith((ref) async => null),
       ],
     );
     addTearDown(container.dispose);
+    final catalog = container.listen(public.moviesProvider, (_, __) {});
+    addTearDown(catalog.close);
     await container.read(public.moviesProvider.future);
     final first =
         container.listen(public.vodGridEnrichmentsProvider, (_, __) {});
@@ -285,6 +319,85 @@ void main() {
     );
   });
 
+  test('catalog summary reloads its full movie before enrichment', () async {
+    final service = _Enrichment();
+    final full = _movie(0).copyWith(description: 'Synopsis complet');
+    final summary = full.copyWith(description: '', isCatalogSummary: true);
+    final db = _CatalogDb(full);
+    final container = ProviderContainer(overrides: [
+      public.enrichmentServiceProvider.overrideWithValue(service),
+      public.apiServiceProvider.overrideWithValue(_CatalogApi()),
+      public.detailCatalogDbProvider.overrideWithValue(db),
+      public.activeSubscriptionProvider.overrideWithValue(Subscription(
+        id: 'xtream',
+        name: 'Test',
+        type: SubscriptionType.xtream,
+        createdAt: DateTime(2020),
+      )),
+    ]);
+    addTearDown(container.dispose);
+    final listener =
+        container.listen(public.movieDetailProvider(summary), (_, __) {});
+    addTearDown(listener.close);
+    final detail =
+        await container.read(public.movieDetailProvider(summary).future);
+    expect(db.requestedKey, 'panel|user');
+    expect(db.requestedId, summary.id);
+    expect(service.lastMovie, same(full));
+    expect(detail.description, 'Synopsis complet');
+  });
+
+  test('movie opened by id reloads its full catalog metadata', () async {
+    final service = _Enrichment();
+    final full = _movie(0).copyWith(description: 'Synopsis complet');
+    final summary = Movie.fromStreamId(full.id);
+    final db = _CatalogDb(full);
+    final container = ProviderContainer(overrides: [
+      public.enrichmentServiceProvider.overrideWithValue(service),
+      public.apiServiceProvider.overrideWithValue(_CatalogApi()),
+      public.detailCatalogDbProvider.overrideWithValue(db),
+      public.activeSubscriptionProvider.overrideWithValue(Subscription(
+        id: 'xtream',
+        name: 'Test',
+        type: SubscriptionType.xtream,
+        createdAt: DateTime(2020),
+      )),
+    ]);
+    addTearDown(container.dispose);
+    final listener =
+        container.listen(public.movieDetailProvider(summary), (_, __) {});
+    addTearDown(listener.close);
+    final detail =
+        await container.read(public.movieDetailProvider(summary).future);
+    expect(db.requestedId, full.id);
+    expect(service.lastMovie, same(full));
+    expect(detail.description, 'Synopsis complet');
+  });
+
+  test('M3U movie opened by id uses its playlist metadata', () async {
+    final service = _Enrichment();
+    final full = _movie(0).copyWith(description: 'Synopsis M3U');
+    final summary = Movie.fromStreamId(full.id);
+    final container = ProviderContainer(overrides: [
+      public.enrichmentServiceProvider.overrideWithValue(service),
+      public.moviesProvider.overrideWith((ref) async => [full]),
+      public.activeSubscriptionProvider.overrideWithValue(Subscription(
+        id: 'm3u',
+        name: 'Test',
+        type: SubscriptionType.m3u,
+        createdAt: DateTime(2020),
+      )),
+    ]);
+    addTearDown(container.dispose);
+    final listener =
+        container.listen(public.movieDetailProvider(summary), (_, __) {});
+    addTearDown(listener.close);
+    final detail =
+        await container.read(public.movieDetailProvider(summary).future);
+    expect(service.lastMovie, same(full));
+    expect(detail.description, 'Synopsis M3U');
+  });
+
   test('Xtream series uses and retains the enriched detail', () async {
     final service = _Enrichment();
     final series = _series();
@@ -309,5 +422,79 @@ void main() {
     expect(first.dataSource, 'enriched');
     expect(second, same(first));
     expect(service.series, 1);
+  });
+
+  testWidgets('unused details expire but reopening shortly reuses them',
+      (tester) async {
+    final service = _Enrichment();
+    final movie = _movie(0);
+    final series = _series();
+    final container = ProviderContainer(overrides: [
+      public.enrichmentServiceProvider.overrideWithValue(service),
+      public.activeSubscriptionProvider.overrideWithValue(
+        Subscription(
+          id: 'xtream',
+          name: 'Xtream',
+          type: SubscriptionType.xtream,
+          createdAt: DateTime(2020),
+        ),
+      ),
+    ]);
+    addTearDown(container.dispose);
+    final movieProvider = public.movieDetailProvider(movie);
+    final seriesProvider = public.seriesDetailProvider(series);
+    var movieListener = container.listen(movieProvider, (_, __) {});
+    var seriesListener = container.listen(seriesProvider, (_, __) {});
+    await container.read(movieProvider.future);
+    await container.read(seriesProvider.future);
+    movieListener.close();
+    seriesListener.close();
+    await tester.pump(const Duration(minutes: 4));
+    movieListener = container.listen(movieProvider, (_, __) {});
+    seriesListener = container.listen(seriesProvider, (_, __) {});
+    await container.read(movieProvider.future);
+    await container.read(seriesProvider.future);
+    expect(service.movies, 1);
+    expect(service.series, 1);
+    movieListener.close();
+    seriesListener.close();
+    await tester.pump(const Duration(minutes: 5, seconds: 1));
+    await container.pump();
+    expect(container.exists(movieProvider), isFalse);
+    expect(container.exists(seriesProvider), isFalse);
+  });
+
+  test('idle details evict the least recently used at the shared limit',
+      () async {
+    final service = _Enrichment();
+    final container = ProviderContainer(overrides: [
+      public.enrichmentServiceProvider.overrideWithValue(service),
+      public.activeSubscriptionProvider.overrideWithValue(null),
+    ]);
+    addTearDown(container.dispose);
+    final movies = List.generate(50, _movie);
+    for (final movie in movies) {
+      final provider = public.movieDetailProvider(movie);
+      final listener = container.listen(provider, (_, __) {});
+      await container.read(provider.future);
+      listener.close();
+      await container.pump();
+    }
+    final recent = public.movieDetailProvider(movies.first);
+    final recentListener = container.listen(recent, (_, __) {});
+    await container.read(recent.future);
+    recentListener.close();
+    await container.pump();
+
+    final seriesProvider = public.seriesDetailProvider(_series());
+    final seriesListener = container.listen(seriesProvider, (_, __) {});
+    await container.read(seriesProvider.future);
+    seriesListener.close();
+    await container.pump();
+
+    expect(container.exists(recent), isTrue);
+    expect(container.exists(public.movieDetailProvider(movies[1])), isFalse);
+    expect(container.exists(seriesProvider), isTrue);
+    expect(service.movies, 50);
   });
 }

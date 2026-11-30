@@ -23,7 +23,7 @@ class PlayerRouteData {
     this.series,
     this.episode,
     this.vodId,
-    this.consecutiveEpisodes = 1,
+    this.consecutiveEpisodes = 0,
     this.isLocalFile = false,
     this.headers,
   });

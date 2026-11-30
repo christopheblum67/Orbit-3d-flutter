@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orbit_3d_flutter/services/catalog_disk_cache.dart';
 import 'package:orbit_3d_flutter/services/xtream_media_catalog_service.dart';
 
 void main() {
@@ -64,5 +65,46 @@ void main() {
       throwsFormatException,
     );
     expect(syncs, 0);
+  });
+
+  test('pending database sync can be awaited without delaying the catalogue',
+      () async {
+    final sync = Completer<void>();
+    final service = XtreamMediaCatalogService(
+      buildApiUrl: (base, script, params) => base,
+      loadBytes: (name, key, url, {useFreshCache = true}) async =>
+          Uint8List.fromList(utf8.encode('[{"stream_id":5,"name":"Film"}]')),
+      loadVodCategoryNames: () async => {},
+      syncMovies: (key, bytes, items) => sync.future,
+      syncSeries: (key, bytes, items) async {},
+    );
+    expect(await service.movies('https://example.test', 'user', 'pass'),
+        hasLength(1));
+    var finished = false;
+    final pending = service.waitForPendingSyncs().then((_) => finished = true);
+    await Future<void>.delayed(Duration.zero);
+    expect(finished, isFalse);
+    sync.complete();
+    await pending;
+    expect(finished, isTrue);
+  });
+
+  test(
+      'catalogue decoding handles nested values, escaping and malformed arrays',
+      () {
+    final bytes = Uint8List.fromList(utf8.encode(
+      r'[{"stream_id":5,"name":"A, \"[B]\"","nested":{"x":[1,2]}},'
+      r'{"stream_id":6,"name":"Second"}]',
+    ));
+    final movies = parseMoviesPayload(MoviesParseInput(bytes, {})).items;
+    expect(movies.map((movie) => movie.title), ['A, "[B]"', 'Second']);
+    for (final invalid in ['[{},]', '[{}', '[{}] trailing']) {
+      expect(
+        () => parseMoviesPayload(
+          MoviesParseInput(Uint8List.fromList(utf8.encode(invalid)), {}),
+        ),
+        throwsFormatException,
+      );
+    }
   });
 }

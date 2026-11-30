@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:orbit_3d_flutter/core/utils/panel_text.dart';
 import 'package:orbit_3d_flutter/core/utils/safe_async.dart';
@@ -69,6 +70,35 @@ class CatalogDiskCache {
         return file.readAsBytes();
       },
       context: 'CatalogDiskCache.read',
+      fallbackValue: null,
+    );
+    return result.valueOrNull;
+  }
+
+  /// Calcule l'empreinte sans charger le fichier complet en mémoire.
+  Future<String?> freshSha256(String name, String subscriptionKey) async {
+    final result = await safeAsync<String?>(
+      () async {
+        final file = File(
+          '${(await _dir()).path}/${fileNameFor(name, subscriptionKey)}',
+        );
+        final before = await file.stat();
+        if (before.type != FileSystemEntityType.file ||
+            before.size == 0 ||
+            DateTime.now().difference(before.modified) > maxAge) {
+          return null;
+        }
+        final digest = await sha256.bind(file.openRead()).first;
+        final after = await file.stat();
+        if (after.type != FileSystemEntityType.file ||
+            before.size != after.size ||
+            before.modified != after.modified ||
+            DateTime.now().difference(after.modified) > maxAge) {
+          return null;
+        }
+        return digest.toString();
+      },
+      context: 'CatalogDiskCache.freshSha256',
       fallbackValue: null,
     );
     return result.valueOrNull;
@@ -164,11 +194,76 @@ class CatalogParseResult<T> {
   final int textMs;
 }
 
-dynamic _decodeCatalogJson(Uint8List bytes) {
+String _decodeCatalogText(Uint8List bytes) {
   try {
-    return jsonDecode(utf8.decode(bytes));
+    return utf8.decode(bytes);
   } on FormatException {
-    return jsonDecode(latin1.decode(bytes));
+    return latin1.decode(bytes);
+  }
+}
+
+Iterable<dynamic> _catalogItems(String text) sync* {
+  var position = 0;
+  void skipWhitespace() {
+    while (position < text.length &&
+        (text.codeUnitAt(position) == 32 ||
+            text.codeUnitAt(position) == 9 ||
+            text.codeUnitAt(position) == 10 ||
+            text.codeUnitAt(position) == 13)) {
+      position++;
+    }
+  }
+
+  skipWhitespace();
+  if (position == text.length || text[position++] != '[') {
+    throw const FormatException('Réponse catalogue non matricielle.');
+  }
+  skipWhitespace();
+  if (position < text.length && text[position] == ']') {
+    position++;
+  } else {
+    while (true) {
+      skipWhitespace();
+      final start = position;
+      var nesting = 0;
+      var quoted = false;
+      var escaped = false;
+      while (position < text.length) {
+        final char = text[position];
+        if (quoted) {
+          if (escaped) {
+            escaped = false;
+          } else if (char == r'\') {
+            escaped = true;
+          } else if (char == '"') {
+            quoted = false;
+          }
+        } else if (char == '"') {
+          quoted = true;
+        } else if (char == '{' || char == '[') {
+          nesting++;
+        } else if (char == '}' || (char == ']' && nesting > 0)) {
+          nesting--;
+        } else if (nesting == 0 && (char == ',' || char == ']')) {
+          break;
+        }
+        position++;
+      }
+      if (position == text.length || start == position) {
+        throw const FormatException('Catalogue JSON incomplet.');
+      }
+      yield jsonDecode(text.substring(start, position));
+      final separator = text[position++];
+      if (separator == ']') break;
+      skipWhitespace();
+      if (position == text.length || text[position] == ']') {
+        throw const FormatException('Élément de catalogue manquant.');
+      }
+    }
+  }
+  skipWhitespace();
+  if (position != text.length) {
+    throw const FormatException('Données après le catalogue JSON.');
   }
 }
 
@@ -179,22 +274,18 @@ dynamic _decodeCatalogJson(Uint8List bytes) {
 /// identifiant de flux.
 CatalogParseResult<Movie> parseMoviesPayload(MoviesParseInput input) {
   final sw = Stopwatch()..start();
-  final raw = _decodeCatalogJson(input.bytes);
+  final raw = _decodeCatalogText(input.bytes);
   final decodeMs = sw.elapsedMilliseconds;
-  if (raw is! List) {
-    throw FormatException('Réponse VOD illisible (type ${raw.runtimeType}).');
-  }
   final out = <Movie>[];
   var ignored = 0;
   String? firstError;
-  for (final e in raw) {
+  for (final e in _catalogItems(raw)) {
     if (e is! Map) {
       ignored++;
       continue;
     }
     try {
-      final map =
-          e is Map<String, dynamic> ? e : Map<String, dynamic>.from(e);
+      final map = e is Map<String, dynamic> ? e : Map<String, dynamic>.from(e);
       _enrichMovieMap(map, input.categoryNames);
       final movie = Movie.fromMap(map);
       if (movie.streamId.isEmpty) {
@@ -220,16 +311,12 @@ CatalogParseResult<Movie> parseMoviesPayload(MoviesParseInput input) {
 /// Parse `get_series` hors du thread UI (à passer à `compute`).
 CatalogParseResult<Series> parseSeriesPayload(Uint8List bytes) {
   final sw = Stopwatch()..start();
-  final raw = _decodeCatalogJson(bytes);
+  final raw = _decodeCatalogText(bytes);
   final decodeMs = sw.elapsedMilliseconds;
-  if (raw is! List) {
-    throw FormatException(
-        'Réponse séries illisible (type ${raw.runtimeType}).');
-  }
   final out = <Series>[];
   var ignored = 0;
   String? firstError;
-  for (final e in raw) {
+  for (final e in _catalogItems(raw)) {
     if (e is! Map) {
       ignored++;
       continue;

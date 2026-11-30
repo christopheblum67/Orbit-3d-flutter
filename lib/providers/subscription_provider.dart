@@ -12,6 +12,15 @@ import 'package:orbit_3d_flutter/providers/recently_watched_provider.dart';
 class SubscriptionsNotifier extends Notifier<List<Subscription>> {
   late StorageService _storage;
   Future<void>? _initialLoad;
+  Future<void> _mutationTail = Future<void>.value();
+  int _activationGeneration = 0;
+
+  Future<T> _serializeMutation<T>(Future<T> Function() action) {
+    final result = _mutationTail.then((_) => action());
+    _mutationTail =
+        result.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    return result;
+  }
 
   @override
   List<Subscription> build() {
@@ -34,69 +43,88 @@ class SubscriptionsNotifier extends Notifier<List<Subscription>> {
     state = subs;
   }
 
-  Future<void> reloadAfterCloudSync() async {
-    await _ensureLoaded();
-    final subs = await _storage.getSubscriptions();
-    if (!ref.mounted) return;
-    state = subs;
-    ref.invalidate(activeSubscriptionProvider);
-  }
+  Future<void> reloadAfterCloudSync() => _serializeMutation(() async {
+        await _ensureLoaded();
+        _activationGeneration++;
+        final subs = await _storage.getSubscriptions();
+        if (!ref.mounted) return;
+        state = subs;
+        ref.invalidate(activeSubscriptionProvider);
+      });
 
-  Future<void> addSubscription(Subscription subscription) async {
-    await _ensureLoaded();
-    await _storage.saveSubscription(subscription);
-    if (!ref.mounted) return;
-    state = [...state, subscription];
-    ref.invalidate(activeSubscriptionProvider);
-    if (subscription.type == SubscriptionType.xtream && subscription.isActive) {
-      unawaited(refreshValidity(subscription.id));
-    }
-  }
+  Future<void> addSubscription(Subscription subscription) =>
+      _serializeMutation(() async {
+        await _ensureLoaded();
+        _activationGeneration++;
+        await _storage.saveSubscription(subscription);
+        if (!ref.mounted) return;
+        state = [...state, subscription];
+        ref.invalidate(activeSubscriptionProvider);
+        if (subscription.type == SubscriptionType.xtream &&
+            subscription.isActive) {
+          unawaited(refreshValidity(subscription.id));
+        }
+      });
 
-  Future<void> updateSubscription(Subscription subscription) async {
-    await _ensureLoaded();
-    await _storage.saveSubscription(subscription);
-    if (!ref.mounted) return;
-    state =
-        state.map((s) => s.id == subscription.id ? subscription : s).toList();
-    ref.invalidate(activeSubscriptionProvider);
-    if (subscription.type == SubscriptionType.xtream && subscription.isActive) {
-      unawaited(refreshValidity(subscription.id));
-    }
-  }
+  Future<void> updateSubscription(Subscription subscription) =>
+      _serializeMutation(() async {
+        await _ensureLoaded();
+        _activationGeneration++;
+        await _storage.saveSubscription(subscription);
+        if (!ref.mounted) return;
+        state = state
+            .map((s) => s.id == subscription.id ? subscription : s)
+            .toList();
+        ref.invalidate(activeSubscriptionProvider);
+        if (subscription.type == SubscriptionType.xtream &&
+            subscription.isActive) {
+          unawaited(refreshValidity(subscription.id));
+        }
+      });
 
-  Future<void> deleteSubscription(String id) async {
-    await _ensureLoaded();
-    await _storage.deleteSubscription(id);
-    if (!ref.mounted) return;
-    state = state.where((s) => s.id != id).toList();
-    ref.invalidate(activeSubscriptionProvider);
-  }
+  Future<void> deleteSubscription(String id) => _serializeMutation(() async {
+        await _ensureLoaded();
+        _activationGeneration++;
+        await _storage.deleteSubscription(id);
+        if (!ref.mounted) return;
+        state = state.where((s) => s.id != id).toList();
+        ref.invalidate(activeSubscriptionProvider);
+      });
 
-  Future<void> setActive(String id) async {
-    await _ensureLoaded();
-    final previouslyActive = state.where((s) => s.isActive).firstOrNull?.id;
-    final activated = state.where((s) => s.id == id).firstOrNull;
-    if (activated == null) return;
+  Future<void> setActive(String id) => _serializeMutation(() async {
+        await _ensureLoaded();
+        final previouslyActive = state.where((s) => s.isActive).firstOrNull?.id;
+        final activated = state.where((s) => s.id == id).firstOrNull;
+        if (activated == null) return;
+        if (id != previouslyActive) _activationGeneration++;
 
-    final subscriptions = state.map((s) {
-      if (s.id == id) {
-        return s.copyWith(isActive: true);
-      } else if (s.isActive) {
-        return s.copyWith(isActive: false);
-      }
-      return s;
-    }).toList();
+        final subscriptions = state.map((s) {
+          if (s.id == id) {
+            return s.copyWith(isActive: true);
+          } else if (s.isActive) {
+            return s.copyWith(isActive: false);
+          }
+          return s;
+        }).toList();
 
-    for (final sub in subscriptions) {
-      await _storage.saveSubscription(sub);
-    }
-    if (!ref.mounted) return;
-    state = subscriptions;
+        for (final sub in subscriptions) {
+          await _storage.saveSubscription(sub);
+        }
+        if (!ref.mounted) return;
+        state = subscriptions;
 
-    if (id == previouslyActive) return;
-    await _onActiveSubscriptionChanged(activated);
-  }
+        if (id == previouslyActive) return;
+        await _onActiveSubscriptionChanged(activated);
+      });
+
+  Future<void> prepareActiveSubscriptionRestart(String id) =>
+      _serializeMutation(() async {
+        await _ensureLoaded();
+        if (!state.any((sub) => sub.id == id && sub.isActive)) {
+          throw StateError('Abonnement actif introuvable');
+        }
+        await _storage.flushSubscriptions();
+      });
 
   Future<void> _onActiveSubscriptionChanged(Subscription activated) async {
     final api = ref.read(apiServiceProvider);
@@ -142,26 +170,27 @@ class SubscriptionsNotifier extends Notifier<List<Subscription>> {
     TestResultStatus status, {
     int? latencyMs,
     String? error,
-  }) async {
-    await _ensureLoaded();
-    final index = state.indexWhere((s) => s.id == id);
-    if (index == -1) return;
+  }) =>
+      _serializeMutation(() async {
+        await _ensureLoaded();
+        final index = state.indexWhere((s) => s.id == id);
+        if (index == -1) return;
 
-    final updated = state[index].copyWith(
-      lastTestedAt: DateTime.now(),
-      lastTestResult: status,
-      lastTestLatencyMs: latencyMs,
-      lastTestError: error,
-    );
+        final updated = state[index].copyWith(
+          lastTestedAt: DateTime.now(),
+          lastTestResult: status,
+          lastTestLatencyMs: latencyMs,
+          lastTestError: error,
+        );
 
-    await _storage.saveSubscription(updated);
-    if (!ref.mounted) return;
-    state = [
-      ...state.sublist(0, index),
-      updated,
-      ...state.sublist(index + 1),
-    ];
-  }
+        await _storage.saveSubscription(updated);
+        if (!ref.mounted) return;
+        state = [
+          ...state.sublist(0, index),
+          updated,
+          ...state.sublist(index + 1),
+        ];
+      });
 
   /// Récupère la date d'expiration du compte (Xtream) et la persiste sur
   /// l'abonnement afin que `validityLabel` affiche une vraie valeur.
@@ -170,27 +199,38 @@ class SubscriptionsNotifier extends Notifier<List<Subscription>> {
     try {
       await _ensureLoaded();
       if (!ref.mounted) return;
-      final index = state.indexWhere((s) => s.id == id);
-      if (index == -1) return;
-      final sub = state[index];
+      final sub = state.where((s) => s.id == id).firstOrNull;
+      if (sub == null || !sub.isActive) return;
       if (sub.type != SubscriptionType.xtream) return;
 
+      final generation = _activationGeneration;
       final apiService = api ?? ApiService();
       final expiry = await apiService.fetchExpiration();
       if (!ref.mounted || expiry == null) return;
-      // Date inchangée : rien à persister, et surtout aucune invalidation, qui
-      // relancerait le chargement des catalogues en plein démarrage.
-      if (sub.validUntil == expiry) return;
-
-      final updated = sub.copyWith(validUntil: expiry);
-      await _storage.saveSubscription(updated);
-      if (!ref.mounted) return;
-      state = [
-        ...state.sublist(0, index),
-        updated,
-        ...state.sublist(index + 1),
-      ];
-      ref.invalidate(activeSubscriptionProvider);
+      await _serializeMutation(() async {
+        if (!ref.mounted) return;
+        final index = state.indexWhere((s) => s.id == id);
+        if (index == -1) return;
+        final current = state[index];
+        if (!current.isActive ||
+            generation != _activationGeneration ||
+            current.type != sub.type ||
+            current.baseUrl != sub.baseUrl ||
+            current.username != sub.username ||
+            current.password != sub.password ||
+            current.validUntil == expiry) {
+          return;
+        }
+        final updated = current.copyWith(validUntil: expiry);
+        await _storage.saveSubscription(updated);
+        if (!ref.mounted) return;
+        state = [
+          ...state.sublist(0, index),
+          updated,
+          ...state.sublist(index + 1),
+        ];
+        if (updated.isActive) ref.invalidate(activeSubscriptionProvider);
+      });
     } catch (_) {
       // Ne doit JAMAIS remonter : `refreshValidity` est appelé en
       // fire-and-forget depuis `addSubscription`/`updateSubscription`, et un

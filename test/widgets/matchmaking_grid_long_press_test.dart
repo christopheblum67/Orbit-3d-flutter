@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -204,6 +205,73 @@ void main() {
     expect(tester.widgetList<MediaCard>(find.byType(MediaCard)).map((c) => c.title),
         ['B', 'A']);
     expect(FocusManager.instance.primaryFocus, same(focused));
+  });
+
+  testWidgets('hides previous recommendations while dependencies reload',
+      (tester) async {
+    final pending = Completer<TabMatchmaking>();
+    final old = ScoredReco(
+      Recommendation.fromMetadata(
+        kind: RecommendationKind.movie, id: 'old', title: 'Old result',
+      ),
+      70, 0, 0, affinity: .7,
+    );
+    final container = ProviderContainer(overrides: [
+      preferencesProvider.overrideWith(_TestPreferences.new),
+      currentProfileProvider.overrideWithBuild((ref, notifier) => profile),
+      matchmakingTabProvider.overrideWith((ref, id) async {
+        if (ref.watch(_sortRevisionProvider) != 0) return pending.future;
+        return (movies: [old], series: <ScoredReco>[]);
+      }),
+    ]);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: const MaterialApp(
+        locale: Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: MatchmakingTab(kind: RecommendationKind.movie)),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Old result'), findsOneWidget);
+    container.read(_sortRevisionProvider.notifier).update();
+    await tester.pump();
+    expect(find.text('Old result'), findsNothing);
+    pending.complete((movies: <ScoredReco>[], series: <ScoredReco>[]));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('loading recommendations does not start full catalogs',
+      (tester) async {
+    final pending = Completer<TabMatchmaking>();
+    var fullReads = 0;
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        preferencesProvider.overrideWith(_TestPreferences.new),
+        currentProfileProvider.overrideWithBuild((ref, notifier) => profile),
+        moviesProvider.overrideWith((ref) async {
+          fullReads++;
+          return <Movie>[];
+        }),
+        seriesProvider.overrideWith((ref) async {
+          fullReads++;
+          return <Series>[];
+        }),
+        matchmakingTabProvider.overrideWith((ref, id) => pending.future),
+      ],
+      child: const MaterialApp(
+        locale: Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: MatchmakingTab(kind: RecommendationKind.movie)),
+      ),
+    ));
+    await tester.pump();
+    expect(fullReads, 0);
+    pending.complete((movies: <ScoredReco>[], series: <ScoredReco>[]));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('les onglets de recommandations suivent la langue',

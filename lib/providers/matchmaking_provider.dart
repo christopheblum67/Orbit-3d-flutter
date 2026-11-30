@@ -4,15 +4,19 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:orbit_3d_flutter/models/favorite_entry.dart';
 import 'package:orbit_3d_flutter/models/movie.dart';
+import 'package:orbit_3d_flutter/models/movie_compact.dart';
 import 'package:orbit_3d_flutter/models/recommendation.dart';
 import 'package:orbit_3d_flutter/models/series.dart';
+import 'package:orbit_3d_flutter/models/series_compact.dart';
 import 'package:orbit_3d_flutter/models/user_profile.dart';
 import 'package:orbit_3d_flutter/models/tmdb_rank_entry.dart';
 import 'package:orbit_3d_flutter/providers/favorites_provider.dart';
+import 'package:orbit_3d_flutter/providers/catalog_db_provider.dart';
 import 'package:orbit_3d_flutter/providers/vod_category_filter_provider.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
 import 'package:orbit_3d_flutter/providers/tmdb_api_key_provider.dart';
 import 'package:orbit_3d_flutter/services/tmdb_service.dart';
+import 'package:orbit_3d_flutter/services/catalog_db.dart';
 import 'package:collection/collection.dart';
 
 const int kMatchmakingLimit = 50;
@@ -644,12 +648,22 @@ final affinityBackgroundEnrichmentProvider = FutureProvider.autoDispose<void>((r
   ref.watch(tmdbApiKeyOverrideProvider);
   final tmdb = ref.watch(tmdbAffinityServiceProvider);
   if (!tmdb.hasApiKey) return;
-  final movies = ref.watch(moviesProvider).value ?? const <Movie>[];
-  final series = ref.watch(seriesProvider).value ?? const <Series>[];
+  final moviesFuture = ref.watch(moviesCompactProvider.future);
+  final seriesFuture = ref.watch(seriesCompactProvider.future);
   final filters = ref.watch(vodCategoryFilterProvider);
-
   final store = ref.read(affinityMetadataProvider.notifier);
   final known = ref.read(rankingMetadataProvider);
+  late final List<MovieCompact> movies;
+  late final List<SeriesCompact> series;
+  await Future.wait<void>([
+    moviesFuture.then<void>((value) {
+      movies = value;
+    }),
+    seriesFuture.then<void>((value) {
+      series = value;
+    }),
+  ], eagerError: true);
+  if (!ref.mounted) return;
   final selected = <({RankingGenreKey key, String title})>[];
   final selectedSet = <RankingGenreKey>{};
   void select(String title, int year, String genre, bool isTv) {
@@ -707,7 +721,7 @@ final affinityBackgroundEnrichmentProvider = FutureProvider.autoDispose<void>((r
       await Future<void>.delayed(const Duration(milliseconds: 350));
     }
   }
-  store.addAll(pending);
+  if (ref.mounted) store.addAll(pending);
 });
 
 bool isMatchingAffinityMetadata(RankingGenreKey key, TmdbRankEntry entry) =>
@@ -781,17 +795,29 @@ const int _kYieldEvery = 1500;
 
 Future<void> _yieldToUi() => Future<void>.delayed(Duration.zero);
 
-Future<List<ScoredReco>> _rankByAffinity({
-  required Iterable<Recommendation> recos,
-  required List<String> favoriteGenres,
-  required Set<String> favoriteIds,
-  required Set<String> seenIds,
-  required Set<String> tmdbTitles,
-  Set<String> sessionFilters = const {},
-  Set<String> hiddenCategories = const {},
-  required int limit,
-  required double Function(Recommendation) qualityFor,
-}) async {
+class _AffinityRanker {
+  _AffinityRanker({
+    required this.favoriteGenres,
+    required this.favoriteIds,
+    required this.seenIds,
+    required this.tmdbTitles,
+    required this.sessionFilters,
+    required this.hiddenCategories,
+    required this.limit,
+    required this.qualityFor,
+  });
+
+  final List<String> favoriteGenres;
+  final Set<String> favoriteIds;
+  final Set<String> seenIds;
+  final Set<String> tmdbTitles;
+  final Set<String> sessionFilters;
+  final Set<String> hiddenCategories;
+  final int limit;
+  final double Function(Recommendation) qualityFor;
+  final top = <ScoredReco>[];
+  var visited = 0;
+
   int byAffinity(ScoredReco a, ScoredReco b) {
     final aStrong = a.affinity > kStrongAffinityThreshold;
     final bStrong = b.affinity > kStrongAffinityThreshold;
@@ -804,62 +830,63 @@ Future<List<ScoredReco>> _rankByAffinity({
     return title != 0 ? title : a.reco.id.compareTo(b.reco.id);
   }
 
-  final top = <ScoredReco>[];
-  var visited = 0;
-  for (final r in recos) {
-    if (++visited % _kYieldEvery == 0) await _yieldToUi();
-    // Catégories masquées par l'utilisateur (préférences) : on ne propose pas
-    // de contenu qui ne doit pas être visible, quel que soit son score.
-    if (hiddenCategories.isNotEmpty &&
-        hiddenCategories.contains(r.categoryId)) {
-      continue;
-    }
-    if (sessionFilters.isNotEmpty) {
-      // Meme normalisation que `profileAffinity`, sinon un filtre « Science
-      // Fiction » ne matche jamais un genre « Science-Fiction ».
-      final recoGenre = _normalizeForMatch(r.genre);
-      if (!sessionFilters
-          .any((f) => recoGenre.contains(_normalizeForMatch(f)))) {
+  Future<void> addAll(Iterable<Recommendation> recos) async {
+    for (final r in recos) {
+      if (++visited % _kYieldEvery == 0) await _yieldToUi();
+      // Catégories masquées par l'utilisateur (préférences) : on ne propose pas
+      // de contenu qui ne doit pas être visible, quel que soit son score.
+      if (hiddenCategories.isNotEmpty &&
+          hiddenCategories.contains(r.categoryId)) {
         continue;
       }
-    }
-    final aff = profileAffinityWithSignals(
-      r,
-      favoriteGenres,
-      favoriteIds: favoriteIds,
-      seenIds: seenIds,
-      tmdbTitles: tmdbTitles,
-    );
-    if (aff <= 0) continue;
-    // Rejet rapide : le tas est plein et cet élément n'en fait pas mieux que
-    // le pire. Evite l'allocation ET le tri.
-    final percent = (aff * 100).round();
-    if (top.length >= limit) {
-      final last = top.last;
-      final strong = aff > kStrongAffinityThreshold;
-      final lastStrong = last.affinity > kStrongAffinityThreshold;
-      if ((!strong && lastStrong) ||
-          (strong == lastStrong && percent < last.score)) continue;
-    }
-    final entry = ScoredReco(
+      if (sessionFilters.isNotEmpty) {
+        // Meme normalisation que `profileAffinity`, sinon un filtre « Science
+        // Fiction » ne matche jamais un genre « Science-Fiction ».
+        final recoGenre = _normalizeForMatch(r.genre);
+        if (!sessionFilters
+            .any((f) => recoGenre.contains(_normalizeForMatch(f)))) {
+          continue;
+        }
+      }
+      final aff = profileAffinityWithSignals(
+        r,
+        favoriteGenres,
+        favoriteIds: favoriteIds,
+        seenIds: seenIds,
+        tmdbTitles: tmdbTitles,
+      );
+      if (aff <= 0) continue;
+      // Rejet rapide : le tas est plein et cet élément n'en fait pas mieux que
+      // le pire. Evite l'allocation ET le tri.
+      final percent = (aff * 100).round();
+      if (top.length >= limit) {
+        final last = top.last;
+        final strong = aff > kStrongAffinityThreshold;
+        final lastStrong = last.affinity > kStrongAffinityThreshold;
+        if ((!strong && lastStrong) ||
+            (strong == lastStrong && percent < last.score)) continue;
+      }
+      final entry = ScoredReco(
         r,
         percent,
         0,
         r.rating,
         affinity: aff,
         quality: qualityFor(r),
-    );
-    if (top.length >= limit && byAffinity(entry, top.last) >= 0) continue;
-    top.add(entry);
-    if (top.length >= limit) {
-      top.sort(byAffinity);
-      if (top.length > limit) top.removeLast();
+      );
+      if (top.length >= limit && byAffinity(entry, top.last) >= 0) continue;
+      top.add(entry);
+      if (top.length >= limit) {
+        top.sort(byAffinity);
+        if (top.length > limit) top.removeLast();
+      }
     }
   }
-  top.sort(byAffinity);
-  // Les « coups de cœur » (> 75 %) passent devant tout le reste, sans
-  // modifier l'ordre relatif à l'intérieur de chaque groupe.
-  return prioritizeStrongAffinity(top);
+
+  List<ScoredReco> finish() {
+    top.sort(byAffinity);
+    return prioritizeStrongAffinity(top);
+  }
 }
 
 /// Résultat paginé pour un onglet : films et séries triés séparément.
@@ -1141,12 +1168,6 @@ final matchmakingTabProvider = FutureProvider.autoDispose
     return (movies: const <ScoredReco>[], series: const <ScoredReco>[]);
   }
 
-  final movies = ref.watch(moviesProvider).value ?? const <Movie>[];
-  final series = ref.watch(seriesProvider).value ?? const <Series>[];
-  if (movies.isEmpty && series.isEmpty) {
-    return (movies: const <ScoredReco>[], series: const <ScoredReco>[]);
-  }
-
   final favoriteGenres = _cleanedGenres(profile.favoriteGenres);
   final sessionFilters = ref
       .watch(matchmakingGenreFilterProvider)
@@ -1164,6 +1185,11 @@ final matchmakingTabProvider = FutureProvider.autoDispose
   // Catégories masquées par abonnement : le matchmaking ne doit pas proposer
   // du contenu que l'utilisateur a choisi de cacher.
   final categoryFilter = ref.watch(vodCategoryFilterProvider);
+  final parental = ref.watch(contentFilterProvider);
+  final db = ref.watch(catalogDatabaseProvider);
+  final movieKeyFuture = ref.watch(catalogDbKeyProvider(CatalogKind.vod).future);
+  final seriesKeyFuture =
+      ref.watch(catalogDbKeyProvider(CatalogKind.series).future);
   final hiddenMovies = categoryFilter.hiddenVodCategoryIds;
   final hiddenSeries = categoryFilter.hiddenSeriesCategoryIds;
 
@@ -1218,30 +1244,72 @@ final matchmakingTabProvider = FutureProvider.autoDispose
     );
   }
 
-  final scoredMovies = await _rankByAffinity(
-    // Iterable paresseux : pas de liste de 99 569 `Recommendation` en mémoire.
-    recos: movies.map(movieReco),
-    favoriteGenres: favoriteGenres,
-    favoriteIds: favoriteMovieIds,
-    seenIds: seenIds,
-    tmdbTitles: tmdbTitles,
-    sessionFilters: sessionFilters,
-    hiddenCategories: hiddenMovies,
-    limit: kMatchmakingTabLimit,
-    qualityFor: qualityFor,
-  );
-
-  final scoredSeries = await _rankByAffinity(
-    recos: series.map(seriesReco),
-    favoriteGenres: favoriteGenres,
-    favoriteIds: favoriteSeriesIds,
-    seenIds: seenIds,
-    tmdbTitles: tmdbTitles,
-    sessionFilters: sessionFilters,
-    hiddenCategories: hiddenSeries,
-    limit: kMatchmakingTabLimit,
-    qualityFor: qualityFor,
-  );
+  _AffinityRanker ranker(Set<String> favorites, Set<String> hidden) =>
+      _AffinityRanker(
+        favoriteGenres: favoriteGenres,
+        favoriteIds: favorites,
+        seenIds: seenIds,
+        tmdbTitles: tmdbTitles,
+        sessionFilters: sessionFilters,
+        hiddenCategories: hidden,
+        limit: kMatchmakingTabLimit,
+        qualityFor: qualityFor,
+      );
+  CatalogFilter filter(Set<String> hidden) => CatalogFilter(
+        hiddenCategories: hidden,
+        hiddenContentIds: parental.hiddenContentIds,
+        hideAdultContent: parental.hideAdultContent,
+        hideViolentContent: parental.hideViolentContent,
+      );
+  final keys = await Future.wait([movieKeyFuture, seriesKeyFuture], eagerError: true);
+  if (!ref.mounted) {
+    return (movies: const <ScoredReco>[], series: const <ScoredReco>[]);
+  }
+  var movieRanker = ranker(favoriteMovieIds, hiddenMovies);
+  final movieKey = keys[0];
+  final moviesIndexed = movieKey != null &&
+      await db.visitMovies(
+        movieKey,
+        filter: filter(hiddenMovies),
+        stillValid: () => ref.mounted,
+        onBatch: (batch) => movieRanker.addAll(batch.map(movieReco)),
+      );
+  if (!ref.mounted) {
+    return (movies: const <ScoredReco>[], series: const <ScoredReco>[]);
+  }
+  if (!moviesIndexed) {
+    movieRanker = ranker(favoriteMovieIds, hiddenMovies);
+    final movies = await ref.watch(moviesProvider.future);
+    if (!ref.mounted) {
+      return (movies: const <ScoredReco>[], series: const <ScoredReco>[]);
+    }
+    await movieRanker.addAll(movies.map(movieReco));
+  }
+  final scoredMovies = movieRanker.finish();
+  if (!ref.mounted) {
+    return (movies: const <ScoredReco>[], series: const <ScoredReco>[]);
+  }
+  var seriesRanker = ranker(favoriteSeriesIds, hiddenSeries);
+  final seriesKey = keys[1];
+  final seriesIndexed = seriesKey != null &&
+      await db.visitSeries(
+        seriesKey,
+        filter: filter(hiddenSeries),
+        stillValid: () => ref.mounted,
+        onBatch: (batch) => seriesRanker.addAll(batch.map(seriesReco)),
+      );
+  if (!ref.mounted) {
+    return (movies: const <ScoredReco>[], series: const <ScoredReco>[]);
+  }
+  if (!seriesIndexed) {
+    seriesRanker = ranker(favoriteSeriesIds, hiddenSeries);
+    final series = await ref.watch(seriesProvider.future);
+    if (!ref.mounted) {
+      return (movies: const <ScoredReco>[], series: const <ScoredReco>[]);
+    }
+    await seriesRanker.addAll(series.map(seriesReco));
+  }
+  final scoredSeries = seriesRanker.finish();
 
   return (movies: scoredMovies, series: scoredSeries);
 });
@@ -1281,13 +1349,14 @@ class _GroupScoreContext {
 /// Les films et séries sont séparés pendant le parcours : la liste rendue ne
 /// dépasse jamais `limit` éléments par type, au lieu de deux `.where().toList()`
 /// sur 100 000 éléments.
-Future<({List<GroupReco> movies, List<GroupReco> series})> _computeGroupTab(
-  ProfileGroup group,
-  List<Movie> movies,
-  List<Series> series,
-  _GroupScoreContext ctx, {
-  required int limit,
-}) async {
+class _GroupRanker {
+  _GroupRanker(this.ctx, {required this.limit});
+  final _GroupScoreContext ctx;
+  final int limit;
+  final topMovies = <GroupReco>[];
+  final topSeries = <GroupReco>[];
+  var visited = 0;
+
   int byCombined(GroupReco a, GroupReco b) {
     final aStrong = a.minAffinity > kStrongAffinityThreshold;
     final bStrong = b.minAffinity > kStrongAffinityThreshold;
@@ -1299,9 +1368,6 @@ Future<({List<GroupReco> movies, List<GroupReco> series})> _computeGroupTab(
     final title = _normTitle(a.reco.title).compareTo(_normTitle(b.reco.title));
     return title != 0 ? title : a.reco.id.compareTo(b.reco.id);
   }
-
-  final topMovies = <GroupReco>[];
-  final topSeries = <GroupReco>[];
 
   void consider(Recommendation reco) {
     if (ctx.dismissed.contains(reco.id)) return;
@@ -1356,32 +1422,34 @@ Future<({List<GroupReco> movies, List<GroupReco> series})> _computeGroupTab(
     }
   }
 
-  var visited = 0;
-  for (final m in movies) {
-    if (++visited % _kYieldEvery == 0) await _yieldToUi();
-    consider(Recommendation(kind: RecommendationKind.movie, movie: m));
-  }
-  for (final s in series) {
-    if (++visited % _kYieldEvery == 0) await _yieldToUi();
-    consider(Recommendation(kind: RecommendationKind.series, series: s));
+  Future<void> addMovies(Iterable<Movie> movies) async {
+    for (final m in movies) {
+      if (++visited % _kYieldEvery == 0) await _yieldToUi();
+      consider(Recommendation(kind: RecommendationKind.movie, movie: m));
+    }
   }
 
-  topMovies.sort(byCombined);
-  topSeries.sort(byCombined);
-  // Même priorisation que l'onglet simple : les contenus que TOUS les profils
-  // du groupe aiment (> 75 % pour le maillon faible) passent devant.
-  return (
-    movies: prioritizeStrongGroupAffinity(topMovies),
-    series: prioritizeStrongGroupAffinity(topSeries),
-  );
+  Future<void> addSeries(Iterable<Series> series) async {
+    for (final s in series) {
+      if (++visited % _kYieldEvery == 0) await _yieldToUi();
+      consider(Recommendation(kind: RecommendationKind.series, series: s));
+    }
+  }
+
+  GroupTabMatchmaking finish() {
+    topMovies.sort(byCombined);
+    topSeries.sort(byCombined);
+    return (
+      movies: prioritizeStrongGroupAffinity(topMovies),
+      series: prioritizeStrongGroupAffinity(topSeries),
+    );
+  }
 }
 
 /// Films + séries « En groupe » avec affinité (mode onglet, pagination 50).
 ///
-/// Toutes les dépendances `ref.watch` sont résolues AVANT le moindre `await` :
-/// `ref.watch` après un gap asynchrone lève `UnmountedRefException` dès que le
-/// provider est invalidé pendant le chargement (changement d'abonnement,
-/// rafraîchissement du catalogue VOD...).
+/// Le repli sur les providers complets n'est engagé qu'en l'absence d'une
+/// génération SQLite exploitable et seulement si le provider est encore actif.
 final matchmakingGroupTabProvider = FutureProvider.autoDispose
     .family<GroupTabMatchmaking, String>((ref, groupKey) async {
   // La clé est une chaîne triée (voir [profileGroupCacheKey]) : égalité par
@@ -1393,7 +1461,7 @@ final matchmakingGroupTabProvider = FutureProvider.autoDispose
     return (movies: const <GroupReco>[], series: const <GroupReco>[]);
   }
 
-  // --- Toutes les lectures de `ref` avant le moindre await. ---
+  // Capturer le contexte avant le parcours asynchrone.
   final profiles = ref.watch(profilesProvider).value ?? const <UserProfile>[];
   final selectedProfiles = <UserProfile>[];
   for (final id in key) {
@@ -1417,8 +1485,11 @@ final matchmakingGroupTabProvider = FutureProvider.autoDispose
   // groupe réutilise lui aussi le vrai genre TMDB déjà résolu, sans réseau.
   final affinityTmdb = ref.watch(tmdbAffinityServiceProvider);
   final categoryFilter = ref.watch(vodCategoryFilterProvider);
-  final moviesAsync = ref.watch(moviesProvider.future);
-  final seriesAsync = ref.watch(seriesProvider.future);
+  final parental = ref.watch(contentFilterProvider);
+  final db = ref.watch(catalogDatabaseProvider);
+  final movieKeyFuture = ref.watch(catalogDbKeyProvider(CatalogKind.vod).future);
+  final seriesKeyFuture =
+      ref.watch(catalogDbKeyProvider(CatalogKind.series).future);
 
   final ctx = _GroupScoreContext(
     profiles: selectedProfiles,
@@ -1439,30 +1510,10 @@ final matchmakingGroupTabProvider = FutureProvider.autoDispose
     ),
   );
 
-  // --- A partir d'ici, plus aucun acces a `ref`. ---
-  final movies = await moviesAsync.timeout(
-    const Duration(seconds: 25),
-    onTimeout: () => const <Movie>[],
-  );
-  final series = await seriesAsync.timeout(
-    const Duration(seconds: 25),
-    onTimeout: () => const <Series>[],
-  );
-
-  if (movies.isEmpty && series.isEmpty) {
-    return (movies: const <GroupReco>[], series: const <GroupReco>[]);
-  }
-
   // Alignement du vrai genre TMDB (cache partagé, sans réseau) avant le scoring
   // groupe, pour rester cohérent avec l'onglet simple et les grilles.
   final alignGenres = ctx.favoritesPerProfile.any((g) => g.isNotEmpty);
-  final moviesAligned = <Movie>[];
-  final seriesAligned = <Series>[];
-  if (alignGenres) {
-    var n = 0;
-    for (final m in movies) {
-      if (++n % _kYieldEvery == 0) await _yieldToUi();
-      final reco = _withRankingGenre(
+  Movie alignMovie(Movie m) => _withRankingGenre(
         recommendationWithRealGenre(
           Recommendation(kind: RecommendationKind.movie, movie: m),
           affinityTmdb
@@ -1471,12 +1522,8 @@ final matchmakingGroupTabProvider = FutureProvider.autoDispose
               '',
         ),
         rankingGenres,
-      );
-      moviesAligned.add(reco.movie!);
-    }
-    for (final s in series) {
-      if (++n % _kYieldEvery == 0) await _yieldToUi();
-      final reco = _withRankingGenre(
+      ).movie!;
+  Series alignSeries(Series s) => _withRankingGenre(
         recommendationWithRealGenre(
           Recommendation(kind: RecommendationKind.series, series: s),
           affinityTmdb
@@ -1485,16 +1532,67 @@ final matchmakingGroupTabProvider = FutureProvider.autoDispose
               '',
         ),
         rankingGenres,
-      );
-      seriesAligned.add(reco.series!);
-    }
-  }
+      ).series!;
 
-  return _computeGroupTab(
-    key,
-    alignGenres ? moviesAligned : movies,
-    alignGenres ? seriesAligned : series,
-    ctx,
-    limit: kMatchmakingTabLimit,
-  );
+  CatalogFilter filter(Set<String> hidden) => CatalogFilter(
+        hiddenCategories: hidden,
+        hiddenContentIds: parental.hiddenContentIds,
+        hideAdultContent: parental.hideAdultContent,
+        hideViolentContent: parental.hideViolentContent,
+      );
+  final keys = await Future.wait([movieKeyFuture, seriesKeyFuture], eagerError: true);
+  if (!ref.mounted) {
+    return (movies: const <GroupReco>[], series: const <GroupReco>[]);
+  }
+  var ranker = _GroupRanker(ctx, limit: kMatchmakingTabLimit);
+  final movieKey = keys[0];
+  final moviesIndexed = movieKey != null &&
+      await db.visitMovies(
+        movieKey,
+        filter: filter(ctx.hiddenMovies),
+        stillValid: () => ref.mounted,
+        onBatch: (batch) =>
+            ranker.addMovies(alignGenres ? batch.map(alignMovie) : batch),
+      );
+  if (!ref.mounted) {
+    return (movies: const <GroupReco>[], series: const <GroupReco>[]);
+  }
+  if (!moviesIndexed) {
+    ranker = _GroupRanker(ctx, limit: kMatchmakingTabLimit);
+    final movies = await ref.watch(moviesProvider.future).timeout(
+      const Duration(seconds: 25),
+      onTimeout: () => const <Movie>[],
+    );
+    if (!ref.mounted) {
+      return (movies: const <GroupReco>[], series: const <GroupReco>[]);
+    }
+    await ranker.addMovies(alignGenres ? movies.map(alignMovie) : movies);
+  }
+  if (!ref.mounted) {
+    return (movies: const <GroupReco>[], series: const <GroupReco>[]);
+  }
+  final seriesKey = keys[1];
+  final seriesIndexed = seriesKey != null &&
+      await db.visitSeries(
+        seriesKey,
+        filter: filter(ctx.hiddenSeries),
+        stillValid: () => ref.mounted,
+        onBatch: (batch) =>
+            ranker.addSeries(alignGenres ? batch.map(alignSeries) : batch),
+      );
+  if (!ref.mounted) {
+    return (movies: const <GroupReco>[], series: const <GroupReco>[]);
+  }
+  if (!seriesIndexed) {
+    ranker.topSeries.clear();
+    final series = await ref.watch(seriesProvider.future).timeout(
+      const Duration(seconds: 25),
+      onTimeout: () => const <Series>[],
+    );
+    if (!ref.mounted) {
+      return (movies: const <GroupReco>[], series: const <GroupReco>[]);
+    }
+    await ranker.addSeries(alignGenres ? series.map(alignSeries) : series);
+  }
+  return ranker.finish();
 });

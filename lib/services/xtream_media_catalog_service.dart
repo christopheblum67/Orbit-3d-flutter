@@ -37,6 +37,28 @@ class XtreamMediaCatalogService {
   final Future<Map<String, String>> Function() _loadVodCategoryNames;
   final MovieCatalogSync _syncMovies;
   final SeriesCatalogSync _syncSeries;
+  final Set<Future<void>> _pendingSyncs = {};
+
+  void _startSync(String kind, Future<void> Function() sync) {
+    late final Future<void> future;
+    future = () async {
+      try {
+        await traceCatalogStep(kind, 'database_sync', sync);
+      } catch (error) {
+        logDiag(
+            'CATALOG kind=$kind database sync failed: ${error.runtimeType}');
+      } finally {
+        _pendingSyncs.remove(future);
+      }
+    }();
+    _pendingSyncs.add(future);
+  }
+
+  Future<void> waitForPendingSyncs() async {
+    while (_pendingSyncs.isNotEmpty) {
+      await Future.wait(List.of(_pendingSyncs));
+    }
+  }
 
   String _url(String base, String user, String password, String action) =>
       _buildApiUrl(base, 'player_api.php', {
@@ -65,11 +87,7 @@ class XtreamMediaCatalogService {
     }
     logDiag('Catalogue parse decode=${parsed.decodeMs}ms '
         'build=${parsed.buildMs}ms text=${parsed.textMs}ms n=${parsed.items.length}');
-    unawaited(traceCatalogStep(
-      'vod',
-      'database_sync',
-      () => _syncMovies(key, bytes, parsed.items),
-    ));
+    _startSync('vod', () => _syncMovies(key, bytes, parsed.items));
     return parsed.items;
   }
 
@@ -91,11 +109,7 @@ class XtreamMediaCatalogService {
     }
     logDiag('Catalogue parse decode=${parsed.decodeMs}ms '
         'build=${parsed.buildMs}ms text=${parsed.textMs}ms n=${parsed.items.length}');
-    unawaited(traceCatalogStep(
-      'series',
-      'database_sync',
-      () => _syncSeries(key, bytes, parsed.items),
-    ));
+    _startSync('series', () => _syncSeries(key, bytes, parsed.items));
     return parsed.items;
   }
 }

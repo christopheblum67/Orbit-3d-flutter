@@ -5,7 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:orbit_3d_flutter/models/download.dart';
 import 'package:orbit_3d_flutter/models/duration_adapter.dart';
+import 'package:orbit_3d_flutter/models/movie.dart';
+import 'package:orbit_3d_flutter/models/movie_detail.dart';
 import 'package:orbit_3d_flutter/services/download_manager.dart';
+import 'package:orbit_3d_flutter/services/download_snapshot.dart';
 import 'package:path/path.dart' as path;
 
 void main() {
@@ -42,6 +45,50 @@ void main() {
     server = null;
     await Hive.close();
     await directory.delete(recursive: true);
+  });
+
+  test('une fiche enregistrée accompagne un vrai téléchargement après réouverture',
+      () async {
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server!.listen((request) async {
+      request.response.add([1, 2, 3]);
+      await request.response.close();
+    });
+    final movie = Movie(
+      id: 'film',
+      title: 'Film',
+      description: 'Synopsis source',
+      posterUrl: '',
+      year: 2020,
+      genre: '',
+      director: '',
+      rating: 0,
+      pegi: '',
+      streamId: 'film',
+    );
+    final snapshot = DownloadMovieSnapshot(
+      movie: movie,
+      detail: MovieDetail.fromMovie(movie).copyWith(description: 'Synopsis enrichi'),
+    );
+    final task = await manager.createTask(
+      mediaItemId: movie.id,
+      title: movie.title,
+      streamUrl: 'http://127.0.0.1:${server!.port}/film',
+      contentType: 'vod',
+      subscriptionId: 'abonnement',
+      metadataSnapshot: snapshot.encode(),
+    );
+    await _waitUntil(() => task.status == DownloadStatus.completed);
+    final path = task.localPath;
+    await Hive.close();
+    await manager.init();
+    final restored = manager.currentTasks.single;
+    final saved = DownloadSnapshot.decode(restored.metadataSnapshot!)
+        as DownloadMovieSnapshot;
+    expect(saved.movie.description, 'Synopsis source');
+    expect(saved.detail.description, 'Synopsis enrichi');
+    expect(restored.subscriptionId, 'abonnement');
+    expect(await File(path).readAsBytes(), [1, 2, 3]);
   });
 
   for (final mode in [

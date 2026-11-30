@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:orbit_3d_flutter/core/widgets/directional_focus_boundary.dart';
 import 'package:orbit_3d_flutter/core/utils/device_type.dart';
+import 'package:orbit_3d_flutter/core/utils/logger_service.dart';
 import 'package:flutter/rendering.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_cached_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -294,8 +295,10 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
             final reco = _recommendationFor(e, isSeries);
             if (reco == null) return 6;
             final cached = isSeries
-                ? tmdb.peekTvLight(reco.title, year: reco.year > 0 ? reco.year : null)
-                : tmdb.peekMovieLight(reco.title, year: reco.year > 0 ? reco.year : null);
+                ? tmdb.peekTvLight(reco.title,
+                    year: reco.year > 0 ? reco.year : null)
+                : tmdb.peekMovieLight(reco.title,
+                    year: reco.year > 0 ? reco.year : null);
             return scorer.qualityFor(reco, cached: cached);
           },
           title: _titleOf,
@@ -602,12 +605,12 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
             ? item.rating
             : (item as dynamic).rating as double;
     return Recommendation.fromMetadata(
-        kind: isSeries ? RecommendationKind.series : RecommendationKind.movie,
-        id: item.id as String,
-        title: title,
-        year: _yearOf(item),
-        genre: _genreOf(item),
-        rating: rawRating.toDouble(),
+      kind: isSeries ? RecommendationKind.series : RecommendationKind.movie,
+      id: item.id as String,
+      title: title,
+      year: _yearOf(item),
+      genre: _genreOf(item),
+      rating: rawRating.toDouble(),
     );
   }
 
@@ -725,20 +728,19 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
 
   // ==================== HELPERS ====================
 
-  static List<MediaCategory> _categoriesFromMovies(List<Movie> movies) {
-    return _categoriesFrom(movies.map((m) => (m.categoryId, m.genre)));
-  }
-
   /// Catégories « universelles » : fusion des catégories films + séries
   /// (dédupliquées par id), servies sous la grille « Récemment ».
   List<MediaCategory> _universalCategories() {
     final vod = ref.watch(vodCategoriesProvider);
     final series = ref.watch(seriesCategoriesProvider);
-    final movies = ref.watch(moviesProvider).value ?? const <Movie>[];
-    final seriesList = ref.watch(seriesProvider).value ?? const <Series>[];
-
-    final vodList = vod.value ?? _categoriesFromMovies(movies);
-    final seriesCats = series.value ?? _categoriesFromSeries(seriesList);
+    final vodList = vod.value ??
+        _categoriesFromMoviesCompact(
+          ref.watch(moviesCompactProvider).value ?? const <MovieCompact>[],
+        );
+    final seriesCats = series.value ??
+        _categoriesFromSeriesCompact(
+          ref.watch(seriesCompactProvider).value ?? const <SeriesCompact>[],
+        );
     final merged = <String, MediaCategory>{};
     void add(MediaCategory c) {
       if (c.id.isEmpty) return;
@@ -773,10 +775,6 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
         _query = '';
       });
     }
-  }
-
-  static List<MediaCategory> _categoriesFromSeries(List<Series> seriesList) {
-    return _categoriesFrom(seriesList.map((s) => (s.categoryId, s.genre)));
   }
 
   static List<MediaCategory> _categoriesFromMoviesCompact(
@@ -998,35 +996,59 @@ class RankingsViewState extends ConsumerState<RankingsView> {
     // Tente de retrouver le même titre dans le catalogue de l'abonnement
     // actif pour permettre la lecture (sinon on reste sur le classement).
     final normalized = entry.title.trim().toLowerCase();
-    if (entry.isTv) {
-      final series = ref.read(seriesProvider).value ?? const <Series>[];
-      Series? match;
-      for (final s in series) {
-        if (s.title.trim().toLowerCase() == normalized) {
-          match = s;
-          break;
+    final subscriptionId = ref.read(activeSubscriptionProvider)?.id;
+    final parental = ref.read(contentFilterProvider);
+    final categories = ref.read(vodCategoryFilterProvider);
+    final listener = entry.isTv
+        ? ref.listenManual(seriesCompactProvider, (_, __) {})
+        : ref.listenManual(moviesCompactProvider, (_, __) {});
+    try {
+      if (entry.isTv) {
+        final series = await ref.read(seriesCompactProvider.future);
+        if (!mounted ||
+            ref.read(activeSubscriptionProvider)?.id != subscriptionId ||
+            !identical(ref.read(contentFilterProvider), parental) ||
+            !identical(ref.read(vodCategoryFilterProvider), categories)) {
+          return;
+        }
+        for (final item in series) {
+          if (item.title.trim().toLowerCase() == normalized) {
+            context.push(
+              '/series/detail?id=${Uri.encodeComponent(item.id)}'
+              '&title=${Uri.encodeComponent(item.title)}',
+            );
+            return;
+          }
+        }
+      } else {
+        final movies = await ref.read(moviesCompactProvider.future);
+        if (!mounted ||
+            ref.read(activeSubscriptionProvider)?.id != subscriptionId ||
+            !identical(ref.read(contentFilterProvider), parental) ||
+            !identical(ref.read(vodCategoryFilterProvider), categories)) {
+          return;
+        }
+        for (final item in movies) {
+          if (item.title.trim().toLowerCase() == normalized) {
+            context.push('/vod/detail?id=${Uri.encodeComponent(item.id)}');
+            return;
+          }
         }
       }
-      if (match != null) {
-        context.push(
-          '/series/detail?id=${Uri.encodeComponent(match.id)}'
-          '&title=${Uri.encodeComponent(match.title)}',
+    } catch (error) {
+      LoggerService.instance.error(
+        'Recherche du classement dans le catalogue : ${error.runtimeType}',
+        tag: 'catalog',
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+              content: Text(AppLocalizations.of(context).detailUnavailable)),
         );
-        return;
       }
-    } else {
-      final movies = ref.read(moviesProvider).value ?? const <Movie>[];
-      Movie? match;
-      for (final m in movies) {
-        if (m.title.trim().toLowerCase() == normalized) {
-          match = m;
-          break;
-        }
-      }
-      if (match != null) {
-        context.push('/vod/detail', extra: match);
-        return;
-      }
+      return;
+    } finally {
+      listener.close();
     }
     // Pas dans le catalogue : on affiche une fiche d'info TMDB légère.
     showModalBottomSheet<void>(

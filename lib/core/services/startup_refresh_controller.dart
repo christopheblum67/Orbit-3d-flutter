@@ -3,6 +3,7 @@ import 'package:orbit_3d_flutter/core/services/playback_refresh_gate.dart';
 import 'package:orbit_3d_flutter/core/utils/catalog_diagnostic.dart';
 import 'package:orbit_3d_flutter/core/utils/app_log.dart';
 import 'package:orbit_3d_flutter/services/catalog_disk_cache.dart';
+import 'package:orbit_3d_flutter/services/catalog_db.dart';
 import 'package:orbit_3d_flutter/services/catalog_fetch_service.dart';
 import 'package:orbit_3d_flutter/core/services/refresh_steps_controller.dart';
 import 'package:orbit_3d_flutter/models/channel.dart';
@@ -47,7 +48,11 @@ class StartupRefreshController extends RefreshStepsController {
     EPGDataCache? epgCache,
     bool Function()? deferredStillValid,
     PlaybackRefreshGate? playbackGate,
+    CatalogDiskCache? catalogCache,
+    CatalogDb? catalogDb,
   })  : _epgCache = epgCache,
+        _catalogCache = catalogCache ?? CatalogDiskCache.instance,
+        _catalogDb = catalogDb ?? CatalogDb.instance,
         _deferredStillValid = deferredStillValid,
         _playbackGate = playbackGate ?? PlaybackRefreshGate.instance,
         _loadLiveChannels = loadLiveChannels,
@@ -69,6 +74,8 @@ class StartupRefreshController extends RefreshStepsController {
 
   final ApiService _api;
   final EPGDataCache? _epgCache;
+  final CatalogDiskCache _catalogCache;
+  final CatalogDb _catalogDb;
   final bool Function()? _deferredStillValid;
   final PlaybackRefreshGate _playbackGate;
   final Future<List<Channel>> Function() _loadLiveChannels;
@@ -76,20 +83,39 @@ class StartupRefreshController extends RefreshStepsController {
   final Future<List<Series>> Function() _loadSeries;
   final Future<List<Channel>> Function() _loadRadioChannels;
 
-  List<Movie> movies = const [];
-  List<Series> series = const [];
   bool hasCatalogData = false;
 
   /// Avec un cache disque frais, aucun appel réseau n'est nécessaire : le
   /// démarrage n'attend pas le décodage des ~130 000 titres (lourd sur TV).
-  /// Les écrans Films/Séries affichent « Chargement… » le temps que le
-  /// provider finisse en arrière-plan.
+  /// La synchronisation est différée si aucun index complet n'est disponible.
   Future<bool> _canDeferCatalog(String kind) async {
     if (bypassCatalogCache) return false;
     final key = await _api.resolveSubscriptionCacheKey();
     return key != null &&
-        await CatalogDiskCache.instance.hasFresh(kind, key,
-            maxAgeLimit: CatalogFetchService.maxStaleAge);
+        await _catalogCache.hasFresh(
+          kind,
+          key,
+          maxAgeLimit: CatalogFetchService.maxStaleAge,
+        );
+  }
+
+  // Ne saute l'hydratation différée que si l'index correspond à la source.
+  Future<bool> _hasCompleteFreshIndex(String name, CatalogKind kind) async {
+    try {
+      final key = await _api.resolveSubscriptionCacheKey();
+      if (key == null || !_catalogDb.isAvailable) return false;
+      final digest = await _catalogCache.freshSha256(name, key);
+      if (digest == null) return false;
+      final matches = await _catalogDb.matchesCompleteDigest(kind, key, digest);
+      if (matches) {
+        logDiag('CATALOG kind=$name step=database_reuse state=complete');
+      }
+      return matches;
+    } catch (error) {
+      logDiag('CATALOG kind=$name step=database_reuse '
+          'state=failed errorType=${error.runtimeType}');
+      return false;
+    }
   }
 
   final List<({String kind, Future<Object?> Function() load})> _deferred = [];
@@ -113,6 +139,9 @@ class StartupRefreshController extends RefreshStepsController {
         if (_deferredStillValid?.call() == false) return;
         try {
           await traceCatalogStep(item.kind, 'deferred', item.load);
+          if (item.kind == 'vod' || item.kind == 'series') {
+            await _api.waitForCatalogSyncs();
+          }
           if (item.kind == 'epg' && _deferredStillValid?.call() != false) {
             _epgCache?.onRevalidated?.call();
           }
@@ -167,18 +196,24 @@ class StartupRefreshController extends RefreshStepsController {
         case StartupStep.movies:
           if (await _canDeferCatalog('vod')) {
             hasCatalogData = true;
-            _deferInBackground('vod', _loadMovies);
+            if (!await _hasCompleteFreshIndex('vod', CatalogKind.vod)) {
+              _deferInBackground('vod', _loadMovies);
+            }
           } else {
-            movies = await _loadMovies();
+            final movies = await _loadMovies();
             hasCatalogData = hasCatalogData || movies.isNotEmpty;
+            await _api.waitForCatalogSyncs();
           }
         case StartupStep.series:
           if (await _canDeferCatalog('series')) {
             hasCatalogData = true;
-            _deferInBackground('series', _loadSeries);
+            if (!await _hasCompleteFreshIndex('series', CatalogKind.series)) {
+              _deferInBackground('series', _loadSeries);
+            }
           } else {
-            series = await _loadSeries();
+            final series = await _loadSeries();
             hasCatalogData = hasCatalogData || series.isNotEmpty;
+            await _api.waitForCatalogSyncs();
           }
         case StartupStep.radio:
           if (bypassCatalogCache) {

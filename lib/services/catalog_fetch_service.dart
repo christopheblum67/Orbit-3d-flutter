@@ -27,6 +27,55 @@ class CatalogFetchService {
   final CatalogHttpValidators _validators;
   final CatalogHttpGet _get;
   final Set<String> _revalidating = {};
+  Completer<void>? _mediaProcessing;
+  Future<void> _revalidationTail = Future<void>.value();
+
+  /// Serializes large media processing with background cache revalidation.
+  Future<void Function()> beginMediaProcessing() async {
+    while (true) {
+      final tail = _revalidationTail;
+      await tail;
+      if (!identical(tail, _revalidationTail)) continue;
+      final active = _mediaProcessing;
+      if (active != null) {
+        await active.future;
+        continue;
+      }
+      final completion = Completer<void>();
+      _mediaProcessing = completion;
+      return () {
+        if (identical(_mediaProcessing, completion)) {
+          _mediaProcessing = null;
+          completion.complete();
+        }
+      };
+    }
+  }
+
+  Future<void> waitForRevalidations() async {
+    while (true) {
+      final tail = _revalidationTail;
+      await tail;
+      if (identical(tail, _revalidationTail)) return;
+    }
+  }
+
+  void _queueRevalidation(String name, String cacheKey, String url) {
+    final id = '$name|$cacheKey';
+    if (!_revalidating.add(id)) return;
+    _revalidationTail = _revalidationTail.then((_) async {
+      try {
+        while (_mediaProcessing != null) {
+          await _mediaProcessing!.future;
+        }
+        await fetch(name, cacheKey, url, useFreshCache: false);
+      } catch (error) {
+        logDiag('Catalogue $name: revalidation failed: ${error.runtimeType}');
+      } finally {
+        _revalidating.remove(id);
+      }
+    });
+  }
 
   static const Duration maxStaleAge = Duration(days: 7);
 
@@ -53,18 +102,7 @@ class CatalogFetchService {
       if (old != null && old.isNotEmpty) {
         logDiag('Catalogue $name: cache périmé servi (${old.length} o), '
             'revalidation en arrière-plan');
-        final id = '$name|$cacheKey';
-        if (_revalidating.add(id)) {
-          unawaited(() async {
-            try {
-              await fetch(name, cacheKey, url, useFreshCache: false);
-            } catch (_) {
-              // Échec silencieux : le cache périmé reste utilisable.
-            } finally {
-              _revalidating.remove(id);
-            }
-          }());
-        }
+        _queueRevalidation(name, cacheKey, url);
         return old;
       }
     }

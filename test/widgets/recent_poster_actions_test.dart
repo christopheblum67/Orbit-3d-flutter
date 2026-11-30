@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,7 +26,6 @@ import 'package:orbit_3d_flutter/providers/preferences_provider.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
 import 'package:orbit_3d_flutter/providers/recently_watched_provider.dart';
 import 'package:orbit_3d_flutter/providers/vod_category_filter_provider.dart';
-import 'package:orbit_3d_flutter/services/catalog_db.dart';
 import 'package:orbit_3d_flutter/services/favorites_service.dart';
 import 'package:orbit_3d_flutter/services/recently_watched_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -128,7 +125,6 @@ void main() {
             type: SubscriptionType.xtream,
             createdAt: DateTime(2020),
           );
-          final unresolved = Completer<String?>();
           final container = ProviderContainer(overrides: [
             recentlyWatchedServiceProvider.overrideWithValue(recent),
             favoritesServiceProvider.overrideWithValue(favorites),
@@ -151,10 +147,7 @@ void main() {
               catalog:
                   isSeries ? CategoryCatalog.series : CategoryCatalog.movies,
             )).overrideWith((ref) async => const CategoryChanges()),
-            catalogDbKeyProvider(type == ContentType.vod
-                    ? CatalogKind.vod
-                    : CatalogKind.series)
-                .overrideWith((ref) => unresolved.future),
+            catalogDbKeyProvider.overrideWith((ref, kind) async => null),
             moviesProvider.overrideWith((ref) async => [movie]),
             seriesProvider.overrideWith((ref) async => [series]),
             vodCategoriesProvider.overrideWith((ref) async =>
@@ -263,7 +256,6 @@ void main() {
           expect(find.byType(MediaCard), findsNothing);
           expect(favorites.entries, hasLength(1));
           expect(tester.takeException(), isNull);
-          unresolved.complete(null);
         });
       }
     }

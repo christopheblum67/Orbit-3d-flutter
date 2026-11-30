@@ -4,7 +4,9 @@ import 'package:path/path.dart';
 import 'package:orbit_3d_flutter/models/search.dart';
 import 'package:orbit_3d_flutter/models/channel.dart';
 import 'package:orbit_3d_flutter/models/movie.dart';
+import 'package:orbit_3d_flutter/models/movie_compact.dart';
 import 'package:orbit_3d_flutter/models/series.dart';
+import 'package:orbit_3d_flutter/models/series_compact.dart';
 import 'package:orbit_3d_flutter/core/utils/logger_service.dart';
 
 /// Service d'indexation plein-texte SQLite FTS5 pour la recherche unifiée.
@@ -25,8 +27,8 @@ class SearchFtsService {
   bool _initialized = false;
   Future<void> _queue = Future.value();
   String? _indexedSubscription;
-  List<Movie>? _indexedMovies;
-  List<Series>? _indexedSeries;
+  List<Object>? _indexedMovies;
+  List<Object>? _indexedSeries;
   List<Channel>? _indexedChannels;
   Map<String, Object> _indexedEntries = {};
 
@@ -94,6 +96,13 @@ class SearchFtsService {
     required List<Movie> movies,
     required List<Series> series,
     required List<Channel> channels,
+  }) =>
+      _rebuild(movies: movies, series: series, channels: channels);
+
+  Future<void> _rebuild({
+    required List<Object> movies,
+    required List<Object> series,
+    required List<Channel> channels,
   }) async {
     if (!isReady) await init();
 
@@ -135,6 +144,40 @@ class SearchFtsService {
     required List<Channel> channels,
     required String query,
     SearchType? type,
+  }) =>
+      _searchCatalogue(
+        subscriptionId: subscriptionId,
+        movies: movies,
+        series: series,
+        channels: channels,
+        query: query,
+        type: type,
+      );
+
+  Future<List<SearchFtsHit>> searchCompactCatalogue({
+    required String subscriptionId,
+    required List<MovieCompact> movies,
+    required List<SeriesCompact> series,
+    required List<Channel> channels,
+    required String query,
+    SearchType? type,
+  }) =>
+      _searchCatalogue(
+        subscriptionId: subscriptionId,
+        movies: movies,
+        series: series,
+        channels: channels,
+        query: query,
+        type: type,
+      );
+
+  Future<List<SearchFtsHit>> _searchCatalogue({
+    required String subscriptionId,
+    required List<Object> movies,
+    required List<Object> series,
+    required List<Channel> channels,
+    required String query,
+    SearchType? type,
   }) {
     final result = Completer<List<SearchFtsHit>>();
     _queue = _queue.then((_) async {
@@ -144,7 +187,7 @@ class SearchFtsService {
             !identical(_indexedMovies, movies) ||
             !identical(_indexedSeries, series) ||
             !identical(_indexedChannels, channels)) {
-          await rebuild(movies: movies, series: series, channels: channels);
+          await _rebuild(movies: movies, series: series, channels: channels);
           _indexedSubscription = subscriptionId;
           _indexedMovies = movies;
           _indexedSeries = series;
@@ -156,6 +199,21 @@ class SearchFtsService {
       }
     });
     return result.future;
+  }
+
+  /// Libère les catalogues après fermeture de la recherche. Les recherches
+  /// concurrentes sont terminées avant la libération ; la base reste ouverte.
+  Future<void> releaseCatalogReferences() {
+    final released = Completer<void>();
+    _queue = _queue.then((_) {
+      _indexedSubscription = null;
+      _indexedMovies = null;
+      _indexedSeries = null;
+      _indexedChannels = null;
+      _indexedEntries = {};
+      released.complete();
+    });
+    return released.future;
   }
 
   /// Insère ou met à jour une entrée unique (mise à jour incrémentale).
@@ -288,6 +346,9 @@ class SearchFtsService {
 
   /// Convertit un objet domaine en ligne FTS5.
   Map<String, Object?> _toFtsRow(dynamic obj) {
+    if (obj is MovieCompact || obj is SeriesCompact) {
+      obj = _searchOriginalObject(obj);
+    }
     if (obj is Movie) {
       return {
         'id': obj.id,
@@ -348,6 +409,44 @@ class SearchFtsService {
   }
 }
 
+Object? _searchOriginalObject(Object? obj) {
+  if (obj is MovieCompact) {
+    return Movie(
+      id: obj.id,
+      title: obj.title,
+      description: '',
+      posterUrl: obj.posterUrl,
+      year: obj.year,
+      genre: obj.genre,
+      director: '',
+      rating: obj.rating,
+      pegi: obj.pegi ?? '',
+      streamId: obj.streamId,
+      containerExtension: obj.containerExtension,
+      categoryId: obj.categoryId,
+      addedDate: obj.addedDate,
+      isCatalogSummary: true,
+    );
+  }
+  if (obj is SeriesCompact) {
+    return Series(
+      id: obj.id,
+      title: obj.title,
+      description: '',
+      coverUrl: obj.coverUrl,
+      year: obj.year,
+      genre: obj.genre,
+      director: '',
+      rating: obj.rating,
+      pegi: obj.pegi ?? '',
+      categoryId: obj.categoryId,
+      episodes: const [],
+      addedDate: obj.addedDate,
+    );
+  }
+  return obj;
+}
+
 /// Résultat de recherche FTS5 avec score BM25.
 class SearchFtsHit {
   const SearchFtsHit({
@@ -387,7 +486,7 @@ class SearchFtsHit {
       score:
           1.0 - (rank / 100).clamp(0.0, 1.0), // conversion BM25 -> score 0..1
       source: source,
-      originalObject: originalObject,
+      originalObject: _searchOriginalObject(originalObject),
     );
   }
 }

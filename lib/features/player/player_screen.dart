@@ -90,7 +90,7 @@ class PlayerScreen extends ConsumerStatefulWidget {
     this.series,
     this.episode,
     this.vodId,
-    this.consecutiveEpisodes = 1,
+    this.consecutiveEpisodes = 0,
     this.isLocalFile = false,
     this.headers,
   });
@@ -321,7 +321,7 @@ class PlayerScreenState extends ConsumerState<PlayerScreen>
       // le panel pour le film précédent, et la feuille affichait les
       // sous-titres du mauvais contenu. Le retour à `null` est donc la valeur
       // par défaut, pas une casquette.
-      if (contentId == null || contentId.isEmpty) {
+      if (widget.isLocalFile || contentId == null || contentId.isEmpty) {
         ref.read(activeSubtitleContextProvider.notifier).set(null);
         return;
       }
@@ -480,7 +480,10 @@ class PlayerScreenState extends ConsumerState<PlayerScreen>
       _footerVisible = false;
       _footerTimer = null;
       setState(() {});
-      if (_status == _PlayerStatus.ready && !_playerErrorScope.hasFocus) {
+      if (_status == _PlayerStatus.ready &&
+          !_playerErrorScope.hasFocus &&
+          !_nextEpisodeFocus.hasFocus &&
+          !_cancelNextEpisodeFocus.hasFocus) {
         _focusNode.requestFocus();
       }
       _syncImmersive(); // repasse en immersive si lecture en cours
@@ -1231,34 +1234,36 @@ class PlayerScreenState extends ConsumerState<PlayerScreen>
   }
 
   void _offerNextEpisode() {
+    if (widget.isLocalFile) return;
     final series = widget.series;
     final episode = widget.episode;
-    if (series == null || episode == null || widget.consecutiveEpisodes >= 3)
-      return;
+    if (series == null || episode == null) return;
     final next = nextPlayableEpisode(series, episode);
     if (next == null) return;
     _nextEpisode = next;
     _nextEpisodeSeconds = 15;
     _nextEpisodeTimer?.cancel();
-    _nextEpisodeTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      if (_nextEpisodeSeconds <= 1) {
-        timer.cancel();
-        _playNextEpisode();
-      } else {
-        setState(() => _nextEpisodeSeconds--);
-      }
-    });
+    if (widget.consecutiveEpisodes < 3) {
+      _nextEpisodeTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+        if (!mounted) {
+          timer.cancel();
+          return;
+        }
+        if (_nextEpisodeSeconds <= 1) {
+          timer.cancel();
+          _playNextEpisode(automatic: true);
+        } else {
+          setState(() => _nextEpisodeSeconds--);
+        }
+      });
+    }
     setState(() {});
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _nextEpisode == next) _nextEpisodeFocus.requestFocus();
     });
   }
 
-  Future<void> _playNextEpisode() async {
+  Future<void> _playNextEpisode({bool automatic = false}) async {
     final next = _nextEpisode;
     final series = widget.series;
     if (next == null || series == null || !mounted) return;
@@ -1300,7 +1305,7 @@ class PlayerScreenState extends ConsumerState<PlayerScreen>
         episodeLabel: next.title,
         series: series,
         episode: next,
-        consecutiveEpisodes: widget.consecutiveEpisodes + 1,
+        consecutiveEpisodes: automatic ? widget.consecutiveEpisodes + 1 : 0,
       ),
     );
   }
@@ -1318,7 +1323,8 @@ class PlayerScreenState extends ConsumerState<PlayerScreen>
   Episode? get _externalNextEpisode {
     final series = widget.series;
     final episode = widget.episode;
-    if (widget.contentType != PlaybackContentType.series ||
+    if (widget.isLocalFile ||
+        widget.contentType != PlaybackContentType.series ||
         series == null ||
         episode == null) {
       return null;

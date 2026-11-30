@@ -2188,6 +2188,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible d’activer l’abonnement.';
 
   @override
+  String get subscriptionRestartFailed =>
+      'Impossible de redémarrer. Vérifiez l’abonnement puis relancez l’application manuellement.';
+
+  @override
   String get subscriptionDeleteTitle => 'Supprimer l’abonnement ?';
 
   @override

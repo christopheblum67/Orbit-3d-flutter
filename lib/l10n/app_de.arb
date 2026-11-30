@@ -471,6 +471,7 @@
     "subscriptionDuplicateHelp":  "Mögliches Duplikat: Mehrere Abonnements haben dieselbe Konfiguration. Keines wurde gelöscht; ihre Favoriten können unterschiedlich sein.",
     "subscriptionRefreshActive":  "Aktualisierung des aktiven Abonnements erzwingen",
     "subscriptionActivationFailed":  "Das Abonnement konnte nicht aktiviert werden.",
+    "subscriptionRestartFailed":  "Neustart fehlgeschlagen. Prüfen Sie das Abonnement und starten Sie die App manuell neu.",
     "subscriptionDeleteTitle":  "Abonnement löschen?",
     "subscriptionDeleteHelp":  "„{name}“ löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
     "subscriptionNoActive":  "Kein aktives Abonnement. Wähle eines aus oder füge ein neues hinzu.",

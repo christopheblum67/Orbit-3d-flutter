@@ -119,7 +119,9 @@ class Series {
         map['contentRating'],
         map['us_certification'],
       ]),
-      episodes: parseEpisodes(map['episodes']),
+      episodes: map['episodes'] == null
+          ? const <Episode>[]
+          : parseEpisodes(map['episodes']),
       categoryId: map['category_id']?.toString() ?? '',
       addedDate: parseTimestamp(map['added']),
       lastModifiedDate: parseTimestamp(map['last_modified']),
@@ -164,6 +166,9 @@ class Episode {
   final int season;
   final int episodeNumber;
   final String _streamId;
+
+  /// Référence d'origine, conservée pour la restauration locale des fiches.
+  String get streamReference => _streamId;
 
   Episode({
     required this.id,

@@ -459,6 +459,25 @@ class ApiService {
       items,
     ),
   );
+  Future<void> waitForCatalogSyncs() async {
+    await _mediaCatalogService.waitForPendingSyncs();
+    await _catalogFetchService.waitForRevalidations();
+  }
+
+  Future<T> _withMediaProcessing<T>(Future<T> Function() load) async {
+    final release = await _catalogFetchService.beginMediaProcessing();
+    try {
+      return await load();
+    } finally {
+      unawaited(() async {
+        try {
+          await _mediaCatalogService.waitForPendingSyncs();
+        } finally {
+          release();
+        }
+      }());
+    }
+  }
   final ConditionalXmltvCache _xmltvCache;
   late final XmltvService _xmltvService =
       XmltvService(cache: _xmltvCache, get: _get);
@@ -499,10 +518,12 @@ class ApiService {
       return (await fetchM3uPlaylist(url)).movies;
     }
     if (sub['type'] == 'xtream') {
-      return _mediaCatalogService.movies(
-        sub['baseUrl']!,
-        sub['username']!,
-        sub['password']!,
+      return _withMediaProcessing(
+        () => _mediaCatalogService.movies(
+          sub['baseUrl']!,
+          sub['username']!,
+          sub['password']!,
+        ),
       );
     }
     throw StreamNetworkException(
@@ -668,10 +689,12 @@ class ApiService {
       return (await fetchM3uPlaylist(url)).series;
     }
     if (sub['type'] == 'xtream') {
-      return _mediaCatalogService.series(
-        sub['baseUrl']!,
-        sub['username']!,
-        sub['password']!,
+      return _withMediaProcessing(
+        () => _mediaCatalogService.series(
+          sub['baseUrl']!,
+          sub['username']!,
+          sub['password']!,
+        ),
       );
     }
     throw StreamNetworkException(
@@ -745,13 +768,13 @@ class ApiService {
 
   // ---------- Replays ----------
   final XtreamReplayService? _replayServiceOverride;
-  late final XtreamReplayService _replayService =
-      _replayServiceOverride ?? XtreamReplayService(
-    activeSub: _activeSub,
-    get: get,
-    buildApiUrl: _playerApiUrl,
-    fetchLiveChannels: fetchLiveChannels,
-  );
+  late final XtreamReplayService _replayService = _replayServiceOverride ??
+      XtreamReplayService(
+        activeSub: _activeSub,
+        get: get,
+        buildApiUrl: _playerApiUrl,
+        fetchLiveChannels: fetchLiveChannels,
+      );
 
   Future<List<ReplayItem>> buildReplaysFromGlobalEpg({
     required List<EPGProgram> programs,
@@ -824,7 +847,8 @@ class ApiService {
   }
 
   @visibleForTesting
-  static List<EPGProgram> debugParseCatchUpGuide(Object? data, Channel channel) =>
+  static List<EPGProgram> debugParseCatchUpGuide(
+          Object? data, Channel channel) =>
       _parseCatchUpGuide(data, channel);
 
   Future<List<EPGProgram>> fetchChannelCatchUpPrograms(Channel channel) async {
@@ -879,7 +903,11 @@ class ApiService {
       Duration(days: effectiveArchiveDays(channel));
 
   // ---------- EPG (XMLTV) ----------
-  Future<List<EPGProgram>> fetchEpg() async {
+  Future<List<EPGProgram>> fetchEpg({
+    Set<String>? channels,
+    DateTime? windowStart,
+    DateTime? horizon,
+  }) async {
     final sub = await _activeSub();
     if (sub['type'] == 'xtream') {
       final baseUrl = sub['baseUrl']!;
@@ -889,7 +917,12 @@ class ApiService {
         'username': username,
         'password': password,
       });
-      final programs = await _xmltvService.fetch(url);
+      final programs = await _xmltvService.fetch(
+        url,
+        channels: channels,
+        windowStart: windowStart,
+        horizon: horizon,
+      );
       debugPrint('Orbit3D epg fetched=${programs.length} '
           'first=${programs.isEmpty ? '<none>' : programs.first.channelId} '
           'url=${url.split('?').first}');

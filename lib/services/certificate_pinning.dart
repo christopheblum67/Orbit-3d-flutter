@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:orbit_3d_flutter/core/utils/logger_service.dart';
@@ -108,17 +109,18 @@ class _PinningHttpClientAdapter implements HttpClientAdapter {
 
     final response = await request.close();
 
-    // Response body
-    final bytes = <int>[];
-    await for (final chunk in response) {
-      bytes.addAll(chunk);
-    }
     final headersMap = <String, List<String>>{};
     response.headers.forEach((k, v) {
       headersMap[k] = v.toList();
     });
 
-    return ResponseBody.fromBytes(bytes, response.statusCode);
+    return ResponseBody(
+      response.map((chunk) => Uint8List.fromList(chunk)),
+      response.statusCode,
+      headers: headersMap,
+      statusMessage: response.reasonPhrase,
+      isRedirect: response.isRedirect,
+    );
   }
 
   @override

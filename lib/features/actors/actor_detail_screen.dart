@@ -455,8 +455,8 @@ class _FilmographyDetailsState extends ConsumerState<_FilmographyDetails> {
     final detail = credit.tmdbId > 0
         ? ref.watch(tmdbFilmographySynopsisProvider(credit))
         : const AsyncData(null);
-    final movies = credit.isTv ? null : ref.watch(moviesProvider);
-    final series = credit.isTv ? ref.watch(seriesProvider) : null;
+    final movies = credit.isTv ? null : ref.watch(moviesCompactProvider);
+    final series = credit.isTv ? ref.watch(seriesCompactProvider) : null;
     final movieMatches = movies?.value
         ?.where((movie) =>
             movie.title.trim().toLowerCase() ==
@@ -474,7 +474,9 @@ class _FilmographyDetailsState extends ConsumerState<_FilmographyDetails> {
     final loadingCatalog =
         movies?.isLoading == true || series?.isLoading == true;
     final catalogError = movies?.error ?? series?.error;
-    final found = movieMatches?.length == 1 || seriesMatches?.length == 1;
+    final found = !loadingCatalog &&
+        catalogError == null &&
+        (movieMatches?.length == 1 || seriesMatches?.length == 1);
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
@@ -546,10 +548,13 @@ class _FilmographyDetailsState extends ConsumerState<_FilmographyDetails> {
                 if (credit.isTv) {
                   final match = seriesMatches!.single;
                   router.push(
-                      '/series/detail?id=${Uri.encodeComponent(match.id)}',
-                      extra: match);
+                    '/series/detail?id=${Uri.encodeComponent(match.id)}'
+                    '&title=${Uri.encodeComponent(match.title)}',
+                  );
                 } else {
-                  router.push('/vod/detail', extra: movieMatches!.single);
+                  router.push(
+                    '/vod/detail?id=${Uri.encodeComponent(movieMatches!.single.id)}',
+                  );
                 }
               },
               child: Text(l.actorCreditOpenCatalog),
@@ -635,7 +640,7 @@ class _FilmographyCard extends StatelessWidget {
           ),
         ),
       ),
-      );
+    );
   }
 
   Widget _placeholder(ColorScheme scheme) => Container(

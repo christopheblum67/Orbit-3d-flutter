@@ -1136,6 +1136,7 @@
     "subscriptionDuplicateHelp":  "Doublon possible : plusieurs abonnements ont la même configuration. Aucun n’a été supprimé ; leurs favoris peuvent être différents.",
     "subscriptionRefreshActive":  "Forcer la mise à jour de l’abonnement actif",
     "subscriptionActivationFailed":  "Impossible d’activer l’abonnement.",
+    "subscriptionRestartFailed":  "Impossible de redémarrer. Vérifiez l’abonnement puis relancez l’application manuellement.",
     "subscriptionDeleteTitle":  "Supprimer l’abonnement ?",
     "subscriptionDeleteHelp":  "Voulez-vous supprimer « {name} » ? Cette action est irréversible.",
     "@subscriptionDeleteHelp":  {

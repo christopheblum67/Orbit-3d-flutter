@@ -16,6 +16,8 @@ class MovieCompact {
     required this.genre,
     required this.rating,
     required this.categoryId,
+    this.streamId = '',
+    this.containerExtension = '',
     this.pegi,
     this.addedDate,
   });
@@ -27,6 +29,8 @@ class MovieCompact {
   final String genre;
   final double rating;
   final String categoryId;
+  final String streamId;
+  final String containerExtension;
   final String? pegi;
   final DateTime? addedDate;
 
@@ -40,6 +44,8 @@ class MovieCompact {
       genre: movie.genre,
       rating: movie.rating,
       categoryId: movie.categoryId,
+      streamId: movie.streamId,
+      containerExtension: movie.containerExtension,
       pegi: movie.pegi,
       addedDate: movie.addedDate,
     );
@@ -56,6 +62,8 @@ class MovieCompact {
       genre: json['genre']?.toString() ?? '',
       rating: double.tryParse(json['rating']?.toString() ?? '') ?? 0.0,
       categoryId: json['category_id']?.toString() ?? '',
+      streamId: json['stream_id']?.toString() ?? json['id']?.toString() ?? '',
+      containerExtension: json['container_extension']?.toString() ?? '',
       pegi: json['pegi']?.toString() ?? json['age']?.toString(),
       addedDate: json['added'] != null
           ? DateTime.fromMillisecondsSinceEpoch(

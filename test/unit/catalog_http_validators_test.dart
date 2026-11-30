@@ -1,10 +1,13 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_3d_flutter/services/api_service.dart';
 import 'package:orbit_3d_flutter/services/catalog_disk_cache.dart';
+import 'package:orbit_3d_flutter/services/catalog_fetch_service.dart';
 import 'package:orbit_3d_flutter/services/catalog_http_validators.dart';
 
 class _RealHttpOverrides extends HttpOverrides {
@@ -120,6 +123,96 @@ void main() {
       expect(utf8.decode(await api.catalogBytesForTest('vod', 'sub', url)), '[]');
     }, _RealHttpOverrides());
     expect(calls, 1);
+  });
+
+  test('stale revalidation waits for media processing and blocks the next one',
+      () async {
+    final cache = CatalogDiskCache.forTesting(directory.path);
+    await cache.write('vod', 'sub', bytes('[{"id":1}]'));
+    final file = File(
+      '${directory.path}${Platform.pathSeparator}${cache.fileNameFor('vod', 'sub')}',
+    );
+    await file.setLastModified(DateTime.now().subtract(const Duration(hours: 7)));
+    final started = Completer<void>();
+    final response = Completer<Response<dynamic>>();
+    var calls = 0;
+    final service = CatalogFetchService(
+      cache: cache,
+      validators: validators,
+      get: (url, {options}) {
+        calls++;
+        started.complete();
+        return response.future;
+      },
+    );
+    final release = await service.beginMediaProcessing();
+    expect(utf8.decode(await service.fetch('vod', 'sub', 'https://test.invalid')),
+        '[{"id":1}]');
+    await Future<void>.delayed(Duration.zero);
+    expect(calls, 0);
+    release();
+    await started.future.timeout(const Duration(seconds: 5));
+
+    var nextStarted = false;
+    final next = service.beginMediaProcessing().then((releaseNext) {
+      nextStarted = true;
+      return releaseNext;
+    });
+    await Future<void>.delayed(Duration.zero);
+    expect(nextStarted, isFalse);
+    response.complete(Response<dynamic>(
+      requestOptions: RequestOptions(path: 'https://test.invalid'),
+      statusCode: 200,
+      data: bytes('[{"id":2}]'),
+    ));
+    await service.waitForRevalidations().timeout(const Duration(seconds: 5));
+    (await next.timeout(const Duration(seconds: 5)))();
+    expect(calls, 1);
+    expect(utf8.decode((await cache.read('vod', 'sub'))!), '[{"id":2}]');
+  });
+
+  test('a failed revalidation does not block the next catalogue', () async {
+    final cache = CatalogDiskCache.forTesting(directory.path);
+    for (final name in ['vod', 'series']) {
+      await cache.write(name, 'sub', bytes('[]'));
+      final file = File(
+        '${directory.path}${Platform.pathSeparator}${cache.fileNameFor(name, 'sub')}',
+      );
+      await file.setLastModified(
+        DateTime.now().subtract(const Duration(hours: 7)),
+      );
+    }
+    final requests = <String>[];
+    final service = CatalogFetchService(
+      cache: cache,
+      validators: validators,
+      get: (url, {options}) async {
+        requests.add(url);
+        final request = RequestOptions(path: url);
+        if (url.endsWith('vod')) {
+          throw DioException(
+            requestOptions: request,
+            response: Response(requestOptions: request, statusCode: 429),
+          );
+        }
+        return Response<dynamic>(
+          requestOptions: request,
+          statusCode: 200,
+          data: bytes('[{"id":2}]'),
+        );
+      },
+    );
+    final release = await service.beginMediaProcessing();
+    await service.fetch('vod', 'sub', 'https://test.invalid/vod');
+    await service.fetch('series', 'sub', 'https://test.invalid/series');
+    release();
+    await service.waitForRevalidations().timeout(const Duration(seconds: 5));
+    expect(requests, [
+      'https://test.invalid/vod',
+      'https://test.invalid/series',
+    ]);
+    expect(utf8.decode((await cache.read('series', 'sub'))!), '[{"id":2}]');
+    (await service.beginMediaProcessing().timeout(const Duration(seconds: 5)))();
   });
 
   test('category requests revalidate even while the local copy is fresh',

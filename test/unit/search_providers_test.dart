@@ -24,7 +24,11 @@ class _Search implements SearchService {
     SearchType? type,
     String? category,
     List<String>? vod,
-    List<String>? series
+    List<String>? series,
+    bool restrictMovies,
+    bool restrictSeries,
+    bool restrictLive,
+    Set<String> hiddenIds,
   })>[];
   final suggestionsQueries = <String>[];
 
@@ -37,6 +41,10 @@ class _Search implements SearchService {
     List<String>? hiddenVodCategoryIds,
     List<String>? hiddenSeriesCategoryIds,
     String? categoryId,
+    bool requireVisibleMovies = false,
+    bool requireVisibleSeries = false,
+    bool requireVisibleLive = false,
+    Set<String> hiddenContentIds = const {},
   }) async {
     calls.add(
       (
@@ -45,6 +53,10 @@ class _Search implements SearchService {
         category: categoryId,
         vod: hiddenVodCategoryIds,
         series: hiddenSeriesCategoryIds,
+        restrictMovies: requireVisibleMovies,
+        restrictSeries: requireVisibleSeries,
+        restrictLive: requireVisibleLive,
+        hiddenIds: hiddenContentIds,
       ),
     );
     return UnifiedSearchResult.empty();
@@ -83,6 +95,8 @@ void main() {
       overrides: [
         public.searchServiceProvider.overrideWithValue(service),
         vodCategoryFilterProvider.overrideWith(_Filter.new),
+        public.contentFilterProvider
+            .overrideWithValue(const public.ContentFilter.none()),
       ],
     );
     addTearDown(container.dispose);
@@ -113,6 +127,9 @@ void main() {
     expect(service.calls[0].query, 'matrix');
     expect(service.calls[0].vod, ['film-hidden']);
     expect(service.calls[0].series, ['series-hidden']);
+    expect(service.calls[0].restrictMovies, isTrue);
+    expect(service.calls[0].restrictSeries, isTrue);
+    expect(service.calls[0].restrictLive, isFalse);
     expect(service.calls[1].query, 'my show');
     expect(service.calls[1].type, SearchType.series);
     expect(service.calls[1].category, 'cat');

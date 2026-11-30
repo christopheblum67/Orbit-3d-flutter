@@ -118,10 +118,15 @@ void main() {
           home: isMovie ? const VodScreen() : const SeriesScreen(),
         ),
       ));
+      await tester.pump();
+      expect(find.byType(MediaCard), findsNothing);
+      unresolvedDatabaseKey.complete(null);
       await tester.pumpAndSettle();
       expect(
         tester.widget<DpadSearchField>(find.byType(DpadSearchField)).hint,
-        isMovie ? 'Search for a movie or genre…' : 'Search for a series or genre…',
+        isMovie
+            ? 'Search for a movie or genre…'
+            : 'Search for a series or genre…',
       );
       final cards =
           tester.widgetList<MediaCard>(find.byType(MediaCard)).toList();
@@ -147,8 +152,6 @@ void main() {
       );
       expect(title.style!.fontWeight, FontWeight.w900);
       expect(find.textContaining('(+1)', findRichText: true), findsOneWidget);
-      unresolvedDatabaseKey.complete(null);
-      await tester.pump();
     });
   }
 }

@@ -8,11 +8,12 @@ import 'package:orbit_3d_flutter/services/search_fts_service.dart';
 import 'package:orbit_3d_flutter/models/favorite_entry.dart';
 import 'package:orbit_3d_flutter/models/recent_entry.dart';
 import 'package:orbit_3d_flutter/models/search.dart';
-import 'package:orbit_3d_flutter/models/movie.dart';
-import 'package:orbit_3d_flutter/models/series.dart';
+import 'package:orbit_3d_flutter/models/movie_compact.dart';
+import 'package:orbit_3d_flutter/models/series_compact.dart';
 import 'package:orbit_3d_flutter/models/channel.dart';
 import 'package:orbit_3d_flutter/core/utils/safe_async.dart';
 import 'package:orbit_3d_flutter/core/utils/hive_sync.dart';
+import 'package:orbit_3d_flutter/core/utils/logger_service.dart';
 
 /// Entrée du cache court des résultats distants.
 class _RemoteCacheEntry {
@@ -25,13 +26,13 @@ class _RemoteCacheEntry {
 /// Instantané du catalogue local servant à alimenter l'index FTS5.
 class SearchCatalogue {
   const SearchCatalogue({
-    this.movies = const <Movie>[],
-    this.series = const <Series>[],
+    this.movies = const <MovieCompact>[],
+    this.series = const <SeriesCompact>[],
     this.channels = const <Channel>[],
   });
 
-  final List<Movie> movies;
-  final List<Series> series;
+  final List<MovieCompact> movies;
+  final List<SeriesCompact> series;
   final List<Channel> channels;
 
   bool get isEmpty => movies.isEmpty && series.isEmpty && channels.isEmpty;
@@ -57,7 +58,9 @@ class SearchService {
   final String? _subscriptionId;
 
   /// Service FTS5 SQLite pour la recherche plein-texte persistante.
-  final SearchFtsService _fts = SearchFtsService.instance;
+  final SearchFtsService _fts;
+  late final Future<void> _historyReady;
+  bool _disposed = false;
 
   SearchService({
     required ApiService api,
@@ -67,35 +70,52 @@ class SearchService {
     Future<List<RecentEntry>> Function()? loadRecentlyWatched,
     Future<SearchCatalogue?> Function()? loadCatalogue,
     String? subscriptionId,
+    SearchFtsService? fts,
   })  : _api = api,
         _tmdb = tmdb,
         _tvmaze = tvmaze,
         _loadFavorites = loadFavorites,
         _loadRecentlyWatched = loadRecentlyWatched,
         _loadCatalogue = loadCatalogue,
-        _subscriptionId = subscriptionId {
-    _initHistoryBox();
+        _subscriptionId = subscriptionId,
+        _fts = fts ?? SearchFtsService.instance {
+    _historyReady = _initHistoryBox();
   }
 
   Future<void> _initHistoryBox() async {
     if (!Hive.isBoxOpen(_historyBoxName)) {
       await Hive.openBox(_historyBoxName);
     }
-    _cleanupHistory();
+    await _cleanupHistory();
   }
 
-  void _cleanupHistory() {
-    HiveSync.readBox<SearchHistoryEntry, void>(_historyBoxName, (box) {
+  SearchHistoryEntry? _historyEntry(dynamic value) {
+    try {
+      if (value is SearchHistoryEntry) return value;
+      if (value is Map)
+        return SearchHistoryEntry.fromMap(Map<String, dynamic>.from(value));
+      throw const FormatException('Entrée de recherche invalide');
+    } catch (error) {
+      LoggerService.instance.warning(
+        'Historique de recherche invalide : ${error.runtimeType}',
+        tag: 'search',
+      );
+      return null;
+    }
+  }
+
+  Future<void> _cleanupHistory() {
+    return HiveSync.writeAsync<void>(_historyBoxName, (box) async {
       final now = DateTime.now();
       final keysToDelete = <dynamic>[];
       for (final key in box.keys) {
-        final entry = box.get(key);
-        if (entry != null && now.difference(entry.timestamp) > _historyTtl) {
+        final entry = _historyEntry(box.get(key));
+        if (entry == null || now.difference(entry.timestamp) > _historyTtl) {
           keysToDelete.add(key);
         }
       }
       for (final key in keysToDelete) {
-        box.delete(key);
+        await box.delete(key);
       }
     });
   }
@@ -234,6 +254,10 @@ class SearchService {
     List<String>? hiddenVodCategoryIds,
     List<String>? hiddenSeriesCategoryIds,
     String? categoryId,
+    bool requireVisibleMovies = false,
+    bool requireVisibleSeries = false,
+    bool requireVisibleLive = false,
+    Set<String> hiddenContentIds = const {},
   }) async {
     final normalized = _normalize(query);
     if (normalized.length < 2) return UnifiedSearchResult.empty();
@@ -254,13 +278,14 @@ class SearchService {
 
     // 1. Paralléliser les 3 branches : local, FTS, remote
     final catalogue = await _loadCatalogue?.call();
+    if (_disposed) return UnifiedSearchResult.empty();
     final subscriptionId = _subscriptionId;
     final results = await Future.wait<List<SearchItem>>([
       _searchLocal(normalized, l),
       if (catalogue != null && subscriptionId != null)
         safeAsync<List<SearchItem>>(
           () async {
-            final hits = await _fts.searchCatalogue(
+            final hits = await _fts.searchCompactCatalogue(
               subscriptionId: subscriptionId,
               movies: catalogue.movies,
               series: catalogue.series,
@@ -283,7 +308,9 @@ class SearchService {
     final localResults = results[0];
     final ftsResults = results[1];
     final remoteResults = results[2];
-    if (cachedRemote == null && remoteGeneration == _remoteGeneration) {
+    if (!_disposed &&
+        cachedRemote == null &&
+        remoteGeneration == _remoteGeneration) {
       _cacheRemote(remoteKey, remoteResults);
     }
     // 4. Fusion & déduplication
@@ -315,15 +342,58 @@ class SearchService {
       if (seen.add(key)) unique.add(item);
     }
 
+    // Les résultats distants et l'historique ne portent pas toujours les
+    // classifications : sous filtre strict, seuls les IDs du catalogue
+    // visible peuvent être proposés.
+    final wanted = unique.map((item) => item.id).toSet();
+    Set<String> matchingIds<T>(Iterable<T> items, String Function(T) id) => {
+          for (final item in items)
+            if (wanted.contains(id(item))) id(item),
+        };
+    final visibleMovies = requireVisibleMovies
+        ? matchingIds(catalogue?.movies ?? const <MovieCompact>[], (m) => m.id)
+        : const <String>{};
+    final visibleSeries = requireVisibleSeries
+        ? matchingIds(catalogue?.series ?? const <SeriesCompact>[], (s) => s.id)
+        : const <String>{};
+    final visibleLive = requireVisibleLive
+        ? matchingIds(catalogue?.channels ?? const <Channel>[], (c) => c.id)
+        : const <String>{};
+    bool authorized(SearchItem item) {
+      if (hiddenContentIds.contains(item.id)) return false;
+      switch (item.type) {
+        case SearchType.vod:
+          return !requireVisibleMovies ||
+              ((item.source == SearchSource.local ||
+                      item.source == SearchSource.xtream) &&
+                  visibleMovies.contains(item.id));
+        case SearchType.series:
+          return !requireVisibleSeries ||
+              ((item.source == SearchSource.local ||
+                      item.source == SearchSource.xtream) &&
+                  visibleSeries.contains(item.id));
+        case SearchType.live:
+          return !requireVisibleLive ||
+              ((item.source == SearchSource.local ||
+                      item.source == SearchSource.xtream) &&
+                  visibleLive.contains(item.id));
+        case SearchType.replay:
+        case SearchType.epg:
+          return !requireVisibleLive;
+      }
+    }
+
     // Catégories masquées par abonnement : on retire ces résultats avant le
     // tri pour que les compteurs et le classement restent cohérents.
     final withoutHidden = unique
         .where(
-          (item) => !_shouldHideCategory(
-            item,
-            hiddenVodCategoryIds,
-            hiddenSeriesCategoryIds,
-          ),
+          (item) =>
+              authorized(item) &&
+              !_shouldHideCategory(
+                item,
+                hiddenVodCategoryIds,
+                hiddenSeriesCategoryIds,
+              ),
         )
         .toList();
 
@@ -561,14 +631,14 @@ class SearchService {
   }
 
   Future<void> addToHistory(String query) async {
-    await HiveSync.writeBoxAsync<SearchHistoryEntry, void>(_historyBoxName,
-        (box) async {
+    await _historyReady;
+    await HiveSync.writeAsync<void>(_historyBoxName, (box) async {
       final normalized = _normalize(query);
       if (normalized.length < 2) return;
 
       final existingKeys = <dynamic>[];
       for (final key in box.keys) {
-        final entry = box.get(key);
+        final entry = _historyEntry(box.get(key));
         if (entry != null && entry.query == normalized) {
           existingKeys.add(key);
         }
@@ -583,13 +653,13 @@ class SearchService {
         resultCount: 0,
       );
 
-      await box.add(entry);
+      await box.add(entry.toMap());
 
       if (box.length > _maxHistoryEntries) {
         var oldestKey = box.keys.first;
-        var oldestEntry = box.get(oldestKey);
+        var oldestEntry = _historyEntry(box.get(oldestKey));
         for (final key in box.keys) {
-          final entry = box.get(key);
+          final entry = _historyEntry(box.get(key));
           if (entry != null &&
               oldestEntry != null &&
               entry.timestamp.isBefore(oldestEntry.timestamp)) {
@@ -603,9 +673,12 @@ class SearchService {
   }
 
   Future<List<String>> getHistory() async {
-    return HiveSync.readBox<SearchHistoryEntry, List<String>>(_historyBoxName,
-        (box) {
-      final entries = box.values.toList()
+    await _historyReady;
+    return HiveSync.read<List<String>>(_historyBoxName, (box) {
+      final entries = box.values
+          .map(_historyEntry)
+          .whereType<SearchHistoryEntry>()
+          .toList()
         ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
 
       return entries.map((e) => e.query).toList();
@@ -613,8 +686,8 @@ class SearchService {
   }
 
   Future<void> clearHistory() async {
-    await HiveSync.writeBoxAsync<SearchHistoryEntry, void>(_historyBoxName,
-        (box) async {
+    await _historyReady;
+    await HiveSync.writeAsync<void>(_historyBoxName, (box) async {
       await box.clear();
     });
   }
@@ -686,11 +759,9 @@ class SearchService {
   }
 
   void dispose() {
-    HiveSync.readBox<SearchHistoryEntry, void>(_historyBoxName, (box) {
-      if (box.isOpen) {
-        box.close();
-      }
-    });
+    _disposed = true;
+    _remoteCache.clear();
+    unawaited(_fts.releaseCatalogReferences());
   }
 
   /// Fournit des suggestions de recherche en temps réel (pour l'autocomplétion).

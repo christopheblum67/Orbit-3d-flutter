@@ -107,11 +107,11 @@ Future<int> _performCatalogRefresh({
       controller.markPlaylistParsing();
     }
   });
-  // Force un vrai rechargement réseau : les providers sont NON `autoDispose`,
-  // donc sans `invalidate` un simple `read(...future)` renverrait la valeur en
-  // cache sans aucun appel réseau (rafraîchissement factice).
+  // Les providers peuvent encore être observés ou conservés pour le repli :
+  // les invalider garantit un vrai rafraîchissement réseau.
   logDiag('REFRESH mode=$mode providers=invalidate start');
   final refreshLease = lease ?? _CatalogRefreshLease();
+  final releaseQueue = ref.read(catalogReleaseQueueProvider);
   refreshLease.acquire();
   try {
     ref.invalidate(liveChannelsAllProvider);
@@ -138,6 +138,7 @@ Future<int> _performCatalogRefresh({
   } finally {
     unawaited(parsingSubscription.cancel());
     refreshLease.release();
+    releaseQueue.flush();
   }
 
   if (!isMounted()) return responded;

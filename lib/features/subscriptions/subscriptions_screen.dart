@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,6 +49,8 @@ class SubscriptionsScreen extends ConsumerStatefulWidget {
 
 class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
   bool _refreshing = false;
+  bool _activating = false;
+  static const _restartChannel = MethodChannel('orbit/restart');
 
   Future<void> _forceRefresh() async {
     if (_refreshing || ref.read(activeSubscriptionProvider) == null) return;
@@ -205,10 +209,47 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
     ];
   }
 
-  Future<void> _activateSubscription(Subscription sub) async {
+  Future<void> _activateSubscription(
+    Subscription sub, {
+    bool restartAfterActivation = false,
+  }) async {
+    if (_activating) return;
+    _activating = true;
     try {
-      await ref.read(subscriptionsProvider.notifier).setActive(sub.id);
-      if (mounted) context.go('/startup');
+      final notifier = ref.read(subscriptionsProvider.notifier);
+      await notifier.setActive(sub.id);
+      if (restartAfterActivation &&
+          !kIsWeb &&
+          defaultTargetPlatform == TargetPlatform.android) {
+        if (!ref
+            .read(subscriptionsProvider)
+            .any((s) => s.id == sub.id && s.isActive)) {
+          throw StateError('Abonnement actif introuvable');
+        }
+        try {
+          await notifier.prepareActiveSubscriptionRestart(sub.id);
+          if (!mounted) return;
+          final restarted =
+              await _restartChannel.invokeMethod<bool>('restartApp');
+          if (restarted != true) throw StateError('Redémarrage refusé');
+        } catch (e, st) {
+          LoggerService.instance.error(
+            'SubscriptionsScreen.restart failed',
+            error: e,
+            stackTrace: st,
+          );
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                    AppLocalizations.of(context).subscriptionRestartFailed),
+              ),
+            );
+          }
+        }
+      } else if (mounted) {
+        context.go('/startup');
+      }
     } catch (e, st) {
       LoggerService.instance.error(
         'SubscriptionsScreen.activateSubscription failed',
@@ -223,6 +264,8 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
           ),
         );
       }
+    } finally {
+      _activating = false;
     }
   }
 
@@ -236,7 +279,9 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
       context: context,
       builder: (_) => _AddedSubscriptionDialog(subscription: added),
     );
-    if (activate == true && mounted) await _activateSubscription(added);
+    if (activate == true && mounted) {
+      await _activateSubscription(added, restartAfterActivation: true);
+    }
   }
 
   void _showEditSubscriptionDialog(

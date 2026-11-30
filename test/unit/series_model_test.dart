@@ -51,6 +51,20 @@ void main() {
       expect(series.year, 0);
     });
 
+    test('catalogue entries share empty episode lists', () {
+      final first = Series.fromMap({'series_id': 1});
+      final second = Series.fromMap({'series_id': 2});
+      final detailed = Series.fromMap({
+        'series_id': 3,
+        'episodes': [
+          {'id': '10', 'title': 'Episode'},
+        ],
+      });
+
+      expect(identical(first.episodes, second.episodes), isTrue);
+      expect(detailed.episodes.single.id, '10');
+    });
+
     test('uses the modification timestamp only as a sorting fallback', () {
       final withoutAdded = Series.fromMap({
         'series_id': '1',

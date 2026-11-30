@@ -2185,6 +2185,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Das Abonnement konnte nicht aktiviert werden.';
 
   @override
+  String get subscriptionRestartFailed =>
+      'Neustart fehlgeschlagen. Prüfen Sie das Abonnement und starten Sie die App manuell neu.';
+
+  @override
   String get subscriptionDeleteTitle => 'Abonnement löschen?';
 
   @override

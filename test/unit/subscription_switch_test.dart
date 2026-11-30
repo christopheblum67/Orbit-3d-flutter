@@ -71,6 +71,35 @@ class _DelayedCatchUpApi extends ApiService {
   }
 }
 
+class _DelayedExpiryApi extends ApiService {
+  final started = Completer<void>();
+  final expiry = Completer<DateTime?>();
+
+  @override
+  Future<DateTime?> fetchExpiration() {
+    started.complete();
+    return expiry.future;
+  }
+}
+
+class _BlockingStorageService extends _MemoryStorageService {
+  _BlockingStorageService(super.subscriptions);
+
+  final writeStarted = Completer<void>();
+  final releaseWrite = Completer<void>();
+
+  @override
+  Future<void> saveSubscription(Subscription subscription) async {
+    if (subscription.id == 'old' &&
+        !subscription.isActive &&
+        !writeStarted.isCompleted) {
+      writeStarted.complete();
+      await releaseWrite.future;
+    }
+    await super.saveSubscription(subscription);
+  }
+}
+
 EPGProgram _program(String title) {
   final now = DateTime.now();
   return EPGProgram(
@@ -107,6 +136,83 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     replaysCache.invalidate();
     channelReplaysCache.invalidate();
+  });
+
+  test('une validité tardive ne réactive pas un ancien abonnement', () async {
+    final storage = _MemoryStorageService([
+      _subscription('old', active: true, type: SubscriptionType.xtream),
+      _subscription('new', active: false),
+    ]);
+    final api = _DelayedExpiryApi();
+    final container = ProviderContainer(overrides: [
+      storageServiceProvider.overrideWithValue(storage),
+      apiServiceProvider.overrideWithValue(api),
+    ]);
+    addTearDown(container.dispose);
+    final notifier = container.read(subscriptionsProvider.notifier);
+    await notifier.reloadAfterCloudSync();
+    final validation = notifier.refreshValidity('old', api: api);
+    await api.started.future;
+    await notifier.setActive('new');
+    api.expiry.complete(DateTime(2030));
+    await validation;
+    expect(container.read(activeSubscriptionProvider)?.id, 'new');
+    expect(storage.subscriptions.where((sub) => sub.isActive).map((s) => s.id),
+        ['new']);
+    expect(storage.subscriptions.first.validUntil, isNull);
+  });
+
+  test('la validité attend la fin de la bascule en cours', () async {
+    final storage = _BlockingStorageService([
+      _subscription('old', active: true, type: SubscriptionType.xtream),
+      _subscription('new', active: false),
+    ]);
+    final api = _DelayedExpiryApi();
+    final container = ProviderContainer(overrides: [
+      storageServiceProvider.overrideWithValue(storage),
+      apiServiceProvider.overrideWithValue(api),
+    ]);
+    addTearDown(container.dispose);
+    final notifier = container.read(subscriptionsProvider.notifier);
+    await notifier.reloadAfterCloudSync();
+    final validation = notifier.refreshValidity('old', api: api);
+    await api.started.future;
+    final switching = notifier.setActive('new');
+    await storage.writeStarted.future;
+    api.expiry.complete(DateTime(2030));
+    await Future<void>.delayed(Duration.zero);
+    storage.releaseWrite.complete();
+    await switching;
+    await validation;
+    expect(container.read(activeSubscriptionProvider)?.id, 'new');
+    expect(storage.subscriptions.where((sub) => sub.isActive).map((s) => s.id),
+        ['new']);
+    expect(storage.subscriptions.first.validUntil, isNull);
+  });
+
+  test('une validité de compte modifié est ignorée', () async {
+    final old =
+        _subscription('old', active: true, type: SubscriptionType.xtream);
+    final storage =
+        _MemoryStorageService([old, _subscription('new', active: false)]);
+    final api = _DelayedExpiryApi();
+    final container = ProviderContainer(overrides: [
+      storageServiceProvider.overrideWithValue(storage),
+      apiServiceProvider.overrideWithValue(api),
+    ]);
+    addTearDown(container.dispose);
+    final notifier = container.read(subscriptionsProvider.notifier);
+    await notifier.reloadAfterCloudSync();
+    final validation = notifier.refreshValidity('old', api: api);
+    await api.started.future;
+    await notifier.setActive('new');
+    final edited = storage.subscriptions.first.copyWith(username: 'different');
+    await notifier.updateSubscription(edited);
+    api.expiry.complete(DateTime(2030));
+    await validation;
+    expect(storage.subscriptions.first.username, 'different');
+    expect(storage.subscriptions.first.validUntil, isNull);
+    expect(container.read(activeSubscriptionProvider)?.id, 'new');
   });
 
   test('le changement recharge le catalogue et invalide les caches', () async {

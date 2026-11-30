@@ -19,28 +19,32 @@ class _CatalogDbRevision extends Notifier<int> {
 
 final catalogDbRevisionProvider =
     NotifierProvider<_CatalogDbRevision, int>(_CatalogDbRevision.new);
+final catalogDatabaseProvider = Provider<CatalogDb>((ref) => CatalogDb.instance);
 
 /// Clé d'abonnement sous laquelle le catalogue [kind] peut être lu en base,
 /// ou `null` quand le chemin SQLite n'est pas utilisable : playlist M3U,
-/// filtre de contenu actif (il inspecte des champs non stockés), base
-/// indisponible ou catalogue pas encore écrit.
+/// base indisponible ou catalogue pas encore écrit. Les profils filtrés
+/// exigent une génération contenant les classifications parentales complètes.
 final catalogDbKeyProvider =
     FutureProvider.family<String?, CatalogKind>((ref, kind) async {
   ref.watch(catalogDbRevisionProvider);
   final sub = ref.watch(activeSubscriptionProvider);
   if (sub == null || sub.type == SubscriptionType.m3u) return null;
-  if (!ref.watch(contentFilterProvider).isPermissive) return null;
+  final filter = ref.watch(contentFilterProvider);
   final api = ref.watch(apiServiceProvider);
+  final db = ref.watch(catalogDatabaseProvider);
   final key = await traceCatalogStep(
     kind.name,
     'database_subscription_key',
     api.resolveSubscriptionCacheKey,
   );
   if (key == null) return null;
-  final db = CatalogDb.instance;
   if (!db.isAvailable) return null;
   return traceCatalogStep(kind.name, 'database_lookup', () async {
-    return await db.hasData(kind, key) ? key : null;
+    final available = filter.isPermissive
+        ? await db.hasData(kind, key)
+        : await db.hasClassifiedData(kind, key);
+    return available ? key : null;
   });
 });
 

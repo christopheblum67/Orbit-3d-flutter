@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:orbit_3d_flutter/core/utils/app_log.dart';
 import 'package:orbit_3d_flutter/core/utils/logger_service.dart';
@@ -169,9 +171,27 @@ class ApiTransport {
       logDiag('M3U gate trace=$traceId attempt=$requestId state=waiting');
     }
     await _apiGate.acquire();
+    var releaseOnReturn = true;
+    Response<dynamic> holdGateForStream(Response<dynamic> response) {
+      final body = response.data;
+      if (body is ResponseBody) {
+        final original = body.stream;
+        Stream<Uint8List> guarded() async* {
+          try {
+            yield* original;
+          } finally {
+            _apiGate.release();
+          }
+        }
+
+        body.stream = guarded();
+        releaseOnReturn = false;
+      }
+      return response;
+    }
+
     if (requestId != null) {
-      logDiag(
-          'M3U gate trace=$traceId attempt=$requestId state=acquired '
+      logDiag('M3U gate trace=$traceId attempt=$requestId state=acquired '
           'waitMs=${sw.elapsedMilliseconds}');
     }
     try {
@@ -189,7 +209,7 @@ class ApiTransport {
         'HTTP ${res.statusCode} ${sw.elapsedMilliseconds}ms '
         'lent=${budget == _slowTimeout} ${_shortAction(url)}',
       );
-      return res;
+      return holdGateForStream(res);
     } on DioException catch (e) {
       final isTimeout = e.type == DioExceptionType.receiveTimeout ||
           e.type == DioExceptionType.transformTimeout;
@@ -207,7 +227,7 @@ class ApiTransport {
             'HTTP ${res.statusCode} ${sw.elapsedMilliseconds}ms (escalade) '
             '${_shortAction(url)}',
           );
-          return res;
+          return holdGateForStream(res);
         } on DioException catch (e2) {
           logDiag('HTTP ECHEC final ${sw.elapsedMilliseconds}ms ${e2.type}');
           throw _toNetworkException(e2);
@@ -257,7 +277,7 @@ class ApiTransport {
               'HTTP ${res.statusCode} ${sw.elapsedMilliseconds}ms '
               '(retry ok) ${_shortAction(url)}',
             );
-            return res;
+            return holdGateForStream(res);
           } on DioException {
             // On continue jusqu'au dernier essai, puis on sort en erreur.
           }
@@ -277,7 +297,7 @@ class ApiTransport {
       // Le créneau est rendu quel que soit le sort de l'appel : sans cela,
       // une exception quittant le `try` le monopolisait, et le portillon se
       // fermait après trois échecs.
-      _apiGate.release();
+      if (releaseOnReturn) _apiGate.release();
     }
   }
 

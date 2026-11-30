@@ -14,6 +14,7 @@ import 'package:orbit_3d_flutter/core/utils/app_log.dart';
 import 'package:orbit_3d_flutter/features/player/player_screen.dart';
 import 'package:orbit_3d_flutter/models/subscription.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
+import 'package:orbit_3d_flutter/providers/category_change_provider.dart';
 import 'package:orbit_3d_flutter/services/playback_progress_service.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 
@@ -67,8 +68,26 @@ class _StartupSplashScreenState extends ConsumerState<StartupSplashScreen> {
     _controller = StartupRefreshController(
       api,
       loadLiveChannels: () => container.read(liveChannelsProvider.future),
-      loadMovies: () => container.read(moviesProvider.future),
-      loadSeries: () => container.read(seriesProvider.future),
+      loadMovies: () async {
+        final movies = await container.read(moviesProvider.future);
+        final id = _startingSubscriptionId;
+        if (id != null) {
+          await container.read(catalogCountWritesProvider).waitFor(
+            (subscriptionId: id, catalog: CategoryCatalog.movies),
+          );
+        }
+        return movies;
+      },
+      loadSeries: () async {
+        final series = await container.read(seriesProvider.future);
+        final id = _startingSubscriptionId;
+        if (id != null) {
+          await container.read(catalogCountWritesProvider).waitFor(
+            (subscriptionId: id, catalog: CategoryCatalog.series),
+          );
+        }
+        return series;
+      },
       loadRadioChannels: () => container.read(radioChannelsProvider.future),
       epgCache: ref.read(epgDataCacheProvider),
       deferredStillValid: () =>
@@ -200,7 +219,8 @@ class _StartupSplashScreenState extends ConsumerState<StartupSplashScreen> {
 
   Future<void> _openFreshProfiles() async {
     await _sessionPreparation;
-    if (!mounted || _navigated ||
+    if (!mounted ||
+        _navigated ||
         ref.read(activeSubscriptionProvider)?.id != _startingSubscriptionId) {
       return;
     }

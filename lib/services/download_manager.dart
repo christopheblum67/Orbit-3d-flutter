@@ -426,6 +426,7 @@ class DownloadManager extends ChangeNotifier {
     int? seasonNumber,
     int? episodeNumber,
     String? episodeTitle,
+    String? metadataSnapshot,
     Map<String, String>? headers,
   }) async {
     // Passe par `init()` plutôt que par `_initBox()` : `init()` re-vérifie que
@@ -448,6 +449,7 @@ class DownloadManager extends ChangeNotifier {
       seasonNumber: seasonNumber,
       episodeNumber: episodeNumber,
       episodeTitle: episodeTitle,
+      metadataSnapshot: metadataSnapshot,
       headers: headers,
       createdAt: DateTime.now(),
     );

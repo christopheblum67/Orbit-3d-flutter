@@ -222,31 +222,34 @@ class _ProfileSelectionScreenState
         padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
         child: Stack(
           children: [
-            Row(
+            Column(
               children: [
-                if (!tvMode.enabled) ...[
-                  menuButton(),
-                  const SizedBox(width: 4),
-                ],
-                if (context.canPop()) ...[
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    onPressed: () => context.pop(),
-                    tooltip: l.profileBack,
-                  ),
-                  const SizedBox(width: 4),
-                ],
-                Expanded(
-                  child: Text(
-                    l.profileSelectToContinue,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: Colors.redAccent,
-                      fontWeight: FontWeight.w600,
-                    ),
+                Row(
+                  children: [
+                    if (!tvMode.enabled) ...[
+                      menuButton(),
+                      const SizedBox(width: 4),
+                    ],
+                    if (context.canPop()) ...[
+                      IconButton(
+                        icon: const Icon(Icons.arrow_back_rounded),
+                        onPressed: () => context.pop(),
+                        tooltip: l.profileBack,
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+                    const Spacer(),
+                    ProfilesCountBadge(current: current, max: max),
+                  ],
+                ),
+                Text(
+                  l.profileSelectToContinue,
+                  textAlign: TextAlign.center,
+                  style: textTheme.bodyLarge?.copyWith(
+                    color: Colors.redAccent,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(width: 12),
-                ProfilesCountBadge(current: current, max: max),
               ],
             ),
             if (tvMode.enabled)

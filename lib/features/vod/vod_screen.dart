@@ -129,6 +129,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
     Set<String> hidden,
     Set<String> favIds,
     Set<String> recentIds,
+    ContentFilter parental,
   ) {
     return CatalogFilter(
       categoryId:
@@ -142,6 +143,9 @@ class _VodScreenState extends ConsumerState<VodScreen> {
               ? recentIds
               : null,
       query: _dbQuery,
+      hiddenContentIds: parental.hiddenContentIds,
+      hideAdultContent: parental.hideAdultContent,
+      hideViolentContent: parental.hideViolentContent,
     );
   }
 
@@ -154,11 +158,13 @@ class _VodScreenState extends ConsumerState<VodScreen> {
     Set<String> hidden,
     Set<String> favIds,
     Set<String> recentIds,
+    ContentFilter parental,
     int revision,
   ) {
     final signature = '$subKey|$revision|${sort.name}|${filter.categoryId}|'
         '${filter.query}|${catalogSetSignature(filter.onlyIds)}|'
-        '${catalogSetSignature(hidden)}';
+        '${catalogSetSignature(hidden)}|${catalogSetSignature(parental.hiddenContentIds)}|'
+        '${parental.hideAdultContent}|${parental.hideViolentContent}';
     if (signature != _dbSignature) {
       _dbSignature = signature;
       _pager?.invalidate();
@@ -187,7 +193,9 @@ class _VodScreenState extends ConsumerState<VodScreen> {
       Future.microtask(pager.reset);
     }
     final countsSignature = '$subKey|$revision|${catalogSetSignature(hidden)}|'
-        '${catalogSetSignature(favIds)}|${catalogSetSignature(recentIds)}';
+        '${catalogSetSignature(favIds)}|${catalogSetSignature(recentIds)}|'
+        '${catalogSetSignature(parental.hiddenContentIds)}|'
+        '${parental.hideAdultContent}|${parental.hideViolentContent}';
     if (countsSignature != _dbCountsSignature) {
       _dbCountsSignature = countsSignature;
       unawaited(() async {
@@ -195,18 +203,33 @@ class _VodScreenState extends ConsumerState<VodScreen> {
         final counts = await db.categoryCounts(
           CatalogKind.vod,
           subKey,
-          hiddenCategories: hidden,
+          filter: CatalogFilter(
+            hiddenCategories: hidden,
+            hiddenContentIds: parental.hiddenContentIds,
+            hideAdultContent: parental.hideAdultContent,
+            hideViolentContent: parental.hideViolentContent,
+          ),
         );
         final total = counts.values.fold<int>(0, (a, b) => a + b);
         final fav = await db.count(
           CatalogKind.vod,
           subKey,
-          filter: CatalogFilter(hiddenCategories: hidden, onlyIds: favIds),
+          filter: CatalogFilter(
+            hiddenCategories: hidden, onlyIds: favIds,
+            hiddenContentIds: parental.hiddenContentIds,
+            hideAdultContent: parental.hideAdultContent,
+            hideViolentContent: parental.hideViolentContent,
+          ),
         );
         final recent = await db.count(
           CatalogKind.vod,
           subKey,
-          filter: CatalogFilter(hiddenCategories: hidden, onlyIds: recentIds),
+          filter: CatalogFilter(
+            hiddenCategories: hidden, onlyIds: recentIds,
+            hiddenContentIds: parental.hiddenContentIds,
+            hideAdultContent: parental.hideAdultContent,
+            hideViolentContent: parental.hideViolentContent,
+          ),
         );
         if (!mounted || countsSignature != _dbCountsSignature) return;
         setState(() {
@@ -391,7 +414,6 @@ class _VodScreenState extends ConsumerState<VodScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final moviesAsync = ref.watch(moviesProvider);
     final categoriesAsync = ref.watch(vodCategoriesProvider);
     final favoriteEntries = ref.watch(favoritesProvider);
     final recentEntries = ref.watch(recentlyWatchedProvider);
@@ -402,8 +424,15 @@ class _VodScreenState extends ConsumerState<VodScreen> {
         ref.watch(vodCategoryFilterProvider).hiddenVodCategoryIds;
     final enrichments = ref.watch(vodGridEnrichmentsProvider).value ?? const {};
     final dbSort = _dbSortFor(_selectedSortMode);
+    final parental = ref.watch(contentFilterProvider);
     final dbKeyAsync = ref.watch(catalogDbKeyProvider(CatalogKind.vod));
     final dbKey = dbKeyAsync.value;
+    if (dbSort != null && dbKey == null && dbKeyAsync.isLoading) {
+      return Scaffold(
+        appBar: _buildAppBar(context, l),
+        body: LoadingState(message: l.catalogLoading),
+      );
+    }
     if (dbKey != null && dbSort != null) {
       final vodFavIds = favoriteEntries.values
           .where((e) => e.type == ContentType.vod)
@@ -416,10 +445,11 @@ class _VodScreenState extends ConsumerState<VodScreen> {
       _syncDb(
         dbKey,
         dbSort,
-        _dbFilter(hiddenCategories, vodFavIds, vodRecentIds),
+        _dbFilter(hiddenCategories, vodFavIds, vodRecentIds, parental),
         hiddenCategories,
         vodFavIds,
         vodRecentIds,
+        parental,
         ref.watch(catalogDbRevisionProvider),
       );
       final serverCategories = (categoriesAsync.value ?? <MediaCategory>[])
@@ -452,6 +482,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
     _pager = null;
     _dbSignature = '';
     _dbCountsSignature = '';
+    final moviesAsync = ref.watch(moviesProvider);
     return Scaffold(
       appBar: _buildAppBar(context, l),
       body: TvSafeArea(

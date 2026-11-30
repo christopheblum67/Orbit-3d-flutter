@@ -471,6 +471,7 @@
     "subscriptionDuplicateHelp":  "تكرار محتمل: عدة اشتراكات لها الإعدادات نفسها. لم يُحذف أي منها؛ قد تختلف مفضلاتها.",
     "subscriptionRefreshActive":  "فرض تحديث الاشتراك النشط",
     "subscriptionActivationFailed":  "تعذر تفعيل الاشتراك.",
+    "subscriptionRestartFailed":  "تعذرت إعادة التشغيل. تحقق من الاشتراك ثم أعد تشغيل التطبيق يدوياً.",
     "subscriptionDeleteTitle":  "حذف الاشتراك؟",
     "subscriptionDeleteHelp":  "هل تريد حذف «{name}»؟ لا يمكن التراجع عن هذا الإجراء.",
     "subscriptionNoActive":  "لا يوجد اشتراك نشط. اختر اشتراكًا أو أضف آخر.",

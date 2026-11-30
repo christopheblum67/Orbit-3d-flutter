@@ -138,6 +138,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
     Set<String> hidden,
     Set<String> favIds,
     Set<String> recentIds,
+    ContentFilter parental,
     int revision,
   ) {
     final special =
@@ -151,10 +152,14 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
               ? recentIds
               : null,
       query: _dbQuery,
+      hiddenContentIds: parental.hiddenContentIds,
+      hideAdultContent: parental.hideAdultContent,
+      hideViolentContent: parental.hideViolentContent,
     );
     final signature = '$subKey|$revision|${sort.name}|${filter.categoryId}|'
         '${filter.query}|${catalogSetSignature(filter.onlyIds)}|'
-        '${catalogSetSignature(hidden)}';
+        '${catalogSetSignature(hidden)}|${catalogSetSignature(parental.hiddenContentIds)}|'
+        '${parental.hideAdultContent}|${parental.hideViolentContent}';
     if (signature != _dbSignature) {
       _dbSignature = signature;
       _pager?.invalidate();
@@ -183,7 +188,9 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
       Future.microtask(pager.reset);
     }
     final countsSignature = '$subKey|$revision|${catalogSetSignature(hidden)}|'
-        '${catalogSetSignature(favIds)}|${catalogSetSignature(recentIds)}';
+        '${catalogSetSignature(favIds)}|${catalogSetSignature(recentIds)}|'
+        '${catalogSetSignature(parental.hiddenContentIds)}|'
+        '${parental.hideAdultContent}|${parental.hideViolentContent}';
     if (countsSignature != _dbCountsSignature) {
       _dbCountsSignature = countsSignature;
       unawaited(() async {
@@ -191,18 +198,33 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
         final counts = await db.categoryCounts(
           CatalogKind.series,
           subKey,
-          hiddenCategories: hidden,
+          filter: CatalogFilter(
+            hiddenCategories: hidden,
+            hiddenContentIds: parental.hiddenContentIds,
+            hideAdultContent: parental.hideAdultContent,
+            hideViolentContent: parental.hideViolentContent,
+          ),
         );
         final total = counts.values.fold<int>(0, (a, b) => a + b);
         final fav = await db.count(
           CatalogKind.series,
           subKey,
-          filter: CatalogFilter(hiddenCategories: hidden, onlyIds: favIds),
+          filter: CatalogFilter(
+            hiddenCategories: hidden, onlyIds: favIds,
+            hiddenContentIds: parental.hiddenContentIds,
+            hideAdultContent: parental.hideAdultContent,
+            hideViolentContent: parental.hideViolentContent,
+          ),
         );
         final recent = await db.count(
           CatalogKind.series,
           subKey,
-          filter: CatalogFilter(hiddenCategories: hidden, onlyIds: recentIds),
+          filter: CatalogFilter(
+            hiddenCategories: hidden, onlyIds: recentIds,
+            hiddenContentIds: parental.hiddenContentIds,
+            hideAdultContent: parental.hideAdultContent,
+            hideViolentContent: parental.hideViolentContent,
+          ),
         );
         if (!mounted || countsSignature != _dbCountsSignature) return;
         setState(() {
@@ -236,8 +258,15 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
     final hiddenCategories =
         ref.watch(vodCategoryFilterProvider).hiddenSeriesCategoryIds;
     final dbSort = _dbSortFor(_selectedSortMode);
+    final parental = ref.watch(contentFilterProvider);
     final dbKeyAsync = ref.watch(catalogDbKeyProvider(CatalogKind.series));
     final dbKey = dbKeyAsync.value;
+    if (dbSort != null && dbKey == null && dbKeyAsync.isLoading) {
+      return Scaffold(
+        appBar: _buildAppBar(context, l),
+        body: LoadingState(message: l.catalogLoading),
+      );
+    }
     if (dbKey != null && dbSort != null) {
       final favIds = favoriteEntries.values
           .where((e) => e.type == ContentType.series)
@@ -253,6 +282,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
         hiddenCategories,
         favIds,
         recentIds,
+        parental,
         ref.watch(catalogDbRevisionProvider),
       );
       final serverCategories = (categoriesAsync.value ?? <MediaCategory>[])

@@ -468,9 +468,8 @@ void main() {
       expect(find.text('Back to home'), findsOneWidget);
       expect(find.text('Check subscription'), findsOneWidget);
       expect(ApiService.bypassCatalogCache, isTrue);
-      await tester.tap(find.text(destination == 'home'
-          ? 'Back to home'
-          : 'Check subscription'));
+      await tester.tap(find
+          .text(destination == 'home' ? 'Back to home' : 'Check subscription'));
       await tester.pumpAndSettle();
       final destinationText =
           destination == 'home' ? 'Refresh' : 'Subscriptions';
