@@ -164,49 +164,67 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
                   _NoActiveBanner(
                     onAdd: () => _showAddSubscriptionDialog(context),
                   ),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 44,
-                  runSpacing: 40,
-                  children: _buildSubCards(
-                      context, ref, subs, activeId, duplicateIds),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final circleDiameter = (constraints.maxWidth * 0.2)
+                        .clamp(200.0, 250.0)
+                        .toDouble();
+                    return SizedBox(
+                      height: circleDiameter + 44,
+                      child: _buildSubCards(
+                        context,
+                        ref,
+                        subs,
+                        activeId,
+                        duplicateIds,
+                        circleDiameter,
+                      ),
+                    );
+                  },
                 ),
               ],
             ),
     );
   }
 
-  List<Widget> _buildSubCards(
+  Widget _buildSubCards(
     BuildContext context,
     WidgetRef ref,
     List<Subscription> subs,
     String? activeId,
     Set<String> duplicateIds,
+    double circleDiameter,
   ) {
-    return [
-      for (var index = 0; index < subs.length; index++) ...[
-        Builder(
-          builder: (_) {
-            final sub = subs[index];
-            final isActive = sub.id == activeId;
-            return _SubscriptionCard(
-              subscription: sub,
-              isActive: isActive,
-              isPossibleDuplicate: duplicateIds.contains(sub.id),
-              onTap: () async {
-                if (!isActive) {
-                  await _activateSubscription(sub);
-                }
-              },
-              onTest: () =>
-                  ref.read(subscriptionsProvider.notifier).testConnection(sub),
-              onEdit: () => _showEditSubscriptionDialog(context, ref, sub),
-              onDelete: () => _confirmDelete(context, ref, sub),
-            );
-          },
-        ),
-      ],
-    ];
+    final cardWidth = circleDiameter + 84;
+    return ListView.separated(
+      key: const PageStorageKey<String>('subscriptions-carousel'),
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      itemCount: subs.length,
+      separatorBuilder: (_, __) => const SizedBox(width: 16),
+      itemBuilder: (context, index) {
+        final sub = subs[index];
+        final isActive = sub.id == activeId;
+        return SizedBox(
+          width: cardWidth,
+          child: _SubscriptionCard(
+            subscription: sub,
+            isActive: isActive,
+            isPossibleDuplicate: duplicateIds.contains(sub.id),
+            circleDiameter: circleDiameter,
+            onTap: () async {
+              if (!isActive) {
+                await _activateSubscription(sub);
+              }
+            },
+            onTest: () =>
+                ref.read(subscriptionsProvider.notifier).testConnection(sub),
+            onEdit: () => _showEditSubscriptionDialog(context, ref, sub),
+            onDelete: () => _confirmDelete(context, ref, sub),
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _activateSubscription(
@@ -500,6 +518,7 @@ class _SubscriptionCard extends ConsumerWidget {
   final Subscription subscription;
   final bool isActive;
   final bool isPossibleDuplicate;
+  final double circleDiameter;
   final VoidCallback onTap;
   final Future<void> Function() onTest;
   final VoidCallback onEdit;
@@ -509,6 +528,7 @@ class _SubscriptionCard extends ConsumerWidget {
     required this.subscription,
     required this.isActive,
     required this.isPossibleDuplicate,
+    required this.circleDiameter,
     required this.onTap,
     required this.onTest,
     required this.onEdit,
@@ -524,6 +544,8 @@ class _SubscriptionCard extends ConsumerWidget {
           subscription.id,
         );
     final isXtream = subscription.type == SubscriptionType.xtream;
+    final circlePadding = (circleDiameter * 0.09).clamp(12.0, 22.0).toDouble();
+    final iconSize = (circleDiameter * 0.12).clamp(22.0, 30.0).toDouble();
     final status = subscription.lastTestResult;
     final ok = status == TestResultStatus.success;
     final resultColor = ok ? Colors.green : scheme.error;
@@ -559,9 +581,11 @@ class _SubscriptionCard extends ConsumerWidget {
                     '${isActive ? ', ${l.subscriptionSemanticActive}' : ''}'
                     '${isPossibleDuplicate ? ', ${l.subscriptionSemanticDuplicate}' : ''}',
                 child: Container(
-                  width: 240,
-                  height: 240,
-                  padding: const EdgeInsets.all(22),
+                  key: ValueKey<String>(
+                      'subscription-circle-${subscription.id}'),
+                  width: circleDiameter,
+                  height: circleDiameter,
+                  padding: EdgeInsets.all(circlePadding),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: isActive
@@ -587,7 +611,7 @@ class _SubscriptionCard extends ConsumerWidget {
                     children: [
                       Icon(
                         isXtream ? Icons.dns_rounded : Icons.playlist_play,
-                        size: 30,
+                        size: iconSize,
                         color: scheme.primary,
                       ),
                       Row(
@@ -795,6 +819,9 @@ class _AddedSubscriptionDialog extends ConsumerStatefulWidget {
 class _AddedSubscriptionDialogState
     extends ConsumerState<_AddedSubscriptionDialog> {
   bool _testing = false;
+  bool _testFocused = false;
+  bool _activateFocused = false;
+  bool _cancelFocused = false;
   String? _result;
   final _testFocus = FocusNode();
   final _activateFocus = FocusNode();
@@ -875,6 +902,7 @@ class _AddedSubscriptionDialogState
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
     return AlertDialog(
       title: Text(l.subscriptionAdded),
       content: SingleChildScrollView(
@@ -894,9 +922,20 @@ class _AddedSubscriptionDialogState
               TvFocus(
                 autofocus: true,
                 focusNode: _testFocus,
+                onFocusChange: (focused) {
+                  if (mounted) setState(() => _testFocused = focused);
+                },
                 onActivate: _testing ? null : _test,
                 child: ExcludeFocus(
                   child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: _testFocused
+                          ? scheme.secondaryContainer
+                          : Colors.transparent,
+                      foregroundColor:
+                          _testFocused ? scheme.onSecondaryContainer : null,
+                      minimumSize: const Size.fromHeight(64),
+                    ),
                     onPressed: _testing ? null : _test,
                     child: Text(l.subscriptionTestAction),
                   ),
@@ -905,10 +944,21 @@ class _AddedSubscriptionDialogState
               const SizedBox(height: 8),
               TvFocus(
                 focusNode: _activateFocus,
+                onFocusChange: (focused) {
+                  if (mounted) setState(() => _activateFocused = focused);
+                },
                 onActivate:
                     _testing ? null : () => Navigator.pop(context, true),
                 child: ExcludeFocus(
                   child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _activateFocused
+                          ? scheme.secondaryContainer
+                          : scheme.primary,
+                      foregroundColor:
+                          _activateFocused ? scheme.onSecondaryContainer : null,
+                      minimumSize: const Size.fromHeight(64),
+                    ),
                     onPressed:
                         _testing ? null : () => Navigator.pop(context, true),
                     child: Text(l.subscriptionActivate),
@@ -918,9 +968,18 @@ class _AddedSubscriptionDialogState
               const SizedBox(height: 8),
               TvFocus(
                 focusNode: _cancelFocus,
+                onFocusChange: (focused) {
+                  if (mounted) setState(() => _cancelFocused = focused);
+                },
                 onActivate: () => Navigator.pop(context, false),
                 child: ExcludeFocus(
                   child: TextButton(
+                    style: TextButton.styleFrom(
+                      backgroundColor: _cancelFocused
+                          ? scheme.surfaceContainerHigh
+                          : Colors.transparent,
+                      minimumSize: const Size.fromHeight(64),
+                    ),
                     onPressed: () => Navigator.pop(context, false),
                     child: Text(l.cancel),
                   ),

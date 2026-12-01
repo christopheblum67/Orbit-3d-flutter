@@ -43,13 +43,13 @@ class OfflineSeriesDetailScreen extends ConsumerWidget {
     final filter = ref.watch(contentFilterProvider);
     final categories = ref.watch(vodCategoryFilterProvider);
     final activeId = ref.watch(activeSubscriptionProvider)?.id;
-    final visible = (task.subscriptionId == null ||
-            task.subscriptionId == activeId) &&
-        isDownloadVisible(
-      task,
-      filter,
-      categories,
-    );
+    final visible =
+        (task.subscriptionId == null || task.subscriptionId == activeId) &&
+            isDownloadVisible(
+              task,
+              filter,
+              categories,
+            );
     final downloadedTasks = ref.watch(downloadTasksStreamProvider).value;
     final snapshot = readDownloadSnapshot(task);
     if (!visible || snapshot is! DownloadEpisodeSnapshot) {
@@ -82,7 +82,8 @@ class OfflineSeriesDetailScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(series.title)),
       body: ListView(
         children: [
-          _SeriesHeader(series: detail, baseSeries: series, l: l, offline: true),
+          _SeriesHeader(
+              series: detail, baseSeries: series, l: l, offline: true),
           for (final (saved, item) in episodes)
             Builder(builder: (context) {
               final episode = saved.episode;
@@ -93,6 +94,7 @@ class OfflineSeriesDetailScreen extends ConsumerWidget {
                   context.push('/episode/detail', extra: (saved, item));
                 }
               }
+
               return TvFocus(
                 onActivate: open,
                 child: ListTile(
@@ -237,7 +239,16 @@ class _SeriesDetailContentState extends ConsumerState<_SeriesDetailContent> {
     final l = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final episodesBySeason = <int, List<Episode>>{};
-    for (final episode in baseSeries.episodes) {
+    final orderedEpisodes = baseSeries.episodes.asMap().entries.toList()
+      ..sort((a, b) {
+        final seasonOrder = a.value.season.compareTo(b.value.season);
+        if (seasonOrder != 0) return seasonOrder;
+        final episodeOrder =
+            a.value.episodeNumber.compareTo(b.value.episodeNumber);
+        return episodeOrder != 0 ? episodeOrder : a.key.compareTo(b.key);
+      });
+    final episodes = orderedEpisodes.map((entry) => entry.value).toList();
+    for (final episode in episodes) {
       episodesBySeason.putIfAbsent(episode.season, () => []).add(episode);
     }
     final seasons = episodesBySeason.keys.toList()..sort();
@@ -254,9 +265,10 @@ class _SeriesDetailContentState extends ConsumerState<_SeriesDetailContent> {
     // Section « Reprendre » : épisodes avec une progression en cours
     // (0 < % regardé < 80 %), affichée au-dessus des saisons.
     final resumeEpisodes = _resumeEpisodesFor(ref);
+    final focusEpisode = _episodeToFocus(ref, episodes);
     final season = seasons.contains(_selectedSeason)
         ? _selectedSeason
-        : seasons.firstOrNull;
+        : focusEpisode?.season ?? seasons.lastOrNull;
     final guests =
         season == null ? null : detail.getGuestStarsForSeason(season);
     final theme = Theme.of(context);
@@ -368,6 +380,10 @@ class _SeriesDetailContentState extends ConsumerState<_SeriesDetailContent> {
             episodes: episodesBySeason[season]!,
             total: episodesBySeason[season]!.length,
             compact: seasons.length > 1,
+            initialFocusEpisodeId:
+                _selectedSeason == null && focusEpisode?.season == season
+                    ? focusEpisode?.id
+                    : null,
             l: l,
           ),
         ],
@@ -421,6 +437,60 @@ class _SeriesDetailContentState extends ConsumerState<_SeriesDetailContent> {
     return result;
   }
 
+  Episode? _episodeToFocus(WidgetRef ref, List<Episode> episodes) {
+    if (episodes.isEmpty) return null;
+
+    Episode latestSeasonStart() {
+      final latestSeason = episodes.last.season;
+      return episodes.firstWhere((episode) => episode.season == latestSeason);
+    }
+
+    final profileId = ref.watch(currentProfileProvider)?.id ?? '';
+    if (profileId.isEmpty) return latestSeasonStart();
+
+    final progressService = ref.watch(playbackProgressServiceProvider);
+    final watchedEpisodes = ref.watch(watchedEpisodesProvider);
+    final completed = <bool>[];
+    final inProgress = <bool>[];
+    for (final episode in episodes) {
+      final watched = watchedEpisodes.containsKey(
+        WatchedEpisodeEntry.keyFor(
+          profileId: profileId,
+          seriesId: baseSeries.id,
+          season: episode.season,
+          episodeNumber: episode.episodeNumber,
+          episodeId: episode.id,
+        ),
+      );
+      final progress = progressService.get(
+        PlaybackProgressService.idForProfile(
+          profileId,
+          'episode-${episode.id}',
+        ),
+      );
+      final isCompleted = watched ||
+          (progress != null && progress.fraction >= _autoWatchedThreshold);
+      completed.add(isCompleted);
+      inProgress.add(!isCompleted &&
+          progress != null &&
+          progress.hasProgress &&
+          progress.fraction > 0);
+    }
+
+    for (var index = episodes.length - 1; index >= 0; index--) {
+      if (inProgress[index]) return episodes[index];
+    }
+
+    for (var index = episodes.length - 1; index >= 0; index--) {
+      if (!completed[index]) continue;
+      return index + 1 < episodes.length
+          ? episodes[index + 1]
+          : episodes[index];
+    }
+
+    return latestSeasonStart();
+  }
+
   int _seenCountFor(WidgetRef ref, List<Episode> episodes) {
     final profile = ref.watch(currentProfileProvider);
     if (episodes.isEmpty) return 0;
@@ -465,6 +535,7 @@ class _SeriesDetailContentState extends ConsumerState<_SeriesDetailContent> {
     required List<Episode> episodes,
     required int total,
     required bool compact,
+    String? initialFocusEpisodeId,
     required AppLocalizations l,
   }) {
     final seen = _seenCountFor(ref, episodes);
@@ -493,7 +564,11 @@ class _SeriesDetailContentState extends ConsumerState<_SeriesDetailContent> {
           ),
         ),
       SliverToBoxAdapter(child: _episodeActionsHint(context)),
-      _episodeCarousel(episodes, season: season),
+      _episodeCarousel(
+        episodes,
+        season: season,
+        initialFocusEpisodeId: initialFocusEpisodeId,
+      ),
     ];
   }
 
@@ -508,13 +583,14 @@ class _SeriesDetailContentState extends ConsumerState<_SeriesDetailContent> {
       );
 
   Widget _episodeCarousel(List<Episode> episodes,
-      {bool resume = false, int? season}) {
+      {bool resume = false, int? season, String? initialFocusEpisodeId}) {
     return SliverToBoxAdapter(
       child: _EpisodeCarousel(
         key: ValueKey(resume ? 'resume-carousel' : 'season-carousel-$season'),
         series: baseSeries,
         episodes: episodes,
         resume: resume,
+        initialFocusEpisodeId: initialFocusEpisodeId,
       ),
     );
   }
@@ -880,11 +956,13 @@ class _EpisodeCarousel extends StatefulWidget {
     required this.series,
     required this.episodes,
     required this.resume,
+    this.initialFocusEpisodeId,
   });
 
   final Series series;
   final List<Episode> episodes;
   final bool resume;
+  final String? initialFocusEpisodeId;
 
   @override
   State<_EpisodeCarousel> createState() => _EpisodeCarouselState();
@@ -892,6 +970,7 @@ class _EpisodeCarousel extends StatefulWidget {
 
 class _EpisodeCarouselState extends State<_EpisodeCarousel> {
   int? _focusedIndex;
+  late final ScrollController _scrollController;
   ({
     List<Episode> episodes,
     String seriesTitle,
@@ -903,6 +982,23 @@ class _EpisodeCarouselState extends State<_EpisodeCarousel> {
     Locale? locale,
   })? _heightInputs;
   double _height = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    final initialIndex = widget.episodes.indexWhere(
+      (episode) => episode.id == widget.initialFocusEpisodeId,
+    );
+    _scrollController = ScrollController(
+      initialScrollOffset: initialIndex > 0 ? initialIndex * 190 : 0,
+    );
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   double _carouselHeight(BuildContext context) {
     final theme = Theme.of(context).textTheme;
@@ -995,21 +1091,24 @@ class _EpisodeCarouselState extends State<_EpisodeCarousel> {
               DirectionalFocusBoundary(
                 lockedAxis: Axis.horizontal,
                 child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                cacheExtent: 500,
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                itemCount: widget.episodes.length,
-                itemExtent: 190,
-                itemBuilder: (context, index) => _EpisodeTile(
-                  key: ValueKey(
-                      '${widget.resume ? 'resume' : 'season'}-episode-$index'),
-                  series: widget.series,
-                  episode: widget.episodes[index],
-                  onFocus: () {
-                    if (_focusedIndex != index) {
-                      setState(() => _focusedIndex = index);
-                    }
-                  },
+                  controller: _scrollController,
+                  scrollDirection: Axis.horizontal,
+                  cacheExtent: 500,
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  itemCount: widget.episodes.length,
+                  itemExtent: 190,
+                  itemBuilder: (context, index) => _EpisodeTile(
+                    key: ValueKey(
+                        '${widget.resume ? 'resume' : 'season'}-episode-$index'),
+                    series: widget.series,
+                    episode: widget.episodes[index],
+                    autofocus: widget.episodes[index].id ==
+                        widget.initialFocusEpisodeId,
+                    onFocus: () {
+                      if (_focusedIndex != index) {
+                        setState(() => _focusedIndex = index);
+                      }
+                    },
                   ),
                 ),
               ),
@@ -1176,11 +1275,13 @@ class _EpisodeTile extends ConsumerWidget {
     super.key,
     required this.series,
     required this.episode,
+    required this.autofocus,
     required this.onFocus,
   });
 
   final Series series;
   final Episode episode;
+  final bool autofocus;
   final VoidCallback onFocus;
 
   @override
@@ -1291,6 +1392,7 @@ class _EpisodeTile extends ConsumerWidget {
           children: [
             TvFocus(
               circular: true,
+              autofocus: autofocus,
               onActivate: onOpen,
               onLongPress: onLongPress,
               onFocusChange: (focused) {

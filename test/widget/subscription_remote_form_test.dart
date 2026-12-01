@@ -25,7 +25,7 @@ class _Subscriptions extends SubscriptionsNotifier {
   final bool activationFailure;
 
   @override
-  List<Subscription> build() => [];
+  List<Subscription> build() => [...saved];
 
   @override
   Future<void> addSubscription(Subscription subscription) async {
@@ -140,6 +140,79 @@ Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
 }
 
 void main() {
+  testWidgets('les abonnements défilent dans un carrousel horizontal',
+      (tester) async {
+    tester.view.physicalSize = const Size(500, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final subscriptions = [
+      for (var index = 1; index <= 4; index++)
+        Subscription(
+          id: 'carousel-$index',
+          name: 'Carousel $index',
+          type: SubscriptionType.xtream,
+          baseUrl: 'https://panel$index.example',
+          username: 'user-$index',
+          password: 'pass-$index',
+          createdAt: DateTime(2026),
+        ),
+    ];
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, __) => const SubscriptionsScreen()),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          subscriptionsProvider.overrideWith(
+            () => _Subscriptions(subscriptions, [], TestResultStatus.success,
+                null, null, false, false),
+          ),
+          activeSubscriptionProvider.overrideWithValue(null),
+        ],
+        child: MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final carousel = find.byKey(
+      const PageStorageKey<String>('subscriptions-carousel'),
+    );
+    final circle = find.byKey(
+      const ValueKey<String>('subscription-circle-carousel-1'),
+    );
+    final initialDiameter = tester.getSize(circle).width;
+    expect(initialDiameter, 200);
+    expect(
+      tester
+          .widgetList<Scrollable>(find.descendant(
+            of: carousel,
+            matching: find.byType(Scrollable),
+          ))
+          .any((scrollable) => scrollable.axisDirection == AxisDirection.right),
+      isTrue,
+    );
+
+    tester.view.physicalSize = const Size(1400, 900);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(circle).width, greaterThan(initialDiameter));
+
+    tester.view.physicalSize = const Size(500, 900);
+    await tester.pumpAndSettle();
+    await tester.drag(carousel, const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Carousel 3'), findsOneWidget);
+  });
+
   testWidgets('la télécommande navigue entre les champs et OK ouvre le clavier',
       (tester) async {
     await _openForm(tester, tv: true);
@@ -292,6 +365,40 @@ void main() {
     expect(activated, [saved.single.id]);
     expect(restarted, isTrue);
   }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+
+  testWidgets('les boutons Tester et Activer remplissent leur fond au focus',
+      (tester) async {
+    await _openForm(tester, tv: true);
+    for (final (label, text) in [
+      ("Nom de l’abonnement", 'Maison'),
+      ('URL du serveur (ex: https://provider.com)', 'https://example.test'),
+      ('Nom d’utilisateur', 'test-user'),
+      ('Mot de passe', 'test-password'),
+    ]) {
+      await _key(tester, LogicalKeyboardKey.select);
+      await tester.enterText(_field(label), text);
+      await tester.testTextInput.receiveAction(TextInputAction.next);
+      await tester.pumpAndSettle();
+    }
+    await _key(tester, LogicalKeyboardKey.select);
+
+    final testButtonFinder = find.widgetWithText(OutlinedButton, 'Tester');
+    final testButton = tester.widget<OutlinedButton>(testButtonFinder);
+    final scheme = Theme.of(tester.element(testButtonFinder)).colorScheme;
+    expect(testButton.style!.backgroundColor!.resolve({}),
+        scheme.secondaryContainer);
+    expect(tester.getSize(testButtonFinder).height, greaterThanOrEqualTo(64));
+
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    final activateButtonFinder = find.widgetWithText(FilledButton, 'Activer');
+    final activateButton = tester.widget<FilledButton>(activateButtonFinder);
+    expect(activateButton.style!.backgroundColor!.resolve({}),
+        scheme.secondaryContainer);
+    expect(
+      tester.getSize(activateButtonFinder).height,
+      greaterThanOrEqualTo(64),
+    );
+  });
 
   testWidgets('sur Android Activer persiste avant de relancer', (tester) async {
     final events = <String>[];
