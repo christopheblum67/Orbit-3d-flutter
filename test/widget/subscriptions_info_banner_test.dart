@@ -40,6 +40,22 @@ class _SubscriptionsNotifier extends SubscriptionsNotifier {
       ];
 }
 
+class _CarouselSubscriptionsNotifier extends SubscriptionsNotifier {
+  @override
+  List<Subscription> build() => [
+        for (var index = 1; index <= 4; index++)
+          Subscription(
+            id: 'carousel-$index',
+            name: 'Carousel $index',
+            type: SubscriptionType.xtream,
+            baseUrl: 'https://panel$index.example',
+            username: 'user-$index',
+            password: 'pass-$index',
+            createdAt: DateTime(2026),
+          ),
+      ];
+}
+
 class _TestingNotifier extends SubscriptionsTestingNotifier {
   @override
   Set<String> build() => const {};
@@ -81,6 +97,89 @@ class _DuplicateSubscriptionsNotifier extends SubscriptionsNotifier {
 }
 
 void main() {
+  testWidgets('subscription cards scroll in a responsive horizontal carousel',
+      (tester) async {
+    tester.view.physicalSize = const Size(500, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (_, __) => const SubscriptionsScreen()),
+    ]);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        subscriptionsProvider.overrideWith(_CarouselSubscriptionsNotifier.new),
+        subscriptionsTestingProvider.overrideWith(_TestingNotifier.new),
+        activeSubscriptionProvider.overrideWithValue(null),
+      ],
+      child: MaterialApp.router(
+        routerConfig: router,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    final carousel = find.byKey(
+      const PageStorageKey<String>('subscriptions-carousel'),
+    );
+    final circle = find.byKey(
+      const ValueKey<String>('subscription-circle-carousel-1'),
+    );
+    final initialDiameter = tester.getSize(circle).width;
+    expect(initialDiameter, 200);
+    expect(
+      tester
+          .widgetList<Scrollable>(find.descendant(
+            of: carousel,
+            matching: find.byType(Scrollable),
+          ))
+          .any((scrollable) => scrollable.axisDirection == AxisDirection.right),
+      isTrue,
+    );
+
+    tester.view.physicalSize = const Size(1400, 900);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(circle).width, greaterThan(initialDiameter));
+
+    tester.view.physicalSize = const Size(500, 900);
+    await tester.pumpAndSettle();
+    await tester.drag(carousel, const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Carousel 3'), findsOneWidget);
+  });
+
+  testWidgets('subscription form is localized in English', (tester) async {
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (_, __) => const SubscriptionsScreen()),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        subscriptionsProvider.overrideWith(_SubscriptionsNotifier.new),
+        subscriptionsTestingProvider.overrideWith(_TestingNotifier.new),
+        activeSubscriptionProvider.overrideWithValue(null),
+      ],
+      child: MaterialApp.router(
+        routerConfig: router,
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.add_rounded).first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('New subscription'), findsOneWidget);
+    expect(find.text('Subscription name'), findsOneWidget);
+    expect(find.text('Username'), findsOneWidget);
+    expect(find.text('Password'), findsOneWidget);
+    expect(find.text('Nouvel abonnement'), findsNothing);
+  });
+
   testWidgets('marks matching sources without removing subscriptions',
       (tester) async {
     tester.view.physicalSize = const Size(1400, 1800);
@@ -99,16 +198,23 @@ void main() {
       ],
       child: MaterialApp.router(
         routerConfig: router,
+        locale: const Locale('fr'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
     ));
     await tester.pumpAndSettle();
 
-    expect(find.byTooltip('Doublon possible'), findsNWidgets(4));
+    expect(find.byTooltip('Doublon possible'), findsNWidgets(2));
     expect(find.textContaining('Aucun n’a été supprimé'), findsOneWidget);
     expect(find.text('different-password'), findsOneWidget);
     expect(find.text('missing-password-a'), findsOneWidget);
+    await tester.drag(
+      find.byKey(const PageStorageKey<String>('subscriptions-carousel')),
+      const Offset(-1500, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Doublon possible'), findsNWidgets(2));
     expect(find.text('different-list'), findsOneWidget);
     expect(find.textContaining('token=secret'), findsNothing);
   });
@@ -132,6 +238,7 @@ void main() {
         ],
         child: MaterialApp.router(
           routerConfig: router,
+          locale: const Locale('fr'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
         ),
@@ -194,6 +301,7 @@ void main() {
         ],
         child: MaterialApp.router(
           routerConfig: router,
+          locale: const Locale('fr'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
         ),
