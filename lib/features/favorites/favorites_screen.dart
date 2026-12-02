@@ -272,6 +272,7 @@ class FavoritesVodSection extends ConsumerWidget {
         return TvFocus(
           onActivate: () => _open(context, item),
           child: MediaCard(
+            titleOverlay: true,
             focusable: false,
             title: item.title,
             posterUrl: item.posterUrl,
@@ -450,6 +451,7 @@ class FavoritesSeriesSection extends ConsumerWidget {
         return TvFocus(
           onActivate: () => _openSeries(context, entry, series),
           child: MediaCard(
+            titleOverlay: true,
             focusable: false,
             title: series?.title ?? entry.title,
             posterUrl: series?.coverUrl ?? entry.posterUrl,

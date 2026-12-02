@@ -89,7 +89,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
                 onPressed: () => context.pop(),
               )
             : null,
-        title: Text(l.menuContent),
+        title: OrbitAppBarTitle(l.menuContent),
         actions: [
           SortToolbarButtons(
             mode: _selectedSortMode,
@@ -697,6 +697,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
       onActivate: onOpen,
       onLongPress: _selectedCategoryId == 'recent' ? onLongPress : null,
       child: MediaCard(
+        titleOverlay: true,
         focusable: false,
         title: cardTitle,
         posterUrl: poster,
@@ -1298,6 +1299,7 @@ class _RankCard extends StatelessWidget {
       autofocus: autofocus,
       onActivate: onOpen,
       child: MediaCard(
+        titleOverlay: true,
         focusable: false,
         title: entry.title,
         posterUrl: entry.posterUrl,

@@ -80,22 +80,17 @@ class FavoriteToggle extends ConsumerWidget {
     if (overlay) {
       registerTvFavoriteToggle(context, onToggle);
       return ExcludeFocus(
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.45),
-            shape: BoxShape.circle,
+        child: IconButton(
+          tooltip: isFavorite ? l.favoritesRemove : l.favoritesAdd,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+          icon: Icon(
+            isFavorite ? Icons.favorite : Icons.favorite_border,
+            size: 14.4,
+            color: isFavorite ? _favoriteActive : Colors.white,
+            shadows: const [Shadow(blurRadius: 4, color: Colors.black87)],
           ),
-          child: IconButton(
-            tooltip: isFavorite ? l.favoritesRemove : l.favoritesAdd,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-            icon: Icon(
-              isFavorite ? Icons.favorite : Icons.favorite_border,
-              size: 22,
-              color: isFavorite ? _favoriteActive : Colors.white,
-            ),
-            onPressed: onToggle,
-          ),
+          onPressed: onToggle,
         ),
       );
     }

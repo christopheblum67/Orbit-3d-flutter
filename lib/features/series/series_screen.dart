@@ -299,7 +299,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
       ];
       return Scaffold(
         appBar: _buildAppBar(context, l),
-        body: TvSafeArea(
+        body: TvSafeArea(minimum: EdgeInsets.zero, 
           child: _layout(
             context,
             l,
@@ -318,7 +318,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
     _dbCountsSignature = '';
     return Scaffold(
       appBar: _buildAppBar(context, l),
-      body: TvSafeArea(
+      body: TvSafeArea(minimum: EdgeInsets.zero, 
         child: ref.watch(seriesProvider).when(
             data: (seriesList) {
               if (seriesList.isEmpty) {
@@ -506,7 +506,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
             }
           },
         ),
-        title: Text(l.series),
+        title: OrbitAppBarTitle(l.series),
       );
 
   Widget _layout(
@@ -806,6 +806,7 @@ class _SeriesTile extends ConsumerWidget {
       onActivate: onOpen,
       onLongPress: isRecentCategory ? onLongPress : null,
       child: MediaCard(
+        titleOverlay: true,
         ratingAboveAffinity: true,
         title: series.title,
         highlightTitle: highlightTitle,

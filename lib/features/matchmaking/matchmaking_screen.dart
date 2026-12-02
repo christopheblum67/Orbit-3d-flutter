@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:orbit_3d_flutter/core/utils/app_log.dart';
+import 'package:orbit_3d_flutter/core/widgets/orbit_logo_icon.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
 import 'package:orbit_3d_flutter/features/browse/browse_screen.dart'
     show RankingsView;
@@ -79,7 +80,7 @@ class _MatchmakingScreenState extends ConsumerState<MatchmakingScreen>
                 context.canPop() ? context.pop() : context.go('/home'),
           ),
         ),
-        title: Text(l.matchmaking),
+        title: OrbitAppBarTitle(l.matchmaking),
         bottom: TabBar(
           controller: _tabController,
           tabs: [

@@ -17,19 +17,19 @@ import 'package:orbit_3d_flutter/features/favorites/widgets/favorite_toggle.dart
 SliverGridDelegate channelGridDelegate({bool isTv = false}) => isTv
     ? const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 5,
-        childAspectRatio: 0.65,
-        crossAxisSpacing: 30,
-        mainAxisSpacing: 30,
+        childAspectRatio: 0.67,
+        crossAxisSpacing: 20,
+        mainAxisSpacing: 20,
       )
     : const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 150,
-        childAspectRatio: 0.65,
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
+        maxCrossAxisExtent: 125,
+        childAspectRatio: 0.67,
+        crossAxisSpacing: 8,
+        mainAxisSpacing: 8,
       );
 
 /// Marge de grille commune aux écrans de chaînes.
-const channelGridPadding = EdgeInsets.symmetric(horizontal: 12, vertical: 16);
+const channelGridPadding = EdgeInsets.symmetric(horizontal: 8, vertical: 8);
 
 /// Tuile de chaîne, partagée par le Live TV et le Replay.
 ///
@@ -93,7 +93,8 @@ class ChannelGridCard extends StatelessWidget {
         // Un logo de chaîne est un wordmark large : `contain` + marge évite le
         // zoom/rognage de `cover`, qui le faisait déborder de la tuile.
         posterFit: BoxFit.contain,
-        posterPadding: const EdgeInsets.fromLTRB(10, 12, 10, 8),
+        posterPadding: const EdgeInsets.fromLTRB(10, 12, 10, 56),
+        titleOverlay: true,
         onTap: onTap,
         topBadge: badgeNumber > 0 ? ChannelNumBadge(number: badgeNumber) : null,
         favoriteOverlay: favoriteEntry == null

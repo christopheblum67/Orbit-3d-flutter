@@ -464,7 +464,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
       ];
       return Scaffold(
         appBar: _buildAppBar(context, l),
-        body: TvSafeArea(
+        body: TvSafeArea(minimum: EdgeInsets.zero, 
           child: _layout(
             context,
             l,
@@ -485,7 +485,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
     final moviesAsync = ref.watch(moviesProvider);
     return Scaffold(
       appBar: _buildAppBar(context, l),
-      body: TvSafeArea(
+      body: TvSafeArea(minimum: EdgeInsets.zero, 
         child: moviesAsync.when(
         data: (movies) {
           if (movies.isEmpty) {
@@ -577,7 +577,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
             }
           },
         ),
-        title: Text(l.films),
+        title: OrbitAppBarTitle(l.films),
       );
 
   Widget _layout(
@@ -914,6 +914,7 @@ class _VodTile extends ConsumerWidget {
       onLongPress: isRecentCategory ? onLongPress : null,
       fillFocusBackground: true,
       child: MediaCard(
+        titleOverlay: true,
         ratingAboveAffinity: true,
         title: movie.title,
         highlightTitle: highlightTitle,

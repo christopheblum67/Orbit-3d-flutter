@@ -8,16 +8,28 @@ import 'package:orbit_3d_flutter/providers/preferences_provider.dart';
 bool isTvMediaLayout(BuildContext context) =>
     MediaQuery.sizeOf(context).width >= 900;
 
-SliverGridDelegateWithMaxCrossAxisExtent mediaCardGridDelegate(
+/// Grille d'affiches commune (films, séries, favoris, navigation, matchmaking).
+///
+/// Même densité que XCIPTV : 5 colonnes sur TV, environ 3 en portrait sur
+/// téléphone, affiches 2:3 avec titre incrusté. `childAspectRatio` est conservé
+/// pour compatibilité des appels mais n'est plus utilisé.
+SliverGridDelegate mediaCardGridDelegate(
   BuildContext context, {
-  required double childAspectRatio,
+  double? childAspectRatio,
 }) =>
-    SliverGridDelegateWithMaxCrossAxisExtent(
-      maxCrossAxisExtent: isTvMediaLayout(context) ? 160 : 200,
-      childAspectRatio: childAspectRatio,
-      crossAxisSpacing: 12,
-      mainAxisSpacing: 12,
-    );
+    isTvMediaLayout(context)
+        ? const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 5,
+            childAspectRatio: 0.67,
+            crossAxisSpacing: 20,
+            mainAxisSpacing: 20,
+          )
+        : const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 125,
+            childAspectRatio: 0.67,
+            crossAxisSpacing: 8,
+            mainAxisSpacing: 8,
+          );
 
 /// Carte média (film / série) : poster, badge d'âge, note, méta.
 class MediaCard extends ConsumerWidget {
@@ -46,7 +58,12 @@ class MediaCard extends ConsumerWidget {
     this.titleFontSize,
     this.ratingAboveAffinity = false,
     this.posterFallbackBuilder,
+    this.titleOverlay = false,
   });
+
+  /// Style XCIPTV : titre incrusté en bas de l'affiche sur fond semi-transparent,
+  /// badges de note et d'affinité en cercle, sans ligne de méta sous l'affiche.
+  final bool titleOverlay;
 
   /// Faux quand un TvFocus parent gère déjà le focus D-pad de la tuile.
   ///
@@ -269,7 +286,8 @@ class MediaCard extends ConsumerWidget {
                         ],
                       ),
                     ),
-                  if (ratingAboveAffinity &&
+                  if (!titleOverlay &&
+                      ratingAboveAffinity &&
                       ((matchPercent != null && matchPercent! > 0) ||
                           rating > 0))
                     Positioned(
@@ -289,7 +307,8 @@ class MediaCard extends ConsumerWidget {
                         ],
                       ),
                     ),
-                  if (!ratingAboveAffinity &&
+                  if (!titleOverlay &&
+                      !ratingAboveAffinity &&
                       matchPercent != null &&
                       matchPercent! > 0)
                     Positioned(
@@ -297,13 +316,22 @@ class MediaCard extends ConsumerWidget {
                       bottom: 8,
                       child: _AffinityBadge(percent: matchPercent!),
                     ),
-                  if (!ratingAboveAffinity && rating > 0)
+                  if (titleOverlay && rating > 0)
+                    Positioned(
+                      right: 0,
+                      top: 0,
+                      child: _CircleBadge(
+                        label: rating.toStringAsFixed(1),
+                        color: Colors.amber,
+                      ),
+                    ),
+                  if (!titleOverlay && !ratingAboveAffinity && rating > 0)
                     Positioned(
                       right: 8,
                       top: 8,
                       child: _RatingBadge(rating: rating),
                     ),
-                  if (favoriteOverlay != null)
+                  if (!titleOverlay && favoriteOverlay != null)
                     Positioned(
                       right: 4,
                       bottom: 4,
@@ -311,9 +339,71 @@ class MediaCard extends ConsumerWidget {
                           ? favoriteOverlay!
                           : ExcludeFocus(child: favoriteOverlay!),
                     ),
+                  if (titleOverlay)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: LayoutBuilder(
+                        builder: (context, box) {
+                          final narrow = box.maxWidth < 130;
+                          return Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if ((matchPercent != null && matchPercent! > 0) ||
+                                  favoriteOverlay != null)
+                                Padding(
+                                  padding: EdgeInsets.zero,
+                                  child: Row(
+                                    children: [
+                                      if (matchPercent != null &&
+                                          matchPercent! > 0)
+                                        _CircleBadge(
+                                          label: '$matchPercent%',
+                                          color: scheme.primary,
+                                        ),
+                                      const Spacer(),
+                                      if (favoriteOverlay != null)
+                                        focusable
+                                            ? favoriteOverlay!
+                                            : ExcludeFocus(
+                                                child: favoriteOverlay!),
+                                    ],
+                                  ),
+                                ),
+                              Container(
+                                width: double.infinity,
+                                color: Colors.black.withValues(alpha: 0.6),
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: narrow ? 4 : 6,
+                                ),
+                                child: Text(
+                                  title,
+                                  maxLines: 2,
+                                  textAlign: TextAlign.center,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: highlightTitle
+                                        ? scheme.error
+                                        : Colors.white,
+                                    fontWeight: highlightTitle
+                                        ? FontWeight.w900
+                                        : FontWeight.w700,
+                                    fontSize: narrow ? 11.5 : 14,
+                                    height: 1.15,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
                 ],
               ),
             ),
+            if (!titleOverlay)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
               child: Column(
@@ -363,6 +453,40 @@ class MediaCard extends ConsumerWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Badge rond (note ou affinité) : fond noir translucide, anneau coloré, texte
+/// réduit pour tenir dans le cercle.
+class _CircleBadge extends StatelessWidget {
+  const _CircleBadge({required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 22,
+      height: 22,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.black.withValues(alpha: 0.5),
+        border: Border.all(color: color, width: 1.5),
+      ),
+      child: FittedBox(
+        child: Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+          ),
         ),
       ),
     );

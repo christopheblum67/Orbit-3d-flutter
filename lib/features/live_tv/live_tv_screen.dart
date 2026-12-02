@@ -125,7 +125,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                     onPressed: () => context.pop(),
                   )
                 : null,
-        title: Text(l.liveTv),
+        title: OrbitAppBarTitle(l.liveTv),
         actions: [
           _LiveSearchIcon(
             tooltip: l.searchChannel,
@@ -158,6 +158,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
           if (!didPop) _closeBrowse();
         },
         child: TvSafeArea(
+          minimum: EdgeInsets.zero,
           child: channelsAsync.when(
           data: (channels) {
             if (channels.isEmpty) {

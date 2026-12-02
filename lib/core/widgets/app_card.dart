@@ -89,6 +89,10 @@ class AppCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           canRequestFocus: focusable,
+          overlayColor: transparent
+              ? const WidgetStatePropertyAll(Colors.transparent)
+              : null,
+          splashFactory: transparent ? NoSplash.splashFactory : null,
           onTap: onTap,
           onLongPress: onLongPress,
           child: Padding(padding: padding, child: child),

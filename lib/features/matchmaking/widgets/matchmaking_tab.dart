@@ -647,6 +647,7 @@ class MatchmakingRecommendationCard extends StatelessWidget {
       onActivate: onOpen,
       onLongPress: onLongPress,
       child: MediaCard(
+        titleOverlay: true,
         focusable: false,
         title: reco.title,
         posterUrl: reco.posterUrl,

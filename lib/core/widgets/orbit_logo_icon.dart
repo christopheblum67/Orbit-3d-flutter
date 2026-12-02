@@ -46,3 +46,23 @@ class OrbitLogoIcon extends StatelessWidget {
     );
   }
 }
+
+/// Titre de barre d'application : logo Orbit (variante selon le thème) suivi
+/// du titre de la section.
+class OrbitAppBarTitle extends StatelessWidget {
+  const OrbitAppBarTitle(this.title, {super.key});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const OrbitLogoIcon(size: 30, glow: false),
+        const SizedBox(width: 10),
+        Flexible(child: Text(title, overflow: TextOverflow.ellipsis)),
+      ],
+    );
+  }
+}

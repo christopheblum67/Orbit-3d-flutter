@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:orbit_3d_flutter/core/widgets/categories_rail.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_loading_cinematic.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
+import 'package:orbit_3d_flutter/core/widgets/orbit_logo_icon.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_safe_area.dart';
 import 'package:orbit_3d_flutter/features/favorites/widgets/favorite_toggle.dart';
 import 'package:orbit_3d_flutter/features/live_tv/channel_groups.dart';
@@ -83,10 +84,11 @@ class _ReplayScreenState extends ConsumerState<ReplayScreen> {
                       context.canPop() ? context.pop() : context.go('/home'),
                 ),
               ),
-              title: Text(AppLocalizations.of(context).replay),
+              title: OrbitAppBarTitle(AppLocalizations.of(context).replay),
             )
           : null,
       body: TvSafeArea(
+        minimum: EdgeInsets.zero,
         child: channelsAsync.when(
           loading: () => const Center(child: OrbitDelayedLoadingIndicator()),
           error: (err, _) => Center(child: Text(userFriendlyError(err))),
