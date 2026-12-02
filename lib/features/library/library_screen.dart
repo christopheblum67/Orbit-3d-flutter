@@ -2,30 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
+import 'package:orbit_3d_flutter/core/widgets/orbit_logo_icon.dart';
 import 'package:orbit_3d_flutter/features/favorites/favorites_screen.dart';
 import 'package:orbit_3d_flutter/features/library/content_type_selector.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 import 'package:orbit_3d_flutter/models/favorite_entry.dart';
 import 'package:orbit_3d_flutter/providers/favorites_provider.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
-
-final _hasUnassignedLegacyItemsProvider =
-    FutureProvider.autoDispose<bool>((ref) async {
-  final subscriptions = ref.watch(subscriptionsProvider);
-  if (subscriptions.isEmpty) return false;
-  final profile = ref.watch(currentProfileProvider);
-  ref.watch(favoritesProvider);
-  ref.watch(downloadTasksStreamProvider.select((tasks) => tasks.value?.length));
-  final favorites = profile == null
-      ? const <FavoriteEntry>[]
-      : await ref.read(favoritesServiceProvider).loadForProfile(profile.id);
-  if (favorites.any((entry) => entry.subscriptionId.isEmpty)) return true;
-  if (!ref.mounted) return false;
-  final manager = ref.read(downloadManagerProvider);
-  await manager.init();
-  return manager.currentTasks.any(
-      (task) => task.subscriptionId == null || task.subscriptionId!.isEmpty);
-});
 
 /// Écran « Mes contenus » : deux onglets, Favoris et Téléchargements.
 ///
@@ -59,6 +42,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
   late final TabController _tabs =
       TabController(length: 2, vsync: this, initialIndex: widget.initialTab);
 
+  // Null tant que l'utilisateur n'a pas choisi : on ouvre alors sur le
+  // premier type qui contient des favoris (et non sur un Live TV vide).
+  ContentType? _favoritesTypeChoice;
+  ContentType? _downloadsTypeChoice;
+
   ContentType _favoritesType = ContentType.live;
   ContentType _downloadsType = ContentType.vod;
 
@@ -87,14 +75,25 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final favorites = ref.watch(favoritesProvider);
-    final hasUnassignedLegacyItems =
-        ref.watch(_hasUnassignedLegacyItemsProvider).value ?? false;
 
     final favCounts = <ContentType, int>{
       for (final type in ContentType.values)
         type: favorites.values.where((e) => e.type == type).length,
     };
     final dlCounts = _downloadCounts(ref);
+    _favoritesType = _favoritesTypeChoice ??
+        const [
+          ContentType.live,
+          ContentType.vod,
+          ContentType.series,
+          ContentType.replay,
+        ].firstWhere((t) => (favCounts[t] ?? 0) > 0,
+            orElse: () => ContentType.live);
+    _downloadsType = _downloadsTypeChoice ??
+        ((dlCounts[ContentType.vod] ?? 0) == 0 &&
+                (dlCounts[ContentType.series] ?? 0) > 0
+            ? ContentType.series
+            : ContentType.vod);
 
     return Scaffold(
       appBar: AppBar(
@@ -108,7 +107,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                 context.canPop() ? context.pop() : context.go('/home'),
           ),
         ),
-        title: Text(l.favoritesAndDownloads),
+        centerTitle: false,
+        title: OrbitAppBarTitle(l.favoritesAndDownloads),
         actions: [
           // L'action reste sur l'onglet Favoris et suit l'onglet sélectionné :
           // « tout supprimer » n'a pas de sens sur les téléchargements.
@@ -141,11 +141,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
       ),
       body: Column(
         children: [
-          if (hasUnassignedLegacyItems)
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(l.unassignedLegacyLibraryItems),
-            ),
           Expanded(
             child: TabBarView(
               controller: _tabs,
@@ -155,7 +150,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                     ContentTypeSelector(
                       selected: _favoritesType,
                       counts: favCounts,
-                      onChanged: (t) => setState(() => _favoritesType = t),
+                      onChanged: (t) =>
+                          setState(() => _favoritesTypeChoice = t),
                     ),
                     Expanded(child: _favoritesBody()),
                   ],
@@ -167,7 +163,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                       counts: dlCounts,
                       // Le direct n'est pas téléchargeable.
                       types: const [ContentType.vod, ContentType.series],
-                      onChanged: (t) => setState(() => _downloadsType = t),
+                      onChanged: (t) =>
+                          setState(() => _downloadsTypeChoice = t),
                     ),
                     Expanded(child: DownloadsSection(type: _downloadsType)),
                   ],

@@ -456,9 +456,22 @@ final seriesInfoProvider =
 // Les catalogues complets restent disponibles comme repli lorsque l'index
 // SQLite ne contient pas une génération complète et classifiée.
 
+/// Garde un catalogue compact en mémoire quelques minutes après sa dernière
+/// utilisation : rouvrir « Favoris » ne relit plus tout le catalogue.
+void _keepAliveBriefly(Ref ref) {
+  final link = ref.keepAlive();
+  Timer? timer;
+  ref.onCancel(() {
+    timer = Timer(const Duration(minutes: 5), link.close);
+  });
+  ref.onResume(() => timer?.cancel());
+  ref.onDispose(() => timer?.cancel());
+}
+
 /// Films projetés en modèle compact pour la navigation.
 final moviesCompactProvider =
     FutureProvider.autoDispose<List<MovieCompact>>((ref) async {
+  _keepAliveBriefly(ref);
   final parental = ref.watch(contentFilterProvider);
   final hidden = ref.watch(vodCategoryFilterProvider).hiddenVodCategoryIds;
   final key = await ref.watch(catalogDbKeyProvider(CatalogKind.vod).future);
@@ -487,6 +500,7 @@ final moviesCompactProvider =
 /// Séries projetées en modèle compact pour la navigation.
 final seriesCompactProvider =
     FutureProvider.autoDispose<List<SeriesCompact>>((ref) async {
+  _keepAliveBriefly(ref);
   final parental = ref.watch(contentFilterProvider);
   final hidden = ref.watch(vodCategoryFilterProvider).hiddenSeriesCategoryIds;
   final key = await ref.watch(catalogDbKeyProvider(CatalogKind.series).future);

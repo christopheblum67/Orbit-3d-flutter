@@ -135,29 +135,78 @@ class DownloadList extends ConsumerWidget {
         return b.createdAt.compareTo(a.createdAt);
       });
 
+    final active = sorted.where((t) => !t.isCompleted).toList();
+    final done = sorted.where((t) => t.isCompleted).toList();
+
     return FocusTraversalGroup(
       policy: OrderedTraversalPolicy(),
-      child: ListView.builder(
+      child: CustomScrollView(
         cacheExtent: 500,
-        padding: const EdgeInsets.all(16),
-        addAutomaticKeepAlives: false,
-        itemCount: sorted.length,
-        itemBuilder: (context, index) {
-          final task = sorted[index];
-          return TvFocus(
-            autofocus: index == 0,
-            onActivate: () => openDownloadedContent(context, task),
-            child: DownloadTile(
-              task: task,
-              onPause: () => manager.pause(task.id),
-              onResume: () => manager.resume(task.id),
-              onCancel: () => manager.cancel(task.id),
-              onDelete: () => manager.delete(task.id),
-              onRetry: () => manager.retry(task.id),
-              onTap: () => openDownloadedContent(context, task),
+        slivers: [
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              16,
+              16,
+              done.isEmpty ? 16 : 0,
             ),
-          );
-        },
+            sliver: SliverList.builder(
+              itemCount: active.length,
+              itemBuilder: (context, index) {
+                final task = active[index];
+                return TvFocus(
+                  autofocus: index == 0,
+                  onActivate: () => openDownloadedContent(context, task),
+                  child: DownloadTile(
+                    task: task,
+                    onPause: () => manager.pause(task.id),
+                    onResume: () => manager.resume(task.id),
+                    onCancel: () => manager.cancel(task.id),
+                    onDelete: () => manager.delete(task.id),
+                    onRetry: () => manager.retry(task.id),
+                    onTap: () => openDownloadedContent(context, task),
+                  ),
+                );
+              },
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.all(16),
+            sliver: SliverGrid.builder(
+              gridDelegate: mediaCardGridDelegate(
+                context,
+                childAspectRatio: 0.55,
+              ),
+              itemCount: done.length,
+              itemBuilder: (context, index) {
+                final task = done[index];
+                return TvFocus(
+                  autofocus: active.isEmpty && index == 0,
+                  onActivate: () => openDownloadedContent(context, task),
+                  onLongPress: () => manager.delete(task.id),
+                  child: MediaCard(
+                    titleOverlay: true,
+                    focusable: false,
+                    title: task.episodeTitle ?? task.title,
+                    posterUrl: task.posterUrl ?? '',
+                    year: 0,
+                    genre: '',
+                    rating: 0,
+                    ageLabel: null,
+                    fallbackIcon: Icons.movie_outlined,
+                    onTap: () => openDownloadedContent(context, task),
+                    favoriteOverlay: IconButton(
+                      tooltip: AppLocalizations.of(context).deleteDownload,
+                      icon: const Icon(Icons.delete_outline, size: 20),
+                      color: Colors.white,
+                      onPressed: () => manager.delete(task.id),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

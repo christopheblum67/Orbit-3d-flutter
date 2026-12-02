@@ -19,6 +19,8 @@ import 'package:orbit_3d_flutter/providers/advanced_settings_provider.dart';
 import 'package:orbit_3d_flutter/providers/favorites_provider.dart';
 import 'package:orbit_3d_flutter/providers/recently_watched_provider.dart';
 import 'package:orbit_3d_flutter/core/widgets/widgets.dart';
+import 'package:orbit_3d_flutter/core/widgets/catalog_preview_grid.dart';
+import 'package:orbit_3d_flutter/services/catalog_preview_cache.dart';
 import 'package:orbit_3d_flutter/core/widgets/dpad_search_field.dart';
 import 'package:orbit_3d_flutter/core/utils/logger_service.dart';
 import 'package:orbit_3d_flutter/services/stream_helpers.dart'
@@ -141,6 +143,15 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
               );
             }
             final groups = buildLiveChannelGroups(channels);
+            saveCatalogPreview(ref, CatalogPreviewKind.live, [
+              for (final c in channels.take(CatalogPreviewCache.maxItems))
+                CatalogPreviewItem(
+                  id: c.id,
+                  title: c.name,
+                  imageUrl: c.logoUrl,
+                  number: c.orderNum,
+                ),
+            ]);
             final grouped = groups.length > 1 || groups.first.name.isNotEmpty;
             final favIds = favoriteEntries.values
                 .where((e) => e.type == ContentType.live)
@@ -305,7 +316,8 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
               ],
             );
           },
-          loading: () => LoadingState(
+          loading: () => CatalogPreviewLoading(
+            kind: CatalogPreviewKind.live,
             message: l.liveLoadingHint,
           ),
           error: (err, _) => ErrorState(

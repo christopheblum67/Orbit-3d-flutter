@@ -386,7 +386,12 @@ class MediaCard extends ConsumerWidget {
                                   horizontal: 6,
                                   vertical: narrow ? 4 : 6,
                                 ),
-                                child: Text(
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    minHeight:
+                                        (narrow ? 11.5 : 14) * 1.15 * 2,
+                                  ),
+                                  child: Text(
                                   title,
                                   maxLines: 2,
                                   textAlign: TextAlign.center,
@@ -400,6 +405,7 @@ class MediaCard extends ConsumerWidget {
                                         : FontWeight.w700,
                                     fontSize: narrow ? 11.5 : 14,
                                     height: 1.15,
+                                  ),
                                   ),
                                 ),
                               ),

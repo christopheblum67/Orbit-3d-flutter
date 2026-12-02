@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import 'package:orbit_3d_flutter/core/widgets/dpad_search_field.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
 import 'package:orbit_3d_flutter/core/widgets/widgets.dart';
+import 'package:orbit_3d_flutter/core/widgets/catalog_preview_grid.dart';
+import 'package:orbit_3d_flutter/services/catalog_preview_cache.dart';
 import 'package:orbit_3d_flutter/core/services/media_library_manager.dart';
 import 'package:orbit_3d_flutter/core/services/affinity_sorter.dart';
 import 'package:orbit_3d_flutter/features/settings/widgets/sort_options_dialog.dart';
@@ -264,7 +266,10 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
     if (dbSort != null && dbKey == null && dbKeyAsync.isLoading) {
       return Scaffold(
         appBar: _buildAppBar(context, l),
-        body: LoadingState(message: l.catalogLoading),
+        body: CatalogPreviewLoading(
+          kind: CatalogPreviewKind.series,
+          message: l.catalogLoading,
+        ),
       );
     }
     if (dbKey != null && dbSort != null) {
@@ -480,7 +485,8 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
               return _layout(
                   context, l, railCategories, visibleSeries, affinity);
             },
-            loading: () => LoadingState(
+            loading: () => CatalogPreviewLoading(
+              kind: CatalogPreviewKind.series,
               message: l.catalogLoading,
             ),
             error: (err, _) => ErrorState(
@@ -544,6 +550,15 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
     bool listLoading = false,
   }) {
     final subscriptionId = ref.watch(activeSubscriptionProvider)?.id;
+    if (visibleSeries.isNotEmpty &&
+        _selectedCategoryId.isEmpty &&
+        _searchController.text.isEmpty &&
+        !listLoading) {
+      saveCatalogPreview(ref, CatalogPreviewKind.series, [
+        for (final s in visibleSeries.take(CatalogPreviewCache.maxItems))
+          CatalogPreviewItem(id: s.id, title: s.title, imageUrl: s.coverUrl),
+      ]);
+    }
     final changes = subscriptionId == null
         ? const CategoryChanges()
         : ref
@@ -580,7 +595,12 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
             children: [
               Expanded(
                 child: visibleSeries.isEmpty && listLoading
-                    ? const Center(child: OrbitDelayedLoadingIndicator())
+                    ? (_selectedCategoryId.isEmpty
+                        ? CatalogPreviewLoading(
+                            kind: CatalogPreviewKind.series,
+                            message: l.catalogLoading,
+                          )
+                        : const Center(child: OrbitDelayedLoadingIndicator()))
                     : visibleSeries.isEmpty
                         ? EmptyState(
                             icon: Icons.tv,

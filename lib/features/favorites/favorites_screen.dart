@@ -7,6 +7,7 @@ import 'package:orbit_3d_flutter/core/utils/device_type.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
 import 'package:orbit_3d_flutter/core/widgets/widgets.dart';
 import 'package:orbit_3d_flutter/features/favorites/widgets/favorite_toggle.dart';
+import 'package:orbit_3d_flutter/features/live_tv/widgets/channel_grid_card.dart';
 import 'package:orbit_3d_flutter/features/downloads/download_access.dart';
 import 'package:orbit_3d_flutter/features/player/player_screen.dart';
 import 'package:orbit_3d_flutter/models/channel.dart';
@@ -101,76 +102,43 @@ class FavoritesLiveSection extends ConsumerWidget {
         if (c.id.isNotEmpty) c.id: c,
     };
 
-    return ListView.builder(
+    return GridView.builder(
       scrollCacheExtent: const ScrollCacheExtent.pixels(500),
-      padding: const EdgeInsets.all(16),
+      padding: channelGridPadding,
       addAutomaticKeepAlives: false,
+      gridDelegate: channelGridDelegate(isTv: context.isTv),
       itemCount: entries.length,
       itemBuilder: (context, index) {
         final entry = entries[index];
         final channel = byId[entry.id];
-        return Dismissible(
-          key: ValueKey('fav-live-${entry.key}'),
-          direction: DismissDirection.endToStart,
-          background: const _DismissBackground(),
-          onDismissed: (_) {
-            ref
-                .read(favoritesProvider.notifier)
-                .removeEntry(ContentType.live, entry.id);
-          },
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: ChannelTile(
+        void open() {
+          context.push(
+            '/player',
+            extra: PlayerRouteData(
+              streamUrl: (channel?.streamUrl.isNotEmpty ?? false)
+                  ? channel!.streamUrl
+                  : entry.streamUrl,
               title: entry.title,
-              icon: Icons.live_tv,
-              subtitle: channel?.groupLabel ?? entry.subtitle,
-              imageUrl: (channel?.logoUrl.isNotEmpty ?? false)
-                  ? channel!.logoUrl
-                  : null,
-              trailing: FavoriteToggle(
-                entry: entry,
-                showMessage: false,
-              ),
-              onTap: () {
-                context.push(
-                  '/player',
-                  extra: PlayerRouteData(
-                    streamUrl: (channel?.streamUrl.isNotEmpty ?? false)
-                        ? channel!.streamUrl
-                        : entry.streamUrl,
-                    title: entry.title,
-                    channels: channel != null ? [channel] : const [],
-                    contentType: PlaybackContentType.live,
-                    posterUrl:
-                        entry.posterUrl.isNotEmpty ? entry.posterUrl : null,
-                    subtitle: entry.subtitle.isNotEmpty ? entry.subtitle : null,
-                    favorite: entry,
-                  ),
-                );
-              },
+              channels: channel != null ? [channel] : const [],
+              contentType: PlaybackContentType.live,
+              posterUrl: entry.posterUrl.isNotEmpty ? entry.posterUrl : null,
+              subtitle: entry.subtitle.isNotEmpty ? entry.subtitle : null,
+              favorite: entry,
             ),
-          ),
+          );
+        }
+
+        return ChannelGridCard(
+          key: ValueKey('fav-live-${entry.key}'),
+          name: entry.title,
+          logoUrl: (channel?.logoUrl.isNotEmpty ?? false)
+              ? channel!.logoUrl
+              : entry.posterUrl,
+          badgeNumber: channel?.orderNum ?? 0,
+          favoriteEntry: entry,
+          onTap: open,
         );
       },
-    );
-  }
-}
-
-/// Fond visible pendant un geste « glisser pour retirer ».
-class _DismissBackground extends StatelessWidget {
-  const _DismissBackground();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      alignment: Alignment.centerRight,
-      padding: const EdgeInsets.only(right: 20),
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.error,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: const Icon(Icons.delete, color: Colors.white),
     );
   }
 }
@@ -520,9 +488,11 @@ class FavoritesReplaySection extends ConsumerWidget {
         if (r.id.isNotEmpty) r.id: r,
     };
 
-    return ListView.builder(
-      cacheExtent: 500,
+    return GridView.builder(
+      scrollCacheExtent: const ScrollCacheExtent.pixels(500),
+      padding: channelGridPadding,
       addAutomaticKeepAlives: false,
+      gridDelegate: channelGridDelegate(isTv: context.isTv),
       itemCount: entries.length,
       itemBuilder: (context, index) {
         final entry = entries[index];
@@ -530,49 +500,28 @@ class FavoritesReplaySection extends ConsumerWidget {
         final streamUrl = (replay?.streamUrl.isNotEmpty ?? false)
             ? replay!.streamUrl
             : entry.streamUrl;
-        return Dismissible(
+        final subtitle = replay != null
+            ? '${replay.startTime} - ${replay.endTime}'
+            : entry.subtitle;
+        return ChannelGridCard(
           key: ValueKey('fav-replay-${entry.key}'),
-          direction: DismissDirection.endToStart,
-          background: const _DismissBackground(),
-          onDismissed: (_) {
-            ref
-                .read(favoritesProvider.notifier)
-                .removeEntry(ContentType.replay, entry.id);
+          name: replay?.title ?? entry.title,
+          logoUrl: entry.posterUrl,
+          meta: subtitle,
+          favoriteEntry: entry,
+          onTap: () {
+            context.push(
+              '/player',
+              extra: PlayerRouteData(
+                streamUrl: streamUrl,
+                title: replay?.title ?? entry.title,
+                contentType: PlaybackContentType.replay,
+                posterUrl: entry.posterUrl.isNotEmpty ? entry.posterUrl : null,
+                subtitle: subtitle.isNotEmpty ? subtitle : null,
+                favorite: entry,
+              ),
+            );
           },
-          child: ListTile(
-            leading: const Icon(Icons.replay),
-            title: Text(replay?.title ?? entry.title),
-            subtitle: Text(
-              replay != null
-                  ? '${replay.startTime} - ${replay.endTime}'
-                  : (entry.subtitle.isNotEmpty ? entry.subtitle : 'Replay'),
-            ),
-            trailing: FavoriteToggle(
-              entry: entry,
-              showMessage: false,
-            ),
-            onTap: () {
-              context.push(
-                '/player',
-                extra: PlayerRouteData(
-                  streamUrl: streamUrl,
-                  title: replay?.title ?? entry.title,
-                  contentType: PlaybackContentType.replay,
-                  posterUrl:
-                      entry.posterUrl.isNotEmpty ? entry.posterUrl : null,
-                  subtitle: (replay != null
-                              ? '${replay.startTime} - ${replay.endTime}'
-                              : entry.subtitle)
-                          .isNotEmpty
-                      ? (replay != null
-                          ? '${replay.startTime} - ${replay.endTime}'
-                          : entry.subtitle)
-                      : null,
-                  favorite: entry,
-                ),
-              );
-            },
-          ),
         );
       },
     );

@@ -145,7 +145,11 @@ class _CategoryFilterScreenState extends ConsumerState<CategoryFilterScreen>
                   ),
                 ),
                 Expanded(
-                  child: TabBarView(
+                  child: Focus(
+                    canRequestFocus: false,
+                    skipTraversal: true,
+                    onKeyEvent: _onListKey,
+                    child: TabBarView(
                     controller: _tabController,
                     children: [
                       _tabList(
@@ -181,10 +185,34 @@ class _CategoryFilterScreenState extends ConsumerState<CategoryFilterScreen>
                       ),
                     ],
                   ),
+                  ),
                 ),
               ],
             ),
     );
+  }
+
+  /// D-pad gauche/droite depuis la liste : change d'onglet (Live/Films/Séries)
+  /// et replace le focus sur la première catégorie du nouvel onglet.
+  KeyEventResult _onListKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    if (key != LogicalKeyboardKey.arrowLeft &&
+        key != LogicalKeyboardKey.arrowRight) {
+      return KeyEventResult.ignored;
+    }
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final step = (key == LogicalKeyboardKey.arrowRight ? 1 : -1) * (rtl ? -1 : 1);
+    final next = _tabController.index + step;
+    if (next < 0 || next >= _tabController.length) {
+      return KeyEventResult.handled;
+    }
+    final tabNode = _tabFocusNodes[next];
+    tabNode.requestFocus();
+    Future<void>.delayed(const Duration(milliseconds: 350), () {
+      if (mounted && tabNode.hasFocus) tabNode.nextFocus();
+    });
+    return KeyEventResult.handled;
   }
 
   /// Onglet qui s'active dès qu'il reçoit le focus (D-pad gauche/droite).

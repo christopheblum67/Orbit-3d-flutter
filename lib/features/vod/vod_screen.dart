@@ -9,6 +9,8 @@ import 'package:orbit_3d_flutter/core/widgets/dpad_search_field.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_cached_image.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
 import 'package:orbit_3d_flutter/core/widgets/widgets.dart';
+import 'package:orbit_3d_flutter/core/widgets/catalog_preview_grid.dart';
+import 'package:orbit_3d_flutter/services/catalog_preview_cache.dart';
 import 'package:orbit_3d_flutter/core/services/media_library_manager.dart';
 import 'package:orbit_3d_flutter/core/services/affinity_sorter.dart';
 import 'package:orbit_3d_flutter/features/settings/widgets/sort_options_dialog.dart';
@@ -430,7 +432,10 @@ class _VodScreenState extends ConsumerState<VodScreen> {
     if (dbSort != null && dbKey == null && dbKeyAsync.isLoading) {
       return Scaffold(
         appBar: _buildAppBar(context, l),
-        body: LoadingState(message: l.catalogLoading),
+        body: CatalogPreviewLoading(
+          kind: CatalogPreviewKind.vod,
+          message: l.catalogLoading,
+        ),
       );
     }
     if (dbKey != null && dbSort != null) {
@@ -551,7 +556,8 @@ class _VodScreenState extends ConsumerState<VodScreen> {
               affinity,
           );
         },
-        loading: () => LoadingState(
+        loading: () => CatalogPreviewLoading(
+          kind: CatalogPreviewKind.vod,
           message: l.catalogLoading,
         ),
         error: (err, _) => ErrorState(
@@ -617,6 +623,15 @@ class _VodScreenState extends ConsumerState<VodScreen> {
   }) {
     final subscription = ref.watch(activeSubscriptionProvider);
     final subscriptionId = subscription?.id;
+    if (visibleMovies.isNotEmpty &&
+        _selectedCategoryId.isEmpty &&
+        _searchController.text.isEmpty &&
+        !listLoading) {
+      saveCatalogPreview(ref, CatalogPreviewKind.vod, [
+        for (final m in visibleMovies.take(CatalogPreviewCache.maxItems))
+          CatalogPreviewItem(id: m.id, title: m.title, imageUrl: m.posterUrl),
+      ]);
+    }
     final changes = subscriptionId == null
         ? const CategoryChanges()
         : ref
@@ -653,7 +668,12 @@ class _VodScreenState extends ConsumerState<VodScreen> {
             children: [
               Expanded(
                 child: visibleMovies.isEmpty && listLoading
-                    ? const Center(child: OrbitDelayedLoadingIndicator())
+                    ? (_selectedCategoryId.isEmpty
+                        ? CatalogPreviewLoading(
+                            kind: CatalogPreviewKind.vod,
+                            message: l.catalogLoading,
+                          )
+                        : const Center(child: OrbitDelayedLoadingIndicator()))
                     : visibleMovies.isEmpty
                         ? EmptyState(
                             icon: Icons.movie_outlined,
