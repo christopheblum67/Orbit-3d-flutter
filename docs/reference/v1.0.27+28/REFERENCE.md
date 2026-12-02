@@ -5,8 +5,8 @@ Version installée et validée sur la TV « BeyondTV » (TCL, Android 11, 1920x1
 ## Source de vérité
 
 - Release GitHub : `v1.0.27+28` (asset `orbit-3d-universal.apk`).
-- Le code source exact de cette version n'est **pas** dans ce dépôt : elle a été construite depuis un snapshot S20 (`v1.0.23+24`, commit `85d5455be5e8326780026f957db550df6f8a7b31`), absent de `main`.
-- `main` (`pubspec.yaml` en `1.0.0+1`) ne reproduit donc pas cette version. Ne pas la considérer comme équivalente.
+- Code source exact : tag Git `v1.0.27+28` = commit `85d5455be5e8326780026f957db550df6f8a7b31` (`pubspec.yaml` en `1.0.27+28`, 1548 fichiers). Récupérer avec `git fetch origin --tags` puis `git checkout v1.0.27+28`.
+- Ce commit n'est PAS dans l'historique de `main` ; ne pas partir de `main` pour toute modification destinée à la TV.
 - L'APK de la release **est** la référence. Pour revenir à cette version :
   `adb -s <ip>:5555 install -r -d orbit-3d-universal.apk` (téléchargée depuis la release `v1.0.27+28`).
 
