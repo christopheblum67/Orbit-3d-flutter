@@ -30,40 +30,6 @@ import 'package:orbit_3d_flutter/features/player/player_screen.dart';
 import 'package:orbit_3d_flutter/features/live_tv/channel_groups.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 
-class _LiveSearchIcon extends StatefulWidget {
-  const _LiveSearchIcon({required this.tooltip, required this.onPressed});
-  final String tooltip;
-  final VoidCallback onPressed;
-
-  @override
-  State<_LiveSearchIcon> createState() => _LiveSearchIconState();
-}
-
-class _LiveSearchIconState extends State<_LiveSearchIcon> {
-  bool _focused = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Focus(
-      canRequestFocus: false,
-      onFocusChange: (focused) => setState(() => _focused = focused),
-      child: IconButton(
-        tooltip: widget.tooltip,
-        onPressed: widget.onPressed,
-        icon: AnimatedScale(
-          scale: _focused ? 1.25 : 1,
-          duration: const Duration(milliseconds: 140),
-          child: Icon(
-            Icons.live_tv,
-            color: _focused ? scheme.primary : scheme.onSurface,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class LiveTvScreen extends ConsumerStatefulWidget {
   const LiveTvScreen({super.key});
 
@@ -125,12 +91,18 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                     onPressed: () => context.pop(),
                   )
                 : null,
-        title: OrbitAppBarTitle(l.liveTv),
+        centerTitle: false,
+        title: OrbitAppBarTitle(
+          l.liveTv,
+          trailing: _browsingChannel != null
+              ? null
+              : DpadSearchField(
+                  controller: _searchController,
+                  hint: l.searchChannel,
+                  onChanged: (value) => setState(() => _search = value),
+                ),
+        ),
         actions: [
-          _LiveSearchIcon(
-            tooltip: l.searchChannel,
-            onPressed: () => context.push('/search?type=live'),
-          ),
           IconButton(
             tooltip: l.refreshAction,
             icon: const Icon(Icons.refresh_rounded),
@@ -276,15 +248,6 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                 Expanded(
                   child: Column(
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                        child: DpadSearchField(
-                          controller: _searchController,
-                          hint: l.searchChannel,
-                            onChanged: (value) =>
-                                setState(() => _search = value),
-                        ),
-                      ),
                       Expanded(
                         child: filteredChannels.isEmpty
                             ? EmptyState(

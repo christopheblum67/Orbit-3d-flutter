@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 
 import 'package:orbit_3d_flutter/core/widgets/app_card.dart';
+import 'package:orbit_3d_flutter/providers/favorites_provider.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
 import 'package:orbit_3d_flutter/providers/recently_watched_provider.dart';
 
@@ -121,9 +122,22 @@ class MemorySettingsPanel extends ConsumerWidget {
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                onPressed: () {
+                onPressed: () async {
                   PaintingBinding.instance.imageCache.clear();
                   PaintingBinding.instance.imageCache.clearLiveImages();
+                  // Favoris et téléchargements d'un abonnement inconnu
+                  // restent invisibles mais encombrent les grilles.
+                  final validIds = ref
+                      .read(subscriptionsProvider)
+                      .map((s) => s.id)
+                      .where((id) => id.isNotEmpty)
+                      .toSet();
+                  await ref
+                      .read(favoritesServiceProvider)
+                      .purgeOrphans(validIds);
+                  await ref.read(downloadManagerProvider).purgeOrphans(validIds);
+                  ref.invalidate(favoritesProvider);
+                  if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text(l.coverCacheCleared)),
                   );

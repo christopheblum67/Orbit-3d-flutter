@@ -577,7 +577,32 @@ class _VodScreenState extends ConsumerState<VodScreen> {
             }
           },
         ),
-        title: OrbitAppBarTitle(l.films),
+        centerTitle: false,
+        title: OrbitAppBarTitle(
+          l.films,
+          trailing: Row(
+            children: [
+              Expanded(
+                child: DpadSearchField(
+                  controller: _searchController,
+                  hint: l.catalogSearchMovies,
+                  onChanged: _onQueryChanged,
+                ),
+              ),
+              const SizedBox(width: 4),
+              SortToolbarButtons(
+                mode: _selectedSortMode,
+                onChanged: (mode) => setState(() => _selectedSortMode = mode),
+              ),
+              IconButton(
+                tooltip: l.catalogSort,
+                style: catalogToolbarIconStyle(context),
+                icon: const Icon(Icons.sort),
+                onPressed: _openSortDialog,
+              ),
+            ],
+          ),
+        ),
       );
 
   Widget _layout(
@@ -626,38 +651,6 @@ class _VodScreenState extends ConsumerState<VodScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 8, 0),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: DpadSearchField(
-                        controller: _searchController,
-                        hint: l.catalogSearchMovies,
-                        onChanged: _onQueryChanged,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    IconButton(
-                      tooltip: l.searchMovie,
-                      style: catalogToolbarIconStyle(context),
-                      icon: const Icon(Icons.movie_outlined),
-                      onPressed: () => context.push('/search?type=vod'),
-                    ),
-                    SortToolbarButtons(
-                      mode: _selectedSortMode,
-                      onChanged: (mode) =>
-                          setState(() => _selectedSortMode = mode),
-                    ),
-                    IconButton(
-                      tooltip: l.catalogSort,
-                      style: catalogToolbarIconStyle(context),
-                      icon: const Icon(Icons.sort),
-                      onPressed: _openSortDialog,
-                    ),
-                  ],
-                ),
-              ),
               Expanded(
                 child: visibleMovies.isEmpty && listLoading
                     ? const Center(child: OrbitDelayedLoadingIndicator())

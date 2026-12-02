@@ -354,21 +354,29 @@ class MediaCard extends ConsumerWidget {
                                   favoriteOverlay != null)
                                 Padding(
                                   padding: EdgeInsets.zero,
-                                  child: Row(
-                                    children: [
-                                      if (matchPercent != null &&
-                                          matchPercent! > 0)
-                                        _CircleBadge(
-                                          label: '$matchPercent%',
-                                          color: scheme.primary,
-                                        ),
-                                      const Spacer(),
-                                      if (favoriteOverlay != null)
-                                        focusable
-                                            ? favoriteOverlay!
-                                            : ExcludeFocus(
-                                                child: favoriteOverlay!),
-                                    ],
+                                  child: Transform.translate(
+                                    offset: const Offset(0, 4),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.center,
+                                      children: [
+                                        if (matchPercent != null &&
+                                            matchPercent! > 0)
+                                          _CircleBadge(
+                                            label: '$matchPercent%',
+                                            color: scheme.primary,
+                                            fontSize: 13.2,
+                                            size: 30.8,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        const Spacer(),
+                                        if (favoriteOverlay != null)
+                                          focusable
+                                              ? favoriteOverlay!
+                                              : ExcludeFocus(
+                                                  child: favoriteOverlay!),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               Container(
@@ -462,16 +470,25 @@ class MediaCard extends ConsumerWidget {
 /// Badge rond (note ou affinité) : fond noir translucide, anneau coloré, texte
 /// réduit pour tenir dans le cercle.
 class _CircleBadge extends StatelessWidget {
-  const _CircleBadge({required this.label, required this.color});
+  const _CircleBadge({
+    required this.label,
+    required this.color,
+    this.fontSize = 12,
+    this.fontWeight = FontWeight.w800,
+    this.size = 22,
+  });
 
   final String label;
   final Color color;
+  final double fontSize;
+  final FontWeight fontWeight;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 22,
-      height: 22,
+      width: size,
+      height: size,
       alignment: Alignment.center,
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
@@ -482,10 +499,10 @@ class _CircleBadge extends StatelessWidget {
       child: FittedBox(
         child: Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             color: Colors.white,
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
+            fontSize: fontSize,
+            fontWeight: fontWeight,
           ),
         ),
       ),

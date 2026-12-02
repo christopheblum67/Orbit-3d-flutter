@@ -76,6 +76,7 @@ class ChannelGridCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return TvFocus(
+      glow: false,
       autofocus: autofocus,
       onActivate: onTap,
       onFocusChange: (focused) {

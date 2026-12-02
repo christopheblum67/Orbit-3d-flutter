@@ -506,7 +506,32 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
             }
           },
         ),
-        title: OrbitAppBarTitle(l.series),
+        centerTitle: false,
+        title: OrbitAppBarTitle(
+          l.series,
+          trailing: Row(
+            children: [
+              Expanded(
+                child: DpadSearchField(
+                  controller: _searchController,
+                  hint: l.catalogSearchSeries,
+                  onChanged: _onQueryChanged,
+                ),
+              ),
+              const SizedBox(width: 4),
+              SortToolbarButtons(
+                mode: _selectedSortMode,
+                onChanged: (mode) => setState(() => _selectedSortMode = mode),
+              ),
+              IconButton(
+                tooltip: l.catalogSort,
+                style: catalogToolbarIconStyle(context),
+                icon: const Icon(Icons.sort),
+                onPressed: _openSortDialog,
+              ),
+            ],
+          ),
+        ),
       );
 
   Widget _layout(
@@ -553,38 +578,6 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 8, 0),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: DpadSearchField(
-                        controller: _searchController,
-                        hint: l.catalogSearchSeries,
-                        onChanged: _onQueryChanged,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    IconButton(
-                      tooltip: l.searchSeries,
-                      style: catalogToolbarIconStyle(context),
-                      icon: const Icon(Icons.tv),
-                      onPressed: () => context.push('/search?type=series'),
-                    ),
-                    SortToolbarButtons(
-                      mode: _selectedSortMode,
-                      onChanged: (mode) =>
-                          setState(() => _selectedSortMode = mode),
-                    ),
-                    IconButton(
-                      tooltip: l.catalogSort,
-                      style: catalogToolbarIconStyle(context),
-                      icon: const Icon(Icons.sort),
-                      onPressed: _openSortDialog,
-                    ),
-                  ],
-                ),
-              ),
               Expanded(
                 child: visibleSeries.isEmpty && listLoading
                     ? const Center(child: OrbitDelayedLoadingIndicator())

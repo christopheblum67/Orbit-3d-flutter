@@ -50,9 +50,12 @@ class OrbitLogoIcon extends StatelessWidget {
 /// Titre de barre d'application : logo Orbit (variante selon le thème) suivi
 /// du titre de la section.
 class OrbitAppBarTitle extends StatelessWidget {
-  const OrbitAppBarTitle(this.title, {super.key});
+  const OrbitAppBarTitle(this.title, {super.key, this.trailing});
 
   final String title;
+
+  /// Contenu placé sur la même ligne, après le titre (recherche, tri…).
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +64,13 @@ class OrbitAppBarTitle extends StatelessWidget {
       children: [
         const OrbitLogoIcon(size: 30, glow: false),
         const SizedBox(width: 10),
-        Flexible(child: Text(title, overflow: TextOverflow.ellipsis)),
+        if (trailing == null)
+          Flexible(child: Text(title, overflow: TextOverflow.ellipsis))
+        else ...[
+          Text(title),
+          const SizedBox(width: 16),
+          Expanded(child: trailing!),
+        ],
       ],
     );
   }

@@ -476,7 +476,7 @@ final GoRouter router = GoRouter(
         key: state.pageKey,
         restorationId: 'favorites',
         child: const WithBackHandling(
-          meta: RouteMeta.pop(restorationId: 'favorites'),
+          meta: RouteMeta.popOrFallback('/home', restorationId: 'favorites'),
           child: LibraryScreen(),
         ),
       ),

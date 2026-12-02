@@ -89,6 +89,9 @@ class TvFocus extends ConsumerStatefulWidget {
   final bool circular;
   final bool fillFocusBackground;
 
+  /// Halo lumineux autour de la bordure de focus. À désactiver sur les tuiles
+  /// transparentes : l'ombre y est peinte sous la tuile et forme un fond.
+  final bool glow;
   const TvFocus({
     super.key,
     required this.child,
@@ -101,6 +104,7 @@ class TvFocus extends ConsumerStatefulWidget {
     this.enableTvEffects = true,
     this.circular = false,
     this.fillFocusBackground = false,
+    this.glow = true,
   });
 
   @override
@@ -312,20 +316,24 @@ class _TvFocusState extends ConsumerState<TvFocus>
                         borderRadius:
                             widget.circular ? null : BorderRadius.circular(12),
                         border: Border.all(color: scheme.primary, width: 3),
-                        boxShadow: [
-                          BoxShadow(
-                            color: scheme.primary.withValues(alpha: 0.45),
-                            blurRadius: 12,
-                            spreadRadius: 1,
-                            offset: const Offset(0, 0),
-                          ),
-                          BoxShadow(
-                            color: scheme.primary.withValues(alpha: 0.18),
-                            blurRadius: 24,
-                            spreadRadius: 2,
-                            offset: const Offset(0, 0),
-                          ),
-                        ],
+                        boxShadow: widget.glow
+                            ? [
+                                BoxShadow(
+                                  color:
+                                      scheme.primary.withValues(alpha: 0.45),
+                                  blurRadius: 12,
+                                  spreadRadius: 1,
+                                  offset: const Offset(0, 0),
+                                ),
+                                BoxShadow(
+                                  color:
+                                      scheme.primary.withValues(alpha: 0.18),
+                                  blurRadius: 24,
+                                  spreadRadius: 2,
+                                  offset: const Offset(0, 0),
+                                ),
+                              ]
+                            : null,
                       )
                     : null,
                 child: Material(

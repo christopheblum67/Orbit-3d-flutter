@@ -83,10 +83,10 @@ class FavoriteToggle extends ConsumerWidget {
         child: IconButton(
           tooltip: isFavorite ? l.favoritesRemove : l.favoritesAdd,
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+          constraints: const BoxConstraints(minWidth: 31, minHeight: 31),
           icon: Icon(
             isFavorite ? Icons.favorite : Icons.favorite_border,
-            size: 14.4,
+            size: 18.7,
             color: isFavorite ? _favoriteActive : Colors.white,
             shadows: const [Shadow(blurRadius: 4, color: Colors.black87)],
           ),

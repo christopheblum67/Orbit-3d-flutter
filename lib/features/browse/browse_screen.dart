@@ -89,7 +89,19 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
                 onPressed: () => context.pop(),
               )
             : null,
-        title: OrbitAppBarTitle(l.menuContent),
+        centerTitle: false,
+        title: OrbitAppBarTitle(
+          l.menuContent,
+          trailing: _tab == _BrowseTab.rankings
+              ? null
+              : DpadSearchField(
+                  controller: _searchController,
+                  hint: _tab == _BrowseTab.series
+                      ? l.catalogSearchSeries
+                      : l.catalogSearchMovies,
+                  onChanged: (value) => setState(() => _query = value),
+                ),
+        ),
         actions: [
           SortToolbarButtons(
             mode: _selectedSortMode,
@@ -377,15 +389,6 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
-                child: DpadSearchField(
-                  controller: _searchController,
-                  hint:
-                      isSeries ? l.catalogSearchSeries : l.catalogSearchMovies,
-                  onChanged: (value) => setState(() => _query = value),
-                ),
-              ),
               Expanded(
                 child: visible.isEmpty
                     ? EmptyState(

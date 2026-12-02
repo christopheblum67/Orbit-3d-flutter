@@ -64,6 +64,33 @@ class FavoritesService {
     return all.where((e) => e.profileId == profileId).toList();
   }
 
+  /// Supprime les favoris dont l'abonnement est vide ou n'existe plus.
+  /// Retourne le nombre d'entrées retirées.
+  Future<int> purgeOrphans(Set<String> validSubscriptionIds) async {
+    if (validSubscriptionIds.isEmpty) return 0;
+    var removed = 0;
+    await HiveSync.writeAsync(_boxName, (box) async {
+      for (final key in box.keys.toList()) {
+        final raw = box.get(key);
+        var orphan = raw is! String;
+        if (!orphan) {
+          final json = safeSync(
+            () => jsonDecode(raw as String),
+            context: 'FavoritesService.purgeOrphans decode',
+          ).valueOrNull;
+          orphan = json is! Map<String, dynamic> ||
+              !validSubscriptionIds
+                  .contains((json['subscriptionId'] ?? '').toString());
+        }
+        if (orphan) {
+          await box.delete(key);
+          removed++;
+        }
+      }
+    });
+    return removed;
+  }
+
   Future<List<FavoriteEntry>> loadForSubscription(
     String profileId,
     String subscriptionId, {

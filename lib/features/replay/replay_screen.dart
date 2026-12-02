@@ -84,6 +84,7 @@ class _ReplayScreenState extends ConsumerState<ReplayScreen> {
                       context.canPop() ? context.pop() : context.go('/home'),
                 ),
               ),
+              centerTitle: false,
               title: OrbitAppBarTitle(AppLocalizations.of(context).replay),
             )
           : null,

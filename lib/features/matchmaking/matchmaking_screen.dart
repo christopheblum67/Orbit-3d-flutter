@@ -80,6 +80,7 @@ class _MatchmakingScreenState extends ConsumerState<MatchmakingScreen>
                 context.canPop() ? context.pop() : context.go('/home'),
           ),
         ),
+        centerTitle: false,
         title: OrbitAppBarTitle(l.matchmaking),
         bottom: TabBar(
           controller: _tabController,

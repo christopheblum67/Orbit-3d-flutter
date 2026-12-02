@@ -413,6 +413,23 @@ class DownloadManager extends ChangeNotifier {
     });
   }
 
+  /// Supprime (fichier + entrée) les téléchargements dont l'abonnement est
+  /// vide ou n'existe plus. Retourne le nombre de tâches retirées.
+  Future<int> purgeOrphans(Set<String> validSubscriptionIds) async {
+    if (validSubscriptionIds.isEmpty) return 0;
+    await init();
+    final orphans = _snapshotTasks()
+        .where((t) =>
+            t.subscriptionId == null ||
+            !validSubscriptionIds.contains(t.subscriptionId))
+        .map((t) => t.id)
+        .toList();
+    for (final id in orphans) {
+      await delete(id);
+    }
+    return orphans.length;
+  }
+
   /// Crée une nouvelle tâche de téléchargement.
   Future<DownloadTask> createTask({
     required String mediaItemId,
