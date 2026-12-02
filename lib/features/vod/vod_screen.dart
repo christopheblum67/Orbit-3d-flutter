@@ -50,6 +50,8 @@ class _VodScreenState extends ConsumerState<VodScreen> {
   String _query = '';
 
   CatalogPager<Movie>? _pager;
+  final Map<String, List<Movie>> _pageCache = {};
+  List<Movie> _staleItems = const <Movie>[];
   final ScrollController _dbScroll = ScrollController();
   String _dbSignature = '';
   String _dbCountsSignature = '';
@@ -169,7 +171,11 @@ class _VodScreenState extends ConsumerState<VodScreen> {
         '${parental.hideAdultContent}|${parental.hideViolentContent}';
     if (signature != _dbSignature) {
       _dbSignature = signature;
-      _pager?.invalidate();
+      final previous = _pager;
+      if (previous != null && previous.loaded) {
+        _staleItems = previous.firstPage();
+      }
+      previous?.invalidate();
       final pager = CatalogPager<Movie>(
         diagnosticKind: 'vod',
         fetch: (limit, offset) => CatalogDb.instance.queryMovies(
@@ -187,12 +193,28 @@ class _VodScreenState extends ConsumerState<VodScreen> {
           after: last == null ? null : CatalogCursor.fromMovie(last),
         ),
         onChange: () {
+          final p = _pager;
+          if (p != null && p.loaded && _dbSignature == signature) {
+            _pageCache.remove(signature);
+            _pageCache[signature] = p.firstPage();
+            while (_pageCache.length > 24) {
+              _pageCache.remove(_pageCache.keys.first);
+            }
+          }
           if (mounted) setState(() {});
         },
       );
       _pager = pager;
       if (_dbScroll.hasClients) _dbScroll.jumpTo(0);
-      Future.microtask(pager.reset);
+      final cached = _pageCache[signature];
+      if (cached != null) {
+        pager.seed(cached);
+        Future.microtask(() {
+          if (mounted) setState(() {});
+        });
+      } else {
+        Future.microtask(pager.reset);
+      }
     }
     final countsSignature = '$subKey|$revision|${catalogSetSignature(hidden)}|'
         '${catalogSetSignature(favIds)}|${catalogSetSignature(recentIds)}|'
@@ -474,7 +496,11 @@ class _VodScreenState extends ConsumerState<VodScreen> {
             context,
             l,
             rail,
-            List<Movie>.unmodifiable(_pager?.items ?? const <Movie>[]),
+            List<Movie>.unmodifiable(
+              (_pager?.loaded ?? false)
+                  ? _pager!.items
+                  : _staleItems,
+            ),
             enrichments,
             affinity,
             scrollController: _dbScroll,

@@ -45,6 +45,8 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
   String _query = '';
 
   CatalogPager<Series>? _pager;
+  final Map<String, List<Series>> _pageCache = {};
+  List<Series> _staleItems = const <Series>[];
   final ScrollController _dbScroll = ScrollController();
   String _dbSignature = '';
   String _dbCountsSignature = '';
@@ -164,7 +166,11 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
         '${parental.hideAdultContent}|${parental.hideViolentContent}';
     if (signature != _dbSignature) {
       _dbSignature = signature;
-      _pager?.invalidate();
+      final previous = _pager;
+      if (previous != null && previous.loaded) {
+        _staleItems = previous.firstPage();
+      }
+      previous?.invalidate();
       final pager = CatalogPager<Series>(
         diagnosticKind: 'series',
         fetch: (limit, offset) => CatalogDb.instance.querySeries(
@@ -182,12 +188,28 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
           after: last == null ? null : CatalogCursor.fromSeries(last),
         ),
         onChange: () {
+          final p = _pager;
+          if (p != null && p.loaded && _dbSignature == signature) {
+            _pageCache.remove(signature);
+            _pageCache[signature] = p.firstPage();
+            while (_pageCache.length > 24) {
+              _pageCache.remove(_pageCache.keys.first);
+            }
+          }
           if (mounted) setState(() {});
         },
       );
       _pager = pager;
       if (_dbScroll.hasClients) _dbScroll.jumpTo(0);
-      Future.microtask(pager.reset);
+      final cached = _pageCache[signature];
+      if (cached != null) {
+        pager.seed(cached);
+        Future.microtask(() {
+          if (mounted) setState(() {});
+        });
+      } else {
+        Future.microtask(pager.reset);
+      }
     }
     final countsSignature = '$subKey|$revision|${catalogSetSignature(hidden)}|'
         '${catalogSetSignature(favIds)}|${catalogSetSignature(recentIds)}|'
@@ -309,7 +331,9 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
             context,
             l,
             rail,
-            List<Series>.unmodifiable(_pager?.items ?? const <Series>[]),
+            List<Series>.unmodifiable(
+              (_pager?.loaded ?? false) ? _pager!.items : _staleItems,
+            ),
             affinity,
             scrollController: _dbScroll,
             listLoading: !(_pager?.loaded ?? false),

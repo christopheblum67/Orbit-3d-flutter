@@ -79,6 +79,21 @@ class CatalogPager<T> {
   bool loaded = false;
   int _generation = 0;
 
+  /// Préremplit la liste avec une première page déjà connue : affichage
+  /// immédiat, la suite se charge à partir du dernier élément.
+  void seed(List<T> page) {
+    _generation++;
+    items
+      ..clear()
+      ..addAll(page);
+    done = page.length < pageSize;
+    loading = false;
+    loaded = true;
+  }
+
+  /// Première page à mémoriser pour un retour rapide sur cette vue.
+  List<T> firstPage() => List<T>.of(items.take(pageSize));
+
   Future<void> reset() async {
     _generation++;
     items.clear();
