@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:orbit_3d_flutter/core/widgets/poster_grid.dart';
 import 'package:orbit_3d_flutter/core/utils/device_type.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -233,12 +234,7 @@ class FavoritesVodSection extends ConsumerWidget {
     return GridView.builder(
       scrollCacheExtent: const ScrollCacheExtent.pixels(500), padding: EdgeInsets.fromLTRB(context.screenPadding, 16, context.screenPadding, 16),
       addAutomaticKeepAlives: false,
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 140,
-        childAspectRatio: 0.72,
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
-      ),
+      gridDelegate: posterGridDelegate(context),
       itemCount: items.length,
       itemBuilder: (context, index) {
         final item = items[index];
@@ -257,6 +253,7 @@ class FavoritesVodSection extends ConsumerWidget {
                 : FavoriteToggle.overlay(entry: item.entry!),
             onTap: () => _open(context, item),
             isNew: item.isNew,
+            showMeta: false,
             topBadge: item.isDownloaded ? _downloadedBadge(context) : null,          ),
         );
       },
@@ -386,12 +383,7 @@ class FavoritesSeriesSection extends ConsumerWidget {
     return GridView.builder(
       scrollCacheExtent: const ScrollCacheExtent.pixels(500), padding: EdgeInsets.fromLTRB(context.screenPadding, 16, context.screenPadding, 16),
       addAutomaticKeepAlives: false,
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 140,
-        childAspectRatio: 0.72,
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
-      ),
+      gridDelegate: posterGridDelegate(context),
       itemCount: entries.length,
       itemBuilder: (context, index) {
         final entry = entries[index];
@@ -409,6 +401,7 @@ class FavoritesSeriesSection extends ConsumerWidget {
             favoriteOverlay: FavoriteToggle.overlay(entry: entry),
             onTap: () => _openSeries(context, entry, series),
             isNew: series?.isNew ?? false,
+            showMeta: false,
           ),
         );
       },

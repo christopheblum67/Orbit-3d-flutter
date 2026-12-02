@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:orbit_3d_flutter/core/widgets/poster_grid.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
@@ -239,6 +240,8 @@ class _VodScreenState extends ConsumerState<VodScreen> {
         ],
       ),
       body: TvSafeArea(
+        // Plein écran comme XCIPTV : pas de cadre d'overscan autour de la grille.
+        minimum: EdgeInsets.zero,
         child: moviesAsync.when(
           data: (movies) {
             if (movies.isEmpty) {
@@ -330,19 +333,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
                                     context.screenPadding,
                                     16,
                                   ),
-                                  gridDelegate: context.isTv
-                                      ? const SliverGridDelegateWithFixedCrossAxisCount(
-                                          crossAxisCount: 4,
-                                          childAspectRatio: 0.70,
-                                          crossAxisSpacing: 30,
-                                          mainAxisSpacing: 30,
-                                        )
-                                      : const SliverGridDelegateWithMaxCrossAxisExtent(
-                                          maxCrossAxisExtent: 140,
-                                          childAspectRatio: 0.72,
-                                          crossAxisSpacing: 10,
-                                          mainAxisSpacing: 10,
-                                        ),
+                                  gridDelegate: posterGridDelegate(context),
                                   itemCount: visibleMovies.length,
                                   itemBuilder: (context, index) {
                                     final movie = visibleMovies[index];
@@ -372,6 +363,31 @@ class _VodScreenState extends ConsumerState<VodScreen> {
         ),
       ),
     );
+  }
+
+  List<Widget> _filterChips(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    const cats = <(String id, String label, IconData icon)>[
+      ('', 'Tous', Icons.filter_list),
+      ('fav', 'Favoris', Icons.favorite),
+      ('recent', 'Récents', Icons.history),
+    ];
+    return cats.map((c) {
+      final sel = _selectedCategoryId == c.$1;
+      return Tooltip(
+        message: c.$2,
+        child: IconButton(
+          icon: Icon(c.$3, size: 22),
+          onPressed: () => setState(() => _selectedCategoryId = c.$1),
+          style: IconButton.styleFrom(
+            foregroundColor: sel ? scheme.primary : scheme.onSurface,
+            backgroundColor: sel
+                ? scheme.primary.withValues(alpha: 0.12)
+                : Colors.transparent,
+          ),
+        ),
+      );
+    }).toList();
   }
 
   static List<MediaCategory> _withRealCounts(
@@ -465,9 +481,7 @@ class _VodTile extends ConsumerWidget {
         rating: movie.rating > 0 ? movie.rating : (enrichment?.rating ?? 0),
         ageLabel: movie.pegiLabel,
         fallbackIcon: Icons.movie_outlined,
-        // `contain` : l'affiche ne déborde plus de la tuile.
-        posterFit: BoxFit.contain,
-        posterPadding: const EdgeInsets.all(6),
+        showMeta: false,
         // Affinité personnelle du profil courant, calculée sur le genre réel.
         matchPercent: affinity?.percentForMovie(scoringMovie),
         voteCount: enrichment?.voteCount,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:orbit_3d_flutter/core/widgets/poster_grid.dart';
 import 'package:orbit_3d_flutter/core/utils/device_type.dart';
 import 'package:flutter/rendering.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_cached_image.dart';
@@ -400,7 +401,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
                             padding: EdgeInsets.fromLTRB(context.screenPadding, 8, context.screenPadding, 16),
                             sliver: SliverGrid(
                               gridDelegate:
-                                  context.isTv ? const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 6, childAspectRatio: 0.55, crossAxisSpacing: 24, mainAxisSpacing: 24) : const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 200, childAspectRatio: 0.55, crossAxisSpacing: 12, mainAxisSpacing: 12),
+                                  posterGridDelegate(context),
                               delegate: SliverChildBuilderDelegate(
                                 (context, index) =>
                                     _buildCard(visible[index], isSeries),
@@ -638,9 +639,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
         rating: rating,
         ageLabel: ageLabel,
         fallbackIcon: isSeries ? Icons.tv : Icons.movie_outlined,
-        // `contain` : l'affiche ne déborde plus de la tuile.
-        posterFit: BoxFit.contain,
-        posterPadding: const EdgeInsets.all(6),
+        showMeta: false,
         matchPercent: affinityPercent,
         favoriteOverlay: FavoriteToggle.overlay(
           entry: FavoriteEntry(
@@ -1091,7 +1090,7 @@ class RankingsViewState extends ConsumerState<RankingsView> {
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                       addAutomaticKeepAlives: false,
                       gridDelegate:
-                          context.isTv ? const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 6, childAspectRatio: 0.55, crossAxisSpacing: 24, mainAxisSpacing: 24) : const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 200, childAspectRatio: 0.55, crossAxisSpacing: 12, mainAxisSpacing: 12),
+                          posterGridDelegate(context),
                       itemCount: entries.length,
                       itemBuilder: (context, index) {
                         final entry = entries[index];
@@ -1205,9 +1204,7 @@ class _RankCard extends StatelessWidget {
         rating: entry.rating,
         ageLabel: null,
         fallbackIcon: entry.isTv ? Icons.tv : Icons.movie_outlined,
-        // `contain` : l'affiche ne déborde plus de la tuile.
-        posterFit: BoxFit.contain,
-        posterPadding: const EdgeInsets.all(6),
+        showMeta: false,
         onTap: onOpen,
         voteCount: entry.voteCount,
         overview: entry.overview,

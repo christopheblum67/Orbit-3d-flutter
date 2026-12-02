@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:orbit_3d_flutter/core/widgets/poster_grid.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:orbit_3d_flutter/core/utils/device_type.dart';
 import 'package:go_router/go_router.dart';
@@ -106,6 +107,8 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
         ],
       ),
       body: TvSafeArea(
+        // Plein écran comme XCIPTV : pas de cadre d'overscan autour de la grille.
+        minimum: EdgeInsets.zero,
         child: seriesAsync.when(
           data: (seriesList) {
             if (seriesList.isEmpty) {
@@ -316,19 +319,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                                           16,
                                         ),
                                     sliver: SliverGrid(
-                                      gridDelegate: context.isTv
-                                          ? const SliverGridDelegateWithFixedCrossAxisCount(
-                                              crossAxisCount: 5,
-                                              childAspectRatio: 0.70,
-                                              crossAxisSpacing: 30,
-                                              mainAxisSpacing: 30,
-                                            )
-                                          : const SliverGridDelegateWithMaxCrossAxisExtent(
-                                        maxCrossAxisExtent: 140,
-                                        childAspectRatio: 0.72,
-                                        crossAxisSpacing: 10,
-                                        mainAxisSpacing: 10,
-                                      ),
+                                      gridDelegate: posterGridDelegate(context),
                                       delegate: SliverChildBuilderDelegate(
                                         (context, index) {
                                           final series = visibleSeries[index];
@@ -512,9 +503,7 @@ class _SeriesTile extends ConsumerWidget {
         rating: series.rating,
         ageLabel: series.pegiLabel,
         fallbackIcon: Icons.tv,
-        // `contain` : l'affiche ne déborde plus de la tuile.
-        posterFit: BoxFit.contain,
-        posterPadding: const EdgeInsets.all(6),
+        showMeta: false,
         // Affinité personnelle du profil courant (module matchmaking).
         matchPercent: affinity?.percentForSeries(scoringSeries),
         favoriteOverlay: FavoriteToggle.overlay(

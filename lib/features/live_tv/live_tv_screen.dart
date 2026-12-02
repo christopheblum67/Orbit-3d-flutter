@@ -77,7 +77,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
           height: 28,
           child: TextField(
             controller: _searchController ?? TextEditingController(),
-            onChanged: (v) => setState(() => _query = v),
+            onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               hintText: 'Rechercher…',
               hintStyle: const TextStyle(fontSize: 13),

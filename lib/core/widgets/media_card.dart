@@ -25,7 +25,12 @@ class MediaCard extends ConsumerWidget {
     this.overview, // Synopsis (aperçu 2 lignes sous la méta, si fourni)
     this.posterFit = BoxFit.cover,
     this.posterPadding = EdgeInsets.zero,
+    this.showMeta = true,
   });
+
+  /// Affiche la ligne année / genre / votes (et synopsis) sous le poster.
+  /// À `false` pour les grilles d'affiches où seul le titre incrusté reste.
+  final bool showMeta;
 
   /// Ajustement de l'image dans la tuile.
   ///
@@ -200,103 +205,109 @@ class MediaCard extends ConsumerWidget {
                       ),
                     ),
                   if (topBadge != null)
-                    Positioned(
-                      left: 8,
-                      top: 8,
-                      child: topBadge!,
-                    ),
-                  if (matchPercent != null && matchPercent! > 0)
-                    Positioned(
-                      left: 8,
-                      bottom: 8,
-                      child: _AffinityBadge(percent: matchPercent!),
-                    ),
+                    Positioned(left: 8, top: 8, child: topBadge!),
                   if (rating > 0)
                     Positioned(
                       right: 8,
                       top: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: scheme.secondaryContainer,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.star,
-                              size: 14,
-                              color: Colors.amber,
-                            ),
-                            const SizedBox(width: 3),
-                            Text(
-                              rating.toStringAsFixed(1),
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelSmall
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                            ),
-                          ],
-                        ),
+                      child: _CircleBadge(
+                        label: rating.toStringAsFixed(1),
+                        ringColor: Colors.amber,
                       ),
                     ),
-                  if (favoriteOverlay != null)
-                    Positioned(
-                      right: 4,
-                      bottom: 4,
-                      child: favoriteOverlay!,
-                    ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w700, fontSize: 15),
-                  ),
-                  const SizedBox(height: 4),
-                  if (year > 0 || genre.isNotEmpty || _voteCountLabel != null)
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 6,
-                      runSpacing: 2,
+                  // Pied du poster : badges (affinité / favori) au-dessus du
+                  // titre, qui repose sur un fond noir semi-transparent.
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (year > 0) Text('$year', style: metaStyle),
-                        if (genre.isNotEmpty) Text(genre, style: metaStyle),
-                        if (_voteCountLabel != null)
-                          Text(_voteCountLabel!, style: metaStyle),
+                        if ((matchPercent != null && matchPercent! > 0) ||
+                            favoriteOverlay != null)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(8, 0, 4, 4),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                if (matchPercent != null && matchPercent! > 0)
+                                  _AffinityBadge(percent: matchPercent!),
+                                const Spacer(),
+                                if (favoriteOverlay != null) favoriteOverlay!,
+                              ],
+                            ),
+                          ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 6,
+                          ),
+                          color: Colors.black.withValues(alpha: 0.6),
+                          child: LayoutBuilder(
+                            builder: (context, constraints) => Text(
+                              title,
+                              maxLines: 2,
+                              textAlign: TextAlign.center,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleSmall
+                                  ?.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: (constraints.maxWidth < 130
+                                            ? 11.5
+                                            : 14) *
+                                        fontScale,
+                                  ),
+                            ),
+                          ),
+                        ),
                       ],
                     ),
-                  if (overview != null && overview!.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      overview!,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                            fontSize: 11 * fontScale,
-                          ),
-                    ),
-                  ],
+                  ),
                 ],
               ),
             ),
+            if (showMeta &&
+                (year > 0 ||
+                    genre.isNotEmpty ||
+                    _voteCountLabel != null ||
+                    (overview != null && overview!.isNotEmpty)))
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (year > 0 || genre.isNotEmpty || _voteCountLabel != null)
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 6,
+                        runSpacing: 2,
+                        children: [
+                          if (year > 0) Text('$year', style: metaStyle),
+                          if (genre.isNotEmpty) Text(genre, style: metaStyle),
+                          if (_voteCountLabel != null)
+                            Text(_voteCountLabel!, style: metaStyle),
+                        ],
+                      ),
+                    if (overview != null && overview!.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        overview!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                              fontSize: 11 * fontScale,
+                            ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
           ],
         ),
       ),
@@ -304,11 +315,51 @@ class MediaCard extends ConsumerWidget {
   }
 }
 
-/// Badge d'affinité personnelle (matchmaking), ancré en bas à gauche du poster.
-///
-/// L'ancrage haut-droit porte déjà la note et le haut-gauche l'âge / NOUVEAU /
-/// rang ; le bas-droit est réservé au cœur favori. Le bas-gauche était donc le
-/// seul emplacement libre, et il laisse la ligne de méta (année, genre) nette.
+/// Badge circulaire à fond noir translucide, dimensionné d'après la largeur de
+/// la carte (30 à 46 dp) : le texte est mis à l'échelle pour rester lisible
+/// aussi bien sur une tuile de téléphone que sur une grille TV.
+class _CircleBadge extends StatelessWidget {
+  const _CircleBadge({required this.label, required this.ringColor});
+
+  final String label;
+  final Color ringColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.hasBoundedWidth ? constraints.maxWidth : 140;
+        final size = (width * 0.24).clamp(30.0, 46.0);
+        return Container(
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          padding: EdgeInsets.all(size * 0.08),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.black.withValues(alpha: 0.5),
+            border:
+                Border.all(color: ringColor.withValues(alpha: 0.9), width: 1.5),
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: size * 0.34,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Badge d'affinité personnelle (matchmaking), au pied du poster à gauche.
 class _AffinityBadge extends StatelessWidget {
   const _AffinityBadge({required this.percent});
 
@@ -316,29 +367,9 @@ class _AffinityBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: scheme.primary.withValues(alpha: 0.55)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.favorite, size: 11, color: scheme.primary),
-          const SizedBox(width: 3),
-          Text(
-            '$percent%',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
-      ),
+    return _CircleBadge(
+      label: '$percent%',
+      ringColor: Theme.of(context).colorScheme.primary,
     );
   }
 }

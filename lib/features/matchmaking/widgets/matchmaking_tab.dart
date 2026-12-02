@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:orbit_3d_flutter/core/widgets/poster_grid.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:orbit_3d_flutter/core/widgets/media_card.dart';
 import 'package:orbit_3d_flutter/features/matchmaking/matchmaking_screen.dart'
@@ -380,12 +381,7 @@ class _MatchmakingTabState extends ConsumerState<MatchmakingTab> {
     return GridView.builder(
       controller: _scrollController,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 200,
-        childAspectRatio: 0.62,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-      ),
+      gridDelegate: posterGridDelegate(context),
       itemCount: totalShown + (hasMore ? 1 : 0),
       itemBuilder: (context, index) {
         if (index == totalShown) {
@@ -417,12 +413,7 @@ class _MatchmakingTabState extends ConsumerState<MatchmakingTab> {
     return GridView.builder(
       controller: _scrollController,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 200,
-        childAspectRatio: 0.62,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-      ),
+      gridDelegate: posterGridDelegate(context),
       itemCount: totalShown + (hasMore ? 1 : 0),
       itemBuilder: (context, index) {
         if (index == totalShown) {
@@ -456,6 +447,7 @@ class _MatchmakingTabState extends ConsumerState<MatchmakingTab> {
       fallbackIcon:
           _isMovie ? Icons.movie_outlined : Icons.video_library_outlined,
       isNew: reco.isNew,
+      showMeta: false,
       matchPercent: matchPercent,
       onTap: () => openRecommendation(context, reco),
       // Appui long : décision « déjà vu » / « pas intéressé ».
