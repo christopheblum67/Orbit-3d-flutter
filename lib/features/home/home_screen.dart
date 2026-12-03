@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import 'package:orbit_3d_flutter/core/utils/device_type.dart';
+import 'package:orbit_3d_flutter/core/widgets/app_version_label.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_key_handler_wrapper.dart';
 import 'package:orbit_3d_flutter/features/startup/refresh_progress_screen.dart';
@@ -190,7 +191,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
               const Spacer(),
-              _ClockBlock(date: _capitalize(dateLabel), time: timeLabel),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _ClockBlock(date: _capitalize(dateLabel), time: timeLabel),
+                  const SizedBox(height: 2),
+                  const AppVersionLabel(),
+                ],
+              ),
             ],
           ),
           const SizedBox(height: 10),
