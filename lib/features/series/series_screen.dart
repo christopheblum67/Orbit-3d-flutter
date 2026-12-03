@@ -300,13 +300,6 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                                 child: CustomScrollView(
                                   cacheExtent: 250.0,
                                 slivers: [
-                                  SliverToBoxAdapter(
-                                    child: SectionHeader(
-                                      icon: Icons.auto_awesome,
-                                      title: l.series,
-                                      subtitle: '${visibleSeries.length} titres',
-                                    ),
-                                  ),
                                   SliverPadding(
                                     padding:
                                         EdgeInsets.fromLTRB(

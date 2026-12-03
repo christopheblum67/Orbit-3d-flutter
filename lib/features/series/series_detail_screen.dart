@@ -151,6 +151,7 @@ class _SeriesDetailContent extends ConsumerWidget {
     // Section « Reprendre » : épisodes avec une progression en cours
     // (0 < % regardé < 80 %), affichée au-dessus des saisons.
     final resumeEpisodes = _resumeEpisodesFor(ref);
+    final target = _targetEpisode(ref, resumeEpisodes);
     final resumeSliver = resumeEpisodes.isEmpty
         ? const SliverToBoxAdapter(child: SizedBox.shrink())
         : SliverToBoxAdapter(
@@ -190,6 +191,7 @@ class _SeriesDetailContent extends ConsumerWidget {
             total: episodesBySeason[season]!.length,
             compact: false,
             l: l,
+            target: target,
           ),
         ],
       );
@@ -203,6 +205,9 @@ class _SeriesDetailContent extends ConsumerWidget {
     // TabController (toujours en « tabulation »).
     return DefaultTabController(
       length: seasons.length,
+      initialIndex: target == null
+          ? 0
+          : seasons.indexOf(target.season).clamp(0, seasons.length - 1),
       child: Builder(
         builder: (context) {
           final tabController = DefaultTabController.of(context);
@@ -232,8 +237,33 @@ class _SeriesDetailContent extends ConsumerWidget {
                           indicatorColor: scheme.primary,
                           dividerColor: scheme.outlineVariant,
                           tabs: [
-                            for (final s in seasons)
-                              Tab(text: 'Saison $s'),
+                            // Focus initial D-pad sur la 1re saison ; OK/Entrée
+                            // sélectionne l'onglet, puis Bas atteint le 1er
+                            // épisode.
+                            for (var i = 0; i < seasons.length; i++)
+                              Tab(
+                                child: Focus(
+                                  autofocus: i == 0 && target == null,
+                                  onKeyEvent: (node, event) {
+                                    if (event is KeyDownEvent &&
+                                        (event.logicalKey ==
+                                                LogicalKeyboardKey.enter ||
+                                            event.logicalKey ==
+                                                LogicalKeyboardKey.select ||
+                                            event.logicalKey ==
+                                                LogicalKeyboardKey
+                                                    .numpadEnter ||
+                                            event.logicalKey ==
+                                                LogicalKeyboardKey
+                                                    .gameButtonA)) {
+                                      tabController.animateTo(i);
+                                      return KeyEventResult.handled;
+                                    }
+                                    return KeyEventResult.ignored;
+                                  },
+                                  child: Text('Saison ${seasons[i]}'),
+                                ),
+                              ),
                           ],
                         ),
                       ),
@@ -247,6 +277,7 @@ class _SeriesDetailContent extends ConsumerWidget {
                     total: episodesBySeason[season]!.length,
                     compact: true,
                     l: l,
+                    target: target,
                   ),
                 ],
               );
@@ -276,31 +307,44 @@ class _SeriesDetailContent extends ConsumerWidget {
   }
 
   int _seenCountFor(WidgetRef ref, List<Episode> episodes) {
-    final profile = ref.read(currentProfileProvider);
-    if (episodes.isEmpty) return 0;
     var seen = 0;
     for (final episode in episodes) {
-      final isVu = ref.read(watchedEpisodesProvider).containsKey(
-            WatchedEpisodeEntry.keyFor(
-              profileId: profile?.id ?? '',
-              seriesId: baseSeries.id,
-              season: episode.season,
-              episodeNumber: episode.episodeNumber,
-              episodeId: episode.id,
-            ),
-          );
-      if (isVu) {
-        seen++;
-        continue;
-      }
-      final progress = ref.watch(
-        playbackProgressProvider('episode-${episode.id}'),
-      );
-      if (progress != null && progress.fraction >= _autoWatchedThreshold) {
-        seen++;
-      }
+      if (_isSeen(ref, episode)) seen++;
     }
     return seen;
+  }
+
+  bool _isSeen(WidgetRef ref, Episode episode) {
+    final profile = ref.read(currentProfileProvider);
+    final isVu = ref.read(watchedEpisodesProvider).containsKey(
+          WatchedEpisodeEntry.keyFor(
+            profileId: profile?.id ?? '',
+            seriesId: baseSeries.id,
+            season: episode.season,
+            episodeNumber: episode.episodeNumber,
+            episodeId: episode.id,
+          ),
+        );
+    if (isVu) return true;
+    final progress = ref.watch(
+      playbackProgressProvider('episode-${episode.id}'),
+    );
+    return progress != null && progress.fraction >= _autoWatchedThreshold;
+  }
+
+  /// Épisode à focaliser : le dernier en cours de visionnage, sinon celui qui
+  /// suit le dernier épisode vu. `null` si la série n'a jamais été lue.
+  Episode? _targetEpisode(WidgetRef ref, List<Episode> resumeEpisodes) {
+    int compare(Episode a, Episode b) => a.season != b.season
+        ? a.season.compareTo(b.season)
+        : a.episodeNumber.compareTo(b.episodeNumber);
+    if (resumeEpisodes.isNotEmpty) {
+      return ([...resumeEpisodes]..sort(compare)).last;
+    }
+    final sorted = [...baseSeries.episodes]..sort(compare);
+    final lastSeen = sorted.lastIndexWhere((e) => _isSeen(ref, e));
+    if (lastSeen < 0) return null;
+    return sorted[lastSeen + 1 < sorted.length ? lastSeen + 1 : lastSeen];
   }
 
   /// Slivers d'une saison :
@@ -315,6 +359,7 @@ class _SeriesDetailContent extends ConsumerWidget {
     required int total,
     required bool compact,
     required AppLocalizations l,
+    Episode? target,
   }) {
     final seen = _seenCountFor(ref, episodes);
     final guests = detail.getGuestStarsForSeason(season);
@@ -347,11 +392,16 @@ class _SeriesDetailContent extends ConsumerWidget {
         sliver: SliverList.builder(
           itemCount: episodes.length,
           itemBuilder: (context, index) => _EpisodeTile(
+            key: ValueKey(
+              'ep-${episodes[index].id}-${target?.id == episodes[index].id}',
+            ),
             series: baseSeries,
             episode: episodes[index],
             // Focus initial D-pad TV sur le premier épisode de la saison
             // (hors onglets, où chaque tab reçoit sa propre insertion).
-            autofocus: !compact && index == 0,
+            autofocus: target != null
+                ? episodes[index].id == target.id
+                : !compact && index == 0,
           ),
         ),
       ),
@@ -745,6 +795,7 @@ class _ResumeSection extends ConsumerWidget {
 
 class _EpisodeTile extends ConsumerWidget {
   const _EpisodeTile({
+    super.key,
     required this.series,
     required this.episode,
     this.autofocus = false,

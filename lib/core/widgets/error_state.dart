@@ -62,6 +62,7 @@ class ErrorState extends StatelessWidget {
               if (onRetry != null) ...[
                 const SizedBox(height: 24),
                 FilledButton.icon(
+                  autofocus: true,
                   onPressed: onRetry,
                   icon: const Icon(Icons.refresh_rounded),
                   label: Text(l.retry),

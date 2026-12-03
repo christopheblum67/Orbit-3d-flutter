@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 // Voir `subtitleControllerProvider` plus bas — un `Provider` nu ne réveille
 // jamais ses `ref.watch`.
 import 'package:flutter_riverpod/legacy.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:orbit_3d_flutter/core/utils/epg_day_window.dart';
 import 'package:orbit_3d_flutter/core/utils/safe_async.dart';
@@ -520,6 +521,14 @@ final cloudflareSessionProvider = Provider<CloudflareSessionManager>((ref) {
 
 final playbackProgressProvider =
     Provider.family<PlaybackProgress?, String>((ref, id) {
+  // Se ré-évalue à chaque écriture Hive : au retour du lecteur (arrêt manuel),
+  // « Reprendre » s'active sans recharger l'écran.
+  if (Hive.isBoxOpen('playback_progress')) {
+    final sub = Hive.box<dynamic>('playback_progress')
+        .watch(key: id)
+        .listen((_) => ref.invalidateSelf());
+    ref.onDispose(sub.cancel);
+  }
   return ref.watch(playbackProgressServiceProvider).get(id);
 });
 

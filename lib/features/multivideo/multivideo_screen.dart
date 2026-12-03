@@ -222,7 +222,8 @@ class MultiVideoScreenState extends ConsumerState<MultiVideoScreen> {
           message: userFriendlyError(err),
           onRetry: () => ref.invalidate(liveChannelsProvider),
         ),
-        data: (channels) => _buildBody(context, channels, maxStreams, deviceProfile),
+        data: (channels) =>
+            _buildBody(context, channels, maxStreams, deviceProfile),
       ),
     );
   }
@@ -239,9 +240,8 @@ class MultiVideoScreenState extends ConsumerState<MultiVideoScreen> {
       return _EmptyMultiView(
         message: l.noChannelSelected,
         actionLabel: l.addChannel,
-        onAdd: channels.isEmpty
-            ? null
-            : () => _openPicker(channels, maxStreams),
+        onAdd:
+            channels.isEmpty ? null : () => _openPicker(channels, maxStreams),
       );
     }
 
@@ -399,10 +399,12 @@ class _ChannelPickerSheet extends StatelessWidget {
                 // Navigation D-pad TV : halo + Enter pour fermer la feuille.
                 TvFocus(
                   onActivate: () => Navigator.of(context).pop(),
-                  child: IconButton(
-                    icon: const Icon(Icons.close),
-                    tooltip: closeLabel,
-                    onPressed: () => Navigator.of(context).pop(),
+                  child: ExcludeFocus(
+                    child: IconButton(
+                      icon: const Icon(Icons.close),
+                      tooltip: closeLabel,
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
                   ),
                 ),
               ],
@@ -429,36 +431,40 @@ class _ChannelPickerSheet extends StatelessWidget {
                 final channel = channels[index];
                 final selected = isSelected(channel);
                 // Navigation D-pad TV : halo + Enter = ajouter/retirer.
+                // Un seul arrêt de focus par ligne : le `ListTile` interne est
+                // exclu, sinon le D-pad s'arrête deux fois (halo + fond).
                 return TvFocus(
                   autofocus: index == 0,
                   onActivate: () => onToggle(channel),
-                  child: ListTile(
-                    selected: selected,
-                    leading: Icon(
-                      Icons.live_tv_outlined,
-                      color: selected ? scheme.primary : null,
+                  child: ExcludeFocus(
+                    child: ListTile(
+                      selected: selected,
+                      leading: Icon(
+                        Icons.live_tv_outlined,
+                        color: selected ? scheme.primary : null,
+                      ),
+                      title: Text(
+                        channel.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: channel.groupLabel.isEmpty
+                          ? null
+                          : Text(
+                              channel.groupLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                      trailing: Icon(
+                        selected
+                            ? Icons.check_circle
+                            : Icons.add_circle_outline,
+                        color: selected
+                            ? scheme.primary
+                            : (canAddMore ? null : Colors.white24),
+                      ),
+                      onTap: () => onToggle(channel),
                     ),
-                    title: Text(
-                      channel.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    subtitle: channel.groupLabel.isEmpty
-                        ? null
-                        : Text(
-                            channel.groupLabel,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                    trailing: Icon(
-                      selected
-                          ? Icons.check_circle
-                          : Icons.add_circle_outline,
-                      color: selected
-                          ? scheme.primary
-                          : (canAddMore ? null : Colors.white24),
-                    ),
-                    onTap: () => onToggle(channel),
                   ),
                 );
               },
@@ -520,6 +526,11 @@ class _VideoTileState extends State<VideoTile> {
     }
   }
 
+  void _retry() {
+    setState(() => _failed = false);
+    _load();
+  }
+
   void _applyVolume() {
     final controller = _controller;
     if (controller == null || !controller.value.isInitialized) return;
@@ -543,7 +554,13 @@ class _VideoTileState extends State<VideoTile> {
     // décodage déborde.
     await PlayerProfileService.pushForDevice(widget.profile);
     if (!mounted || gen != _generation) return;
-    final controller = VideoPlayerController.networkUrl(Uri.parse(widget.url));
+    final controller = VideoPlayerController.networkUrl(
+      Uri.parse(widget.url),
+      // Sans `mixWithOthers`, chaque lecteur réclame le focus audio Android et
+      // met en pause celui qui l'avait : la 1re chaîne s'arrêtait dès que la
+      // 2e démarrait. Le son reste porté par la seule tuile active (volume).
+      videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+    );
     _controller = controller;
     controller.addListener(_onControllerUpdate);
     final result = await safeAsync<void>(
@@ -595,84 +612,97 @@ class _VideoTileState extends State<VideoTile> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: widget.onActivate,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ColoredBox(color: Colors.black, child: _buildVideo()),
-          if (widget.active)
-            IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border.all(color: _kAccent, width: 3),
-                ),
-              ),
-            ),
-          // Nom de la chaîne (bas-gauche)
-          Positioned(
-            left: 8,
-            right: 56,
-            bottom: 8,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Colors.black54,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  child: Text(
-                    widget.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: 12),
+    // Le son suit le focus (D-pad TV) : une tuile qui reçoit le focus devient
+    // active, les autres sont coupées via `_applyVolume`.
+    return Focus(
+      autofocus: widget.active,
+      onFocusChange: (focused) {
+        if (focused && !widget.active) widget.onActivate();
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onActivate,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ColoredBox(color: Colors.black, child: _buildVideo()),
+            if (widget.active)
+              IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border.all(color: _kAccent, width: 3),
                   ),
                 ),
               ),
-            ),
-          ),
-          // Indicateur son (haut-gauche) : la tuile active porte le son.
-          Positioned(
-            left: 8,
-            top: 8,
-            child: Tooltip(
-              message: l.activeAudio,
-              child: DecoratedBox(
-                decoration: const BoxDecoration(
-                  color: Colors.black54,
-                  shape: BoxShape.circle,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: Icon(
-                    widget.active ? Icons.volume_up : Icons.volume_off,
-                    size: 16,
-                    color: widget.active ? _kAccent : Colors.white54,
+            // Nom de la chaîne (bas-gauche)
+            Positioned(
+              left: 8,
+              right: 56,
+              bottom: 8,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Colors.black54,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    child: Text(
+                      widget.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontSize: 12),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          // Retirer cette tuile (haut-droite)
-          Positioned(
-            right: 4,
-            top: 4,
-            child: Tooltip(
-              message: l.removeChannel,
-              child: IconButton(
-                icon: const Icon(Icons.close, size: 18),
-                color: Colors.white,
-                onPressed: widget.onRemove,
+            // Indicateur son (haut-gauche) : la tuile active porte le son.
+            Positioned(
+              left: 8,
+              top: 8,
+              child: Tooltip(
+                message: l.activeAudio,
+                child: DecoratedBox(
+                  decoration: const BoxDecoration(
+                    color: Colors.black54,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: Icon(
+                      widget.active ? Icons.volume_up : Icons.volume_off,
+                      size: 16,
+                      color: widget.active ? _kAccent : Colors.white54,
+                    ),
+                  ),
+                ),
               ),
             ),
-          ),
-        ],
+            // Retirer cette tuile (haut-droite)
+            Positioned(
+              right: 4,
+              top: 4,
+              child: Tooltip(
+                message: l.removeChannel,
+                child: TvFocus(
+                  onActivate: widget.onRemove,
+                  child: ExcludeFocus(
+                    child: IconButton(
+                      icon: const Icon(Icons.close, size: 18),
+                      color: Colors.white,
+                      onPressed: widget.onRemove,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -691,10 +721,26 @@ class _VideoTileState extends State<VideoTile> {
     }
     if (_failed) {
       return Center(
-        child: Icon(
-          Icons.live_tv_rounded,
-          color: Theme.of(context).colorScheme.error,
-          size: 32,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.live_tv_rounded,
+              color: Theme.of(context).colorScheme.error,
+              size: 32,
+            ),
+            const SizedBox(height: 8),
+            TvFocus(
+              onActivate: _retry,
+              child: ExcludeFocus(
+                child: OutlinedButton.icon(
+                  onPressed: _retry,
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: Text(AppLocalizations.of(context).retry),
+                ),
+              ),
+            ),
+          ],
         ),
       );
     }

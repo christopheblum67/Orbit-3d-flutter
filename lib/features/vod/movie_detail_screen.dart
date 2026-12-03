@@ -395,7 +395,11 @@ class _MovieDetailContent extends ConsumerWidget {
           // Boutons Lecture — Wrap pour éviter le débordement en mode portrait.
           // FocusTraversalGroup + TvFocus : navigation D-pad télécommande TV,
           // autofocus sur « Lecture » (action principale).
+          // Focus initial : « Reprendre » si une progression existe, sinon
+          // « Démarrer ». La clé relance l'autofocus si la progression
+          // arrive après le premier affichage.
           FocusTraversalGroup(
+            key: ValueKey('movie-play-buttons-$hasProgress'),
             policy: OrderedTraversalPolicy(),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -406,7 +410,7 @@ class _MovieDetailContent extends ConsumerWidget {
                   alignment: WrapAlignment.center,
                   children: [
                     TvFocus(
-                      autofocus: true,
+                      autofocus: !hasProgress,
                       onActivate: () => _openPlayer(context),
                       child: FilledButton.icon(
                         onPressed: () => _openPlayer(context),
@@ -421,6 +425,7 @@ class _MovieDetailContent extends ConsumerWidget {
                       ),
                     ),
                     TvFocus(
+                      autofocus: hasProgress,
                       onActivate: hasProgress
                           ? () => _openPlayer(
                                 context,
