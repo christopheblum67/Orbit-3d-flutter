@@ -188,6 +188,30 @@ class _VodScreenState extends ConsumerState<VodScreen> {
     );
   }
 
+  List<Widget> _filterChips(BuildContext context, WidgetRef ref) {
+    const cats = <(String id, String label, IconData icon)>[
+      ('', 'Tous', Icons.filter_list),
+      ('fav', 'Favoris', Icons.favorite),
+      ('recent', 'Récents', Icons.history),
+    ];
+    final scheme = Theme.of(context).colorScheme;
+    return cats.map((c) {
+      final sel = _selectedCategoryId == c.$1;
+      return Tooltip(
+        message: c.$2,
+        child: IconButton(
+          icon: Icon(c.$3, size: 22),
+          onPressed: () => setState(() => _selectedCategoryId = c.$1),
+          style: IconButton.styleFrom(
+            foregroundColor: sel ? scheme.primary : scheme.onSurface,
+            backgroundColor:
+                sel ? scheme.primary.withValues(alpha: 0.12) : Colors.transparent,
+          ),
+        ),
+      );
+    }).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
