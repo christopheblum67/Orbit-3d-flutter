@@ -55,8 +55,21 @@ class MultiVideoScreen extends ConsumerStatefulWidget {
 }
 
 class MultiVideoScreenState extends ConsumerState<MultiVideoScreen> {
-  /// Chaînes affichées, dans l'ordre d'ajout.
-  final List<Channel> _selectedChannels = [];
+  /// Emplacements de diffusion (2 au minimum, vides au départ). Une entrée TV
+  /// est représentée par un pseudo-canal `tvinput://<id>`.
+  final List<Channel?> _slots = [null, null];
+  List<TvInputSource> _inputs = const [];
+
+  List<Channel> get _selectedChannels =>
+      _slots.whereType<Channel>().toList(growable: false);
+
+  @override
+  void initState() {
+    super.initState();
+    loadTvInputSources().then((inputs) {
+      if (mounted) setState(() => _inputs = inputs);
+    });
+  }
 
   /// Index de la tuile dont le son est actif.
   ///
@@ -89,7 +102,9 @@ class MultiVideoScreenState extends ConsumerState<MultiVideoScreen> {
   void disposeAllControllers() {
     if (_selectedChannels.isEmpty) return;
     setState(() {
-      _selectedChannels.clear();
+      _slots
+        ..clear()
+        ..addAll([null, null]);
       _activeIndex = 0;
     });
   }
@@ -98,19 +113,31 @@ class MultiVideoScreenState extends ConsumerState<MultiVideoScreen> {
       _selectedChannels.any((c) => c.id == channel.id);
 
   void _removeChannel(Channel channel) {
-    final index = _selectedChannels.indexWhere((c) => c.id == channel.id);
+    final index = _slots.indexWhere((c) => c?.id == channel.id);
     if (index < 0) return;
     setState(() {
-      _selectedChannels.removeAt(index);
-      if (_selectedChannels.isEmpty) {
-        _activeIndex = 0;
-      } else if (index < _activeIndex) {
-        // On a retiré une tuile AVANT la tuile active : elle a reculé d'un cran,
-        // sinon le son passerait à la mauvaise chaîne.
-        _activeIndex--;
-      } else if (_activeIndex >= _selectedChannels.length) {
-        _activeIndex = _selectedChannels.length - 1;
+      _slots[index] = null;
+      while (_slots.length > 2 && _slots.last == null) {
+        _slots.removeLast();
       }
+      if (_slots[_activeIndex.clamp(0, _slots.length - 1)] == null) {
+        final first = _slots.indexWhere((c) => c != null);
+        _activeIndex = first < 0 ? 0 : first;
+      }
+    });
+  }
+
+  /// Place [channel] dans l'emplacement [slot] (remplace l'existant).
+  void _assignSlot(int slot, Channel channel) {
+    final existing = _slots.indexWhere((c) => c?.id == channel.id);
+    if (existing == slot) return;
+    if (existing >= 0) {
+      HapticFeedback.mediumImpact();
+      return;
+    }
+    setState(() {
+      _slots[slot] = channel;
+      if (_slots.whereType<Channel>().length == 1) _activeIndex = slot;
     });
   }
 
@@ -119,29 +146,37 @@ class MultiVideoScreenState extends ConsumerState<MultiVideoScreen> {
       _removeChannel(channel);
       return;
     }
-    if (_selectedChannels.length >= maxStreams) {
-      HapticFeedback.mediumImpact();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content:
-                Text(AppLocalizations.of(context).multiMaxStreams(maxStreams))),
-      );
-      return;
+    var slot = _slots.indexWhere((c) => c == null);
+    if (slot < 0) {
+      if (_slots.length >= maxStreams) {
+        HapticFeedback.mediumImpact();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+              content: Text(
+                  AppLocalizations.of(context).multiMaxStreams(maxStreams))),
+        );
+        return;
+      }
+      _slots.add(null);
+      slot = _slots.length - 1;
     }
-    setState(() {
-      _selectedChannels.add(channel);
-      if (_selectedChannels.length == 1) _activeIndex = 0;
-    });
+    _assignSlot(slot, channel);
   }
 
   void _clearAll() {
     setState(() {
-      _selectedChannels.clear();
+      _slots
+        ..clear()
+        ..addAll([null, null]);
       _activeIndex = 0;
     });
   }
 
-  Future<void> _openPicker(List<Channel> channels, int maxStreams) async {
+  Future<void> _openPicker(
+    List<Channel> channels,
+    int maxStreams, {
+    int? slot,
+  }) async {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -156,8 +191,16 @@ class MultiVideoScreenState extends ConsumerState<MultiVideoScreen> {
           closeLabel: l.close,
           channels: channels,
           isSelected: _isSelected,
-          canAddMore: () => _selectedChannels.length < maxStreams,
-          onToggle: (channel) => _toggleChannel(channel, maxStreams),
+          canAddMore: () =>
+              slot != null || _slots.any((c) => c == null) || _slots.length < maxStreams,
+          onToggle: (channel) {
+            if (slot == null) {
+              _toggleChannel(channel, maxStreams);
+              return;
+            }
+            _assignSlot(slot, channel);
+            Navigator.of(sheetContext).pop();
+          },
         );
       },
     );
@@ -276,12 +319,7 @@ class MultiVideoScreenState extends ConsumerState<MultiVideoScreen> {
           message: userFriendlyError(err),
           onRetry: () => ref.invalidate(liveChannelsAllProvider),
         ),
-        data: (channels) => Column(
-          children: [
-            const MultiViewSourceBar(),
-            Expanded(child: _buildBody(context, channels, maxStreams)),
-          ],
-        ),
+        data: (channels) => _buildBody(context, channels, maxStreams),
       ),
     );
   }
@@ -291,22 +329,11 @@ class MultiVideoScreenState extends ConsumerState<MultiVideoScreen> {
     List<Channel> channels,
     int maxStreams,
   ) {
-    final l = AppLocalizations.of(context);
-
-    if (_selectedChannels.isEmpty) {
-      return _EmptyMultiView(
-        message: l.noChannelSelected,
-        actionLabel: l.addChannel,
-        onAdd:
-            channels.isEmpty ? null : () => _openPicker(channels, maxStreams),
-      );
-    }
-
     return LayoutBuilder(
       builder: (context, constraints) {
         final landscape = constraints.maxWidth >= constraints.maxHeight;
         final dims = multiViewGridDimensions(
-          _selectedChannels.length,
+          _slots.length,
           landscape: landscape,
         );
         final width = constraints.maxWidth / dims.columns;
@@ -314,14 +341,25 @@ class MultiVideoScreenState extends ConsumerState<MultiVideoScreen> {
         return Stack(
           children: [
             const Positioned.fill(child: ColoredBox(color: Colors.black)),
-            for (var index = 0; index < _selectedChannels.length; index++)
+            for (var index = 0; index < _slots.length; index++)
               Positioned(
-                key: ValueKey<String>(_selectedChannels[index].id),
+                key: ValueKey<String>(_slots[index]?.id ?? 'slot-$index'),
                 left: (index % dims.columns) * width,
                 top: (index ~/ dims.columns) * height,
                 width: width,
                 height: height,
-                child: _buildCell(index),
+                child: Column(
+                  children: [
+                    SlotSourceBar(
+                      inputs: _inputs,
+                      currentUrl: _slots[index]?.streamUrl,
+                      onPickIptv: () =>
+                          _openPicker(channels, maxStreams, slot: index),
+                      onPickInput: (input) => _assignInput(index, input),
+                    ),
+                    Expanded(child: _buildCell(index, channels, maxStreams)),
+                  ],
+                ),
               ),
           ],
         );
@@ -329,8 +367,47 @@ class MultiVideoScreenState extends ConsumerState<MultiVideoScreen> {
     );
   }
 
-  Widget _buildCell(int index) {
-    final channel = _selectedChannels[index];
+  void _assignInput(int slot, TvInputSource input) {
+    _assignSlot(
+      slot,
+      Channel(
+        id: 'tvinput:${input.id}',
+        name: input.label,
+        logoUrl: '',
+        streamUrl: '$kTvInputScheme${input.id}',
+        group: '',
+      ),
+    );
+  }
+
+  Widget _buildCell(int index, List<Channel> channels, int maxStreams) {
+    final channel = _slots[index];
+    if (channel == null) {
+      return Center(
+        child: FilledButton.icon(
+          autofocus: index == 0,
+          onPressed: channels.isEmpty
+              ? null
+              : () => _openPicker(channels, maxStreams, slot: index),
+          style: FilledButton.styleFrom(backgroundColor: _kAccent),
+          icon: const Icon(Icons.add_rounded, color: Colors.black),
+          label: Text(
+            AppLocalizations.of(context).addChannel,
+            style: const TextStyle(color: Colors.black),
+          ),
+        ),
+      );
+    }
+    if (channel.streamUrl.startsWith(kTvInputScheme)) {
+      return TvInputTile(
+        key: ValueKey<String>(channel.id),
+        inputId: channel.streamUrl.substring(kTvInputScheme.length),
+        title: channel.name,
+        active: index == _activeIndex,
+        onActivate: () => setState(() => _activeIndex = index),
+        onRemove: () => _removeChannel(channel),
+      );
+    }
     return VideoTile(
       key: ValueKey<String>(channel.id),
       index: index,
@@ -340,52 +417,6 @@ class MultiVideoScreenState extends ConsumerState<MultiVideoScreen> {
       active: index == _activeIndex,
       onActivate: () => setState(() => _activeIndex = index),
       onRemove: () => _removeChannel(channel),
-    );
-  }
-}
-
-/// État vide : aucune chaîne sélectionnée.
-class _EmptyMultiView extends StatelessWidget {
-  const _EmptyMultiView({
-    required this.message,
-    required this.actionLabel,
-    this.onAdd,
-  });
-
-  final String message;
-  final String actionLabel;
-  final VoidCallback? onAdd;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.grid_view_rounded, size: 56, color: _kAccent),
-            const SizedBox(height: 16),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: textTheme.titleMedium,
-            ),
-            const SizedBox(height: 20),
-            FilledButton.icon(
-              autofocus: true,
-              onPressed: onAdd,
-              style: FilledButton.styleFrom(backgroundColor: _kAccent),
-              icon: const Icon(Icons.add_rounded, color: Colors.black),
-              label: Text(
-                actionLabel,
-                style: const TextStyle(color: Colors.black),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

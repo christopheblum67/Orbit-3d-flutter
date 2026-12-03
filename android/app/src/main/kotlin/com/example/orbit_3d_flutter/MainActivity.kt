@@ -68,6 +68,8 @@ class MainActivity : FlutterActivity() {
         UpdateChannel.register(flutterEngine, this)
         RestartChannel.register(flutterEngine, this)
         TvInputChannel.register(flutterEngine, this)
+        flutterEngine.platformViewsController.registry
+            .registerViewFactory("orbit/tv_input_view", TvInputViewFactory())
         AppExitChannel.register(flutterEngine, this)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "orbit/cloudflare_cookies")
             .setMethodCallHandler { call, result ->

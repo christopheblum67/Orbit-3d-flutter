@@ -357,13 +357,12 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(VideoTile), findsOneWidget);
-    await tester.tap(find.byType(TextField));
-    await tester.enterText(find.byType(TextField), '');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FilledButton));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ListTile, 'Alpha'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(VideoTile), findsNWidgets(2));
-    await tester.tap(find.byTooltip('Fermer'));
     await tester.pumpAndSettle();
     final alpha = find.byWidgetPredicate(
         (widget) => widget is VideoTile && widget.title == 'Alpha');
@@ -434,7 +433,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.add_rounded).first);
+    await tester.tap(find.descendant(
+      of: find.byType(AppBar),
+      matching: find.byIcon(Icons.add_rounded),
+    ));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ListTile, 'Channel 0'));
     await tester.pump(const Duration(milliseconds: 200));
