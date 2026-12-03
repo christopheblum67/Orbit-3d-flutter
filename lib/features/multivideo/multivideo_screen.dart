@@ -475,10 +475,12 @@ class _ChannelPickerSheetState extends State<_ChannelPickerSheet> {
                   ),
                   TvFocus(
                     onActivate: () => Navigator.of(context).pop(),
-                    child: IconButton(
-                      icon: const Icon(Icons.close),
-                      tooltip: widget.closeLabel,
-                      onPressed: () => Navigator.of(context).pop(),
+                    child: ExcludeFocus(
+                      child: IconButton(
+                        icon: const Icon(Icons.close),
+                        tooltip: widget.closeLabel,
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
                     ),
                   ),
                 ],
@@ -514,7 +516,7 @@ class _ChannelPickerSheetState extends State<_ChannelPickerSheet> {
                             widget.onToggle(channel);
                             setState(() {});
                           },
-                          child: ListTile(
+                          child: ExcludeFocus(child: ListTile(
                             selected: selected,
                             leading: Icon(
                               Icons.live_tv_outlined,
@@ -549,7 +551,7 @@ class _ChannelPickerSheetState extends State<_ChannelPickerSheet> {
                               widget.onToggle(channel);
                               setState(() {});
                             },
-                          ),
+                          )),
                         );
                       },
                     ),
@@ -676,7 +678,10 @@ class _VideoTileState extends State<VideoTile> {
       return;
     }
 
-    final controller = VideoPlayerController.networkUrl(uri.getOrThrow());
+    final controller = VideoPlayerController.networkUrl(
+      uri.getOrThrow(),
+      videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+    );
     _controller = controller;
     controller.addListener(_onControllerUpdate);
     final result = await safeAsync<void>(
@@ -758,7 +763,8 @@ class _VideoTileState extends State<VideoTile> {
     final l = AppLocalizations.of(context);
     return Focus(
         onFocusChange: (focused) => setState(() => _focused = focused),
-        onKeyEvent: (_, event) {
+        onKeyEvent: (node, event) {
+          if (!node.hasPrimaryFocus) return KeyEventResult.ignored;
           if (event is KeyDownEvent &&
               (event.logicalKey == LogicalKeyboardKey.select ||
                   event.logicalKey == LogicalKeyboardKey.enter ||
@@ -843,10 +849,15 @@ class _VideoTileState extends State<VideoTile> {
                 top: 4,
                 child: Tooltip(
                   message: l.removeChannel,
-                  child: IconButton(
-                    icon: const Icon(Icons.close, size: 18),
-                    color: Colors.white,
-                    onPressed: widget.onRemove,
+                  child: TvFocus(
+                    onActivate: widget.onRemove,
+                    child: ExcludeFocus(
+                      child: IconButton(
+                        icon: const Icon(Icons.close, size: 18),
+                        color: Colors.white,
+                        onPressed: widget.onRemove,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -868,10 +879,12 @@ class _VideoTileState extends State<VideoTile> {
               style: const TextStyle(color: Colors.white),
             ),
             TextButton(
+              autofocus: true,
               onPressed: () {
                 setState(() {
-                  _load();
+                  _failed = false;
                 });
+                _load();
               },
               child: Text(l.retry),
             ),

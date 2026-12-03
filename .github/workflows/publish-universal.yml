@@ -1,0 +1,111 @@
+name: Publish APK universelle
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Nom de version (ex: 1.0.29)'
+        required: true
+      build_number:
+        description: 'Numero de build (ex: 30)'
+        required: true
+      release_notes:
+        description: 'Notes de version'
+        required: false
+        default: ''
+      prerelease:
+        description: 'Marquer comme pre-release'
+        type: boolean
+        default: false
+
+# Secrets requis (Settings > Secrets and variables > Actions) :
+#   TPMB (cle TMDB), ANDROID_KEYSTORE_BASE64 (upload-keystore.jks en base64),
+#   ANDROID_STORE_PASSWORD, ANDROID_KEY_PASSWORD, ANDROID_KEY_ALIAS
+jobs:
+  publish:
+    name: Build + release APK universelle
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Garde anti-regression : refuse de construire une base perimee
+      # (ex: main en retard de plusieurs semaines de travail).
+      - name: Verifier que la base n'est pas perimee
+        shell: bash
+        run: |
+          BASE=85d5455
+          if ! git merge-base --is-ancestor "$BASE" HEAD; then
+            echo "::error::Le commit $(git rev-parse --short HEAD) ne contient pas la base de reference $BASE (release 1.0.27). Mauvaise branche ? Build annule."
+            exit 1
+          fi
+          echo "Base OK: $(git rev-parse --short HEAD) sur ${GITHUB_REF_NAME}"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.2'
+          channel: 'stable'
+          cache: true
+
+      - name: Verifier les secrets
+        shell: bash
+        env:
+          TMDB: ${{ secrets.TPMB }}
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          SP: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KA: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          for v in TMDB KS SP KP KA; do
+            if [ -z "${!v}" ]; then echo "::error::Secret manquant ($v)"; exit 1; fi
+          done
+
+      - name: Preparer .env et signature
+        shell: bash
+        run: |
+          echo "TMDB_API_KEY=${{ secrets.TPMB }}" > .env
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/app/upload-keystore.jks
+          cat > android/key.properties <<EOF
+          storePassword=${{ secrets.ANDROID_STORE_PASSWORD }}
+          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
+          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
+          storeFile=upload-keystore.jks
+          EOF
+
+      - run: flutter pub get
+
+      - name: Build APK universelle
+        run: |
+          flutter build apk --release \
+            --build-name "${{ github.event.inputs.version_name }}" \
+            --build-number "${{ github.event.inputs.build_number }}"
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk dist/orbit-3d-universal.apk
+
+      - name: Verifier la signature
+        shell: bash
+        run: |
+          AS=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort | tail -1)
+          "$AS" verify --print-certs dist/orbit-3d-universal.apk | tee sig.txt
+          grep -q 856837ba79570f2bc2658766880e8fceb112439418b9c96554abe2428446fb2a sig.txt || { echo "::error::Signature inattendue"; exit 1; }
+
+      - name: Creer la release GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.event.inputs.version_name }}+${{ github.event.inputs.build_number }}
+          name: Orbit ${{ github.event.inputs.version_name }}
+          body: |
+            ${{ github.event.inputs.release_notes }}
+
+            Source : `${{ github.ref_name }}` @ `${{ github.sha }}`
+          files: dist/orbit-3d-universal.apk
+          prerelease: ${{ github.event.inputs.prerelease }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

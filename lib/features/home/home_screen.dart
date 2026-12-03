@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_key_handler_wrapper.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
 import 'package:orbit_3d_flutter/core/widgets/home_clock.dart';
+import 'package:orbit_3d_flutter/core/widgets/app_version_label.dart';
 import 'package:orbit_3d_flutter/core/services/refresh_freshness.dart';
 import 'package:orbit_3d_flutter/core/widgets/profile_avatar.dart';
 import 'package:orbit_3d_flutter/features/startup/refresh_progress_screen.dart';
@@ -677,9 +678,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         const SizedBox(width: 8),
         _ProfileShortcut(focusNode: _profileFocus),
         const SizedBox(width: 8),
-        _SettingsShortcut(
-          focusNode: _settingsFocus,
-          onPressed: () => context.go('/settings'),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            _SettingsShortcut(
+              focusNode: _settingsFocus,
+              onPressed: () => context.go('/settings'),
+            ),
+            const SizedBox(height: 2),
+            const AppVersionLabel(),
+          ],
         ),
       ],
     );

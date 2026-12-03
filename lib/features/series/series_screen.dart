@@ -645,13 +645,6 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                             controller: scrollController,
                             cacheExtent: 900,
                             slivers: [
-                              SliverToBoxAdapter(
-                                child: SectionHeader(
-                                  icon: Icons.auto_awesome,
-                                  title: l.series,
-                                  subtitle: '${visibleSeries.length} titres',
-                                ),
-                              ),
                               SliverPadding(
                                 padding:
                                     const EdgeInsets.fromLTRB(16, 8, 16, 16),
