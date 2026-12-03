@@ -33,6 +33,7 @@ class LiveTvScreen extends ConsumerStatefulWidget {
 
 class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
   String _selectedGroup = '';
+  String _query = '';
   final TextEditingController _searchController = TextEditingController();
 
   /// Chaîne ouverte dans la vue de navigation (aperçu live + EPG), ou `null`
@@ -172,7 +173,13 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
               return const <Channel>[];
             }
   
-            visibleChannels = channelsFor(_selectedGroup);
+            final query = _query.trim().toLowerCase();
+            final groupChannels = channelsFor(_selectedGroup);
+            visibleChannels = query.isEmpty
+                ? groupChannels
+                : groupChannels
+                    .where((c) => c.name.toLowerCase().contains(query))
+                    .toList();
   
             // Vue de navigation : elle prime sur la grille, et se referme au
             // retour arrière.
