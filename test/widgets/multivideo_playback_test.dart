@@ -455,7 +455,7 @@ void main() {
     await tester.pump();
     expect(platform.created, [1, 2, 3]);
     expect(platform.disposed, isEmpty);
-    expect(configCalls, 1);
+    expect(configCalls, 2);
     await tester.tap(find.widgetWithText(ListTile, 'Channel 3'));
     await tester.pump(const Duration(milliseconds: 50));
     expect(platform.created, [1, 2, 3]);

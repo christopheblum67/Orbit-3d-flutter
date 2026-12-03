@@ -14,6 +14,7 @@ import 'package:orbit_3d_flutter/models/channel.dart';
 import 'package:orbit_3d_flutter/core/utils/safe_async.dart';
 import 'package:orbit_3d_flutter/core/widgets/widgets.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
+import 'package:orbit_3d_flutter/features/multivideo/multiview_source_bar.dart';
 import 'package:orbit_3d_flutter/core/widgets/dpad_search_field.dart';
 import 'package:orbit_3d_flutter/services/user_friendly_error.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
@@ -275,7 +276,12 @@ class MultiVideoScreenState extends ConsumerState<MultiVideoScreen> {
           message: userFriendlyError(err),
           onRetry: () => ref.invalidate(liveChannelsAllProvider),
         ),
-        data: (channels) => _buildBody(context, channels, maxStreams),
+        data: (channels) => Column(
+          children: [
+            const MultiViewSourceBar(),
+            Expanded(child: _buildBody(context, channels, maxStreams)),
+          ],
+        ),
       ),
     );
   }
