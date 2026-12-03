@@ -76,6 +76,13 @@ jobs:
           mkdir -p dist
           cp build/app/outputs/flutter-apk/app-release.apk dist/orbit-3d-universal.apk
 
+      - name: Verifier la signature
+        shell: bash
+        run: |
+          AS=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort | tail -1)
+          "$AS" verify --print-certs dist/orbit-3d-universal.apk | tee sig.txt
+          grep -q 856837ba79570f2bc2658766880e8fceb112439418b9c96554abe2428446fb2a sig.txt || { echo "::error::Signature inattendue"; exit 1; }
+
       - name: Creer la release GitHub
         uses: softprops/action-gh-release@v2
         with:

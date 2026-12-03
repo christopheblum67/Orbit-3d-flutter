@@ -8,7 +8,10 @@ plugins {
 // Identifiants de signature release (android/key.properties, gitignoré).
 // Sans ce fichier, le build sort en clé DEBUG : installable mais refusé par le
 // Play Store, et non re-signable en production.
-def keystorePropertiesFile = rootProject.file("android/key.properties")
+def keystorePropertiesFile = [
+    rootProject.file("key.properties"),
+    rootProject.file("android/key.properties"),
+].find { it.exists() } ?: rootProject.file("key.properties")
 def keystoreProperties = new Properties()
 if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
@@ -51,7 +54,12 @@ android {
             keyAlias = keystoreProperties['keyAlias']
             keyPassword = keystoreProperties['keyPassword']
             storeFile = keystoreProperties['storeFile']
-                ? file(keystoreProperties['storeFile'])
+                ? [
+                    file(keystoreProperties['storeFile']),
+                    rootProject.file(keystoreProperties['storeFile']),
+                    rootProject.file("app/" + keystoreProperties['storeFile']),
+                    rootProject.projectDir.parentFile.toPath().resolve(keystoreProperties['storeFile']).toFile(),
+                ].find { it.exists() }
                 : null
             storePassword = keystoreProperties['storePassword']
         }
