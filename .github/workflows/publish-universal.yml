@@ -19,7 +19,7 @@ on:
         default: false
 
 # Secrets requis (Settings > Secrets and variables > Actions) :
-#   TMDB_API_KEY, ANDROID_KEYSTORE_BASE64 (upload-keystore.jks en base64),
+#   TPMB (cle TMDB), ANDROID_KEYSTORE_BASE64 (upload-keystore.jks en base64),
 #   ANDROID_STORE_PASSWORD, ANDROID_KEY_PASSWORD, ANDROID_KEY_ALIAS
 jobs:
   publish:
@@ -44,7 +44,7 @@ jobs:
       - name: Verifier les secrets
         shell: bash
         env:
-          TMDB: ${{ secrets.TMDB_API_KEY }}
+          TMDB: ${{ secrets.TPMB }}
           KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           SP: ${{ secrets.ANDROID_STORE_PASSWORD }}
           KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
@@ -57,7 +57,7 @@ jobs:
       - name: Preparer .env et signature
         shell: bash
         run: |
-          echo "TMDB_API_KEY=${{ secrets.TMDB_API_KEY }}" > .env
+          echo "TMDB_API_KEY=${{ secrets.TPMB }}" > .env
           echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/app/upload-keystore.jks
           cat > android/key.properties <<EOF
           storePassword=${{ secrets.ANDROID_STORE_PASSWORD }}
