@@ -154,7 +154,7 @@ void main() {
                       key: ValueKey(index),
                       index: index,
                       url: 'https://example.test/$index',
-                      waitForStartup: () async {},
+                      waitForStartup: (_) async {},
                       title: '$index',
                       active: index == 0,
                       onActivate: () {},
@@ -214,7 +214,7 @@ void main() {
             body: VideoTile(
               index: 2,
               url: url,
-              waitForStartup: () async {},
+              waitForStartup: (_) async {},
               title: 'Test',
               active: true,
               onActivate: () {},
@@ -254,7 +254,7 @@ void main() {
             body: VideoTile(
               index: 0,
               url: url,
-              waitForStartup: () async {},
+              waitForStartup: (_) async {},
               title: 'Test',
               active: true,
               onActivate: () {},

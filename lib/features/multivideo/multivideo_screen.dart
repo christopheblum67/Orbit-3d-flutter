@@ -62,22 +62,20 @@ class MultiVideoScreenState extends ConsumerState<MultiVideoScreen> {
   /// Toutes les tuiles jouent en continu (« simultanément »), mais une seule
   /// porte le son : sans cela, quatre flux parlaient en même temps.
   int _activeIndex = 0;
-  Future<void>? _playerConfiguration;
   Future<void> _startupQueue = Future<void>.value();
 
-  Future<void> _waitForStartup() {
-    final configuration = _playerConfiguration ??=
-        PlayerProfileService.pushForDevice(ref.read(deviceProfileProvider));
-    final turn = _startupQueue.then((_) async {
-      try {
-        await configuration;
-      } catch (_) {
-        if (identical(_playerConfiguration, configuration)) {
-          _playerConfiguration = null;
-        }
-        rethrow;
-      }
-    });
+  /// Le décodeur matériel de certaines TV (Realtek) n'existe qu'en un seul
+  /// exemplaire : un second lecteur matériel le « récupère » et fait échouer le
+  /// premier. Seule la 1re tuile garde le décodeur matériel, les autres
+  /// passent en décodage logiciel (mode 2).
+  Future<void> _waitForStartup(int index) {
+    final profile = ref.read(deviceProfileProvider);
+    final turn = _startupQueue.then(
+      (_) => PlayerProfileService.pushForDevice(
+        profile,
+        decoderModeOverride: index == 0 ? null : 2,
+      ),
+    );
     _startupQueue = turn.then(
       (_) => Future<void>.delayed(const Duration(milliseconds: 150)),
       onError: (Object _, StackTrace __) =>
@@ -222,12 +220,6 @@ class MultiVideoScreenState extends ConsumerState<MultiVideoScreen> {
     ref.listen(deviceProfileProvider, (previous, next) {
       if (previous == next) return;
       disposeAllControllers();
-      final configuration = _playerConfiguration;
-      if (configuration != null) {
-        _playerConfiguration = configuration.then(
-          (_) => PlayerProfileService.pushForDevice(next),
-        );
-      }
     });
     final channelsAsync = ref.watch(liveChannelsProvider);
     final deviceProfile = ref.watch(deviceProfileProvider);
@@ -583,7 +575,7 @@ class VideoTile extends StatefulWidget {
   final int index;
   final String url;
 
-  final Future<void> Function() waitForStartup;
+  final Future<void> Function(int index) waitForStartup;
   final String title;
   final bool active;
   final VoidCallback onActivate;
@@ -659,7 +651,7 @@ class _VideoTileState extends State<VideoTile> {
     }
 
     final startup = await safeAsync<void>(
-      widget.waitForStartup,
+      () => widget.waitForStartup(widget.index),
       context: 'MultiVideoScreen._VideoTileState.configure',
     );
 
