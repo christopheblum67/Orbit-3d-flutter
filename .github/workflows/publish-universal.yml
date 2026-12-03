@@ -1,0 +1,88 @@
+name: Publish APK universelle
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Nom de version (ex: 1.0.29)'
+        required: true
+      build_number:
+        description: 'Numero de build (ex: 30)'
+        required: true
+      release_notes:
+        description: 'Notes de version'
+        required: false
+        default: ''
+      prerelease:
+        description: 'Marquer comme pre-release'
+        type: boolean
+        default: false
+
+# Secrets requis (Settings > Secrets and variables > Actions) :
+#   TPMB (cle TMDB), ANDROID_KEYSTORE_BASE64 (upload-keystore.jks en base64),
+#   ANDROID_STORE_PASSWORD, ANDROID_KEY_PASSWORD, ANDROID_KEY_ALIAS
+jobs:
+  publish:
+    name: Build + release APK universelle
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.2'
+          channel: 'stable'
+          cache: true
+
+      - name: Verifier les secrets
+        shell: bash
+        env:
+          TMDB: ${{ secrets.TPMB }}
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          SP: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KA: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          for v in TMDB KS SP KP KA; do
+            if [ -z "${!v}" ]; then echo "::error::Secret manquant ($v)"; exit 1; fi
+          done
+
+      - name: Preparer .env et signature
+        shell: bash
+        run: |
+          echo "TMDB_API_KEY=${{ secrets.TPMB }}" > .env
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/app/upload-keystore.jks
+          cat > android/key.properties <<EOF
+          storePassword=${{ secrets.ANDROID_STORE_PASSWORD }}
+          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
+          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
+          storeFile=upload-keystore.jks
+          EOF
+
+      - run: flutter pub get
+
+      - name: Build APK universelle
+        run: |
+          flutter build apk --release \
+            --build-name "${{ github.event.inputs.version_name }}" \
+            --build-number "${{ github.event.inputs.build_number }}"
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk dist/orbit-3d-universal.apk
+
+      - name: Creer la release GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.event.inputs.version_name }}+${{ github.event.inputs.build_number }}
+          name: Orbit ${{ github.event.inputs.version_name }}
+          body: ${{ github.event.inputs.release_notes }}
+          files: dist/orbit-3d-universal.apk
+          prerelease: ${{ github.event.inputs.prerelease }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

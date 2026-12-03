@@ -79,6 +79,7 @@ class EpisodeDetailScreen extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final progress = ref.watch(playbackProgressProvider(_progressId));
     final hasProgress = progress?.hasProgress ?? false;
+    final canResume = hasProgress && episode.streamUrl.isNotEmpty;
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -172,12 +173,13 @@ class EpisodeDetailScreen extends ConsumerWidget {
             // Boutons Lecture / Reprendre : navigation D-pad TV avec
             // autofocus sur l'action principale (Lecture).
             FocusTraversalGroup(
+              key: ValueKey('episode-play-buttons-$canResume'),
               policy: OrderedTraversalPolicy(),
               child: Row(
                 children: [
                   Expanded(
                     child: TvFocus(
-                      autofocus: true,
+                      autofocus: !canResume,
                       onActivate: () => _openPlayer(context, ref),
                       child: FilledButton.icon(
                         onPressed: () => _openPlayer(context, ref),
@@ -193,6 +195,7 @@ class EpisodeDetailScreen extends ConsumerWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: TvFocus(
+                      autofocus: canResume,
                       onActivate: hasProgress && episode.streamUrl.isNotEmpty
                           ? () => _openPlayer(
                                 context,
