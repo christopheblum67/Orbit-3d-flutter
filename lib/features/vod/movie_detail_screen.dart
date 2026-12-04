@@ -105,6 +105,25 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
     });
   }
 
+  bool _initialFocusDone = false;
+  bool _initialFocusScheduled = false;
+
+  /// Focus initial sur « Reprendre » (progression existante) ou « Démarrer »,
+  /// dès que les boutons existent (le détail se charge après l'ouverture).
+  void _focusInitialButton() {
+    if (_initialFocusDone || _initialFocusScheduled || !mounted) return;
+    _initialFocusScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _initialFocusScheduled = false;
+      if (!mounted || _initialFocusDone) return;
+      if (ModalRoute.of(context)?.isCurrent != true) return;
+      final target = _hasProgress ? _resumeFocus : _startFocus;
+      if (target.context == null || !target.canRequestFocus) return;
+      _initialFocusDone = true;
+      _focusPlaybackButton(target);
+    });
+  }
+
   void _onPlayerReturned() {
     if (!mounted) return;
     _waitingForResumeFocus = true;
@@ -154,6 +173,7 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
           )
         : sourceMovie;
     _focusResumeIfReady();
+    _focusInitialButton();
 
     return Scaffold(
       appBar: AppBar(

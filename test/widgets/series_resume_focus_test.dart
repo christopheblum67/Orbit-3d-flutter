@@ -70,7 +70,7 @@ void main() {
     _expectFocusedEpisode(tester, 'S02E01');
   });
 
-  testWidgets('without history focuses the first episode of the latest season',
+  testWidgets('without history focuses the first episode of the first season',
       (tester) async {
     await _openSeriesDetail(
       tester,
@@ -81,8 +81,8 @@ void main() {
       ],
     );
 
-    expect(find.text('Saison 2'), findsOneWidget);
-    _expectFocusedEpisode(tester, 'S02E01');
+    expect(find.text('Saison 1'), findsWidgets);
+    _expectFocusedEpisode(tester, 'S01E01');
   });
 }
 

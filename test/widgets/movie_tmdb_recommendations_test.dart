@@ -170,12 +170,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.select);
       await tester.pumpAndSettle();
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-      await tester.pumpAndSettle();
       final playback = find.text(hasProgress ? 'Reprendre' : 'Démarrer');
       expect(Focus.of(tester.element(playback)).hasPrimaryFocus, isTrue,
-          reason:
-              'first down must stop on playback, not cast or recommendations');
+          reason: 'playback button is focused automatically on opening');
       expect(tester.getRect(playback).bottom, lessThanOrEqualTo(540));
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pumpAndSettle();
@@ -226,8 +223,6 @@ void main() {
     loaded.complete(MovieDetail.fromMovie(movie).copyWith(cast: [
       Actor(id: '1', name: 'Acteur test', character: '', profilePath: ''),
     ]));
-    await tester.pumpAndSettle();
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
     expect(Focus.of(tester.element(find.text('Démarrer'))).hasPrimaryFocus,
         isTrue);

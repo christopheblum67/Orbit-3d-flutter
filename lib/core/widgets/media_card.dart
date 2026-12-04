@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:orbit_3d_flutter/core/widgets/app_card.dart';
@@ -223,6 +225,10 @@ class MediaCard extends ConsumerWidget {
                             ) ??
                             _PosterFallback(scheme: scheme, icon: fallbackIcon),
                   ),
+                  // Poster + titre d'abord ; les badges arrivent juste après.
+                  Positioned.fill(
+                    child: _DeferredBadges(
+                      children: [
                   if (topBadge != null ||
                       (ageLabel != null && ageLabel!.isNotEmpty) ||
                       isNew)
@@ -331,6 +337,9 @@ class MediaCard extends ConsumerWidget {
                       top: 8,
                       child: _RatingBadge(rating: rating),
                     ),
+                      ],
+                    ),
+                  ),
                   if (!titleOverlay && favoriteOverlay != null)
                     Positioned(
                       right: 4,
@@ -362,12 +371,15 @@ class MediaCard extends ConsumerWidget {
                                       children: [
                                         if (matchPercent != null &&
                                             matchPercent! > 0)
-                                          _CircleBadge(
-                                            label: '$matchPercent%',
-                                            color: scheme.primary,
-                                            fontSize: 13.2,
-                                            size: 30.8,
-                                            fontWeight: FontWeight.w900,
+                                          _DeferredBadge(
+                                            placeholderSize: 30.8,
+                                            child: _CircleBadge(
+                                              label: '$matchPercent%',
+                                              color: scheme.primary,
+                                              fontSize: 13.2,
+                                              size: 30.8,
+                                              fontWeight: FontWeight.w900,
+                                            ),
                                           ),
                                         const Spacer(),
                                         if (favoriteOverlay != null)
@@ -471,6 +483,76 @@ class MediaCard extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Affiche ses badges un court instant après le poster et le titre, pour que
+/// la jaquette apparaisse d'abord seule.
+class _DeferredBadges extends StatefulWidget {
+  const _DeferredBadges({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  State<_DeferredBadges> createState() => _DeferredBadgesState();
+}
+
+class _DeferredBadgesState extends State<_DeferredBadges> {
+  bool _ready = false;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) setState(() => _ready = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_ready) return const SizedBox.shrink();
+    return Stack(children: widget.children);
+  }
+}
+
+class _DeferredBadge extends StatefulWidget {
+  const _DeferredBadge({required this.child, required this.placeholderSize});
+
+  final Widget child;
+  final double placeholderSize;
+
+  @override
+  State<_DeferredBadge> createState() => _DeferredBadgeState();
+}
+
+class _DeferredBadgeState extends State<_DeferredBadge> {
+  bool _ready = false;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) setState(() => _ready = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _ready
+      ? widget.child
+      : SizedBox.square(dimension: widget.placeholderSize);
 }
 
 /// Badge rond (note ou affinité) : fond noir translucide, anneau coloré, texte

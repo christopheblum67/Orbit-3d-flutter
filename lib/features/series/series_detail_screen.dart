@@ -440,10 +440,7 @@ class _SeriesDetailContentState extends ConsumerState<_SeriesDetailContent> {
   Episode? _episodeToFocus(WidgetRef ref, List<Episode> episodes) {
     if (episodes.isEmpty) return null;
 
-    Episode latestSeasonStart() {
-      final latestSeason = episodes.last.season;
-      return episodes.firstWhere((episode) => episode.season == latestSeason);
-    }
+    Episode latestSeasonStart() => episodes.first;
 
     final profileId = ref.watch(currentProfileProvider)?.id ?? '';
     if (profileId.isEmpty) return latestSeasonStart();

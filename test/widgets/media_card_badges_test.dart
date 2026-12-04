@@ -146,6 +146,7 @@ void main() {
         ),
       ),
     );
+    await tester.pump(const Duration(milliseconds: 400));
     final rating = tester.getRect(find.text('7.5'));
     final affinity = tester.getRect(find.text('87%'));
     final age = tester.getRect(find.text('12+'));
@@ -182,6 +183,7 @@ void main() {
         ),
       ),
     );
+    await tester.pump(const Duration(milliseconds: 400));
     expect(tester.getRect(find.text('1')).bottom,
         lessThan(tester.getRect(find.text('12+')).top));
     expect(tester.getRect(find.text('12+')).bottom,
