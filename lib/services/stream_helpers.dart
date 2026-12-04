@@ -1,12 +1,31 @@
 import 'package:orbit_3d_flutter/core/utils/safe_async.dart';
 
 Future<void> _probeTail = Future<void>.value();
+int _playerSessions = 0;
+
+/// Une seule session de lecture à la fois (live, film, série, replay) : les
+/// sondes temporaires sont refusées pendant qu'un lecteur est ouvert, et le
+/// lecteur attend la fin d'une sonde en cours avant de créer son contrôleur.
+/// Deux ExoPlayer simultanés saturent l'unique décodeur matériel de certaines
+/// TV et font planter l'appli (SIGSEGV natif).
+void acquirePlayerSession() => _playerSessions++;
+
+void releasePlayerSession() {
+  if (_playerSessions > 0) _playerSessions--;
+}
+
+Future<void> waitForProbesIdle() => _probeTail;
 
 /// Exécute les sondes de pistes (contrôleur vidéo temporaire) l'une après
-/// l'autre : deux ExoPlayer simultanés saturent l'unique décodeur matériel de
-/// certaines TV et font planter l'appli (SIGSEGV natif).
-Future<T> runSerializedProbe<T>(Future<T> Function() probe) {
-  final result = _probeTail.then((_) => probe());
+/// l'autre, et seulement si aucun lecteur n'est ouvert ([fallback] sinon).
+Future<T> runSerializedProbe<T>(
+  Future<T> Function() probe, {
+  required T fallback,
+}) {
+  final result = _probeTail.then<T>((_) async {
+    if (_playerSessions > 0) return fallback;
+    return probe();
+  });
   _probeTail = result.then<void>((_) {}, onError: (_) {});
   return result;
 }

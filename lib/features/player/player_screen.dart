@@ -276,6 +276,7 @@ class PlayerScreenState extends ConsumerState<PlayerScreen>
     super.initState();
     ScreenAwakeManager.instance.setActive(this, true);
     _refreshLease = PlaybackRefreshGate.instance.acquire();
+    acquirePlayerSession();
     _progressWriter =
         PlaybackProgressWriter(ref.read(playbackProgressServiceProvider));
     _subtitleController = ref.read(subtitleControllerProvider);
@@ -368,6 +369,7 @@ class PlayerScreenState extends ConsumerState<PlayerScreen>
     unawaited(_externalResultsSubscription?.cancel());
     _embeddedScanner.stop();
     _refreshLease.release();
+    releasePlayerSession();
     WidgetsBinding.instance.removeObserver(this);
     _restoreSystemUi();
     _footerTimer?.cancel();
@@ -1021,6 +1023,10 @@ class PlayerScreenState extends ConsumerState<PlayerScreen>
           return false;
         }
       }
+      // Une seule session de lecture : on attend la fin d'une sonde de pistes
+      // en cours avant d'ouvrir le décodeur.
+      await waitForProbesIdle();
+      if (!mounted || gen != _generation) return false;
       final controller = widget.isLocalFile
           ? VideoPlayerController.file(
               url.startsWith('file:')

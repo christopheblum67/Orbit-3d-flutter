@@ -15,7 +15,10 @@ class StreamAudioTracksService {
   /// Retourne une liste de paires (codeLangue, nomAffichage) uniques.
   /// Ex: [('fr', 'Français'), ('en', 'English')]
   static Future<List<(String, String)>> fetchAudioTracks(String streamUrl) =>
-      runSerializedProbe(() => _fetchAudioTracks(streamUrl));
+      runSerializedProbe(
+        () => _fetchAudioTracks(streamUrl),
+        fallback: const [],
+      );
 
   static Future<List<(String, String)>> _fetchAudioTracks(
     String streamUrl,
