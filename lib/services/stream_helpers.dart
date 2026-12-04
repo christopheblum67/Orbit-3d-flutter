@@ -1,5 +1,16 @@
 import 'package:orbit_3d_flutter/core/utils/safe_async.dart';
 
+Future<void> _probeTail = Future<void>.value();
+
+/// Exécute les sondes de pistes (contrôleur vidéo temporaire) l'une après
+/// l'autre : deux ExoPlayer simultanés saturent l'unique décodeur matériel de
+/// certaines TV et font planter l'appli (SIGSEGV natif).
+Future<T> runSerializedProbe<T>(Future<T> Function() probe) {
+  final result = _probeTail.then((_) => probe());
+  _probeTail = result.then<void>((_) {}, onError: (_) {});
+  return result;
+}
+
 const playbackUserAgents = <String>[
   'Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Mobile Safari/537.36',
   'Orbit3D/1.0 (Linux; Android 14; FireTV) ExoPlayerLib/2.19.1',

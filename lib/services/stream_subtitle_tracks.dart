@@ -34,7 +34,10 @@ class StreamSubtitleTracksService {
   ///
   /// Retourne des paires `(codeLangue, nomAffichage)` uniques.
   /// Ex: `[('fr', 'Français'), ('en', 'Anglais')]`.
-  static Future<List<(String, String)>> fetchSubtitleTracks(
+  static Future<List<(String, String)>> fetchSubtitleTracks(String streamUrl) =>
+      runSerializedProbe(() => _fetchSubtitleTracks(streamUrl));
+
+  static Future<List<(String, String)>> _fetchSubtitleTracks(
     String streamUrl,
   ) async {
     if (!isLikelyStreamUrl(streamUrl)) return const [];
