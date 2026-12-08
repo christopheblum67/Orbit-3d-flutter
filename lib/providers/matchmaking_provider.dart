@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:orbit_3d_flutter/core/utils/staged_load.dart';
 import 'package:orbit_3d_flutter/models/favorite_entry.dart';
 import 'package:orbit_3d_flutter/models/movie.dart';
 import 'package:orbit_3d_flutter/models/movie_compact.dart';
@@ -1039,6 +1040,8 @@ final movieRealGenreProvider =
     return q.catalogGenre;
   }
 
+  // Étage 2 : les badges passent après la jaquette du catalogue.
+  if (!await StagedLoad.wait(ref, StagedLoad.badges)) return q.catalogGenre;
   final entry = await tmdb.searchMovieLight(
     q.title,
     year: q.year > 0 ? q.year : null,
@@ -1105,6 +1108,7 @@ final seriesRealGenreProvider =
   // un genre (ex. « Drame ») cache les genres TMDB réels, plus riches (ex.
   // « Drame, Fantastique, Action & Aventure »). C'est ce qui laissait
   // « Avatar : Seven Havens » à 33 % alors que TMDB le classe différemment.
+  if (!await StagedLoad.wait(ref, StagedLoad.badges)) return q.catalogGenre;
   final entry = await tmdb.searchTvLight(
     q.title,
     year: q.year > 0 ? q.year : null,

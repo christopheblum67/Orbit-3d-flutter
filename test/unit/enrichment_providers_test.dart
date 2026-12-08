@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orbit_3d_flutter/core/utils/staged_load.dart';
 import 'package:orbit_3d_flutter/models/movie.dart';
 import 'package:orbit_3d_flutter/models/movie_detail.dart';
 import 'package:orbit_3d_flutter/models/series.dart';
@@ -226,6 +227,10 @@ void main() {
       for (final movie in movies)
         container.listen(public.movieXtreamPosterProvider(movie), (_, __) {}),
     ];
+    await container.pump();
+    await Future<void>.delayed(
+      StagedLoad.fallbackPoster + const Duration(milliseconds: 50),
+    );
     await container.pump();
     expect(api.calls, hasLength(3));
     listeners.last.close();

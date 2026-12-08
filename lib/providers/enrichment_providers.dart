@@ -3,6 +3,7 @@ import 'dart:collection';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:orbit_3d_flutter/core/utils/logger_service.dart';
+import 'package:orbit_3d_flutter/core/utils/staged_load.dart';
 import 'package:orbit_3d_flutter/models/movie.dart';
 import 'package:orbit_3d_flutter/models/movie_detail.dart';
 import 'package:orbit_3d_flutter/models/series.dart';
@@ -55,6 +56,8 @@ final movieXtreamPosterProvider =
   if (subscription == null) return null;
   final api = ref.watch(apiServiceProvider);
   final queue = ref.watch(_posterRequestQueueProvider);
+  // Étage 3 : la jaquette de secours passe après la jaquette et les badges.
+  if (!await StagedLoad.wait(ref, StagedLoad.fallbackPoster)) return null;
   await queue.acquire();
   try {
     if (!ref.mounted) return null;
