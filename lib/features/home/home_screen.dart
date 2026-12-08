@@ -23,7 +23,7 @@ class HomeScreen extends ConsumerStatefulWidget {
   /// Délai de la mise à jour silencieuse après le lancement quand le profil a
   /// activé le démarrage rapide.
   @visibleForTesting
-  static Duration startupRefreshDelay = const Duration(minutes: 5);
+  static Duration startupRefreshDelay = const Duration(minutes: 1);
 
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();

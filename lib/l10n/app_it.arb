@@ -815,7 +815,7 @@
     "preferenceParentalEnabled":  "Attivato · Restrizione {restriction}",
     "preferenceMultiTvHelp":  "Mostra e consenti la riproduzione multischermo per questo profilo.",
     "preferenceQuickStart":  "Avvio rapido",
-    "preferenceQuickStartHelp":  "Attivo: i dati si aggiornano 5 min dopo l'avvio. Inattivo: caricamento normale all'avvio.",
+    "preferenceQuickStartHelp":  "Attivo: i dati si aggiornano 1 min dopo l'avvio. Inattivo: caricamento normale all'avvio.",
     "preferenceAllowRecording":  "Consenti registrazione",
     "preferenceRecordingHelp":  "Consenti la registrazione dei miei contenuti preferiti",
     "preferenceLivePreview":  "Anteprima video in diretta",

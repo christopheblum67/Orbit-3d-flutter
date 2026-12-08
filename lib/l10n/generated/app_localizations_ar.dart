@@ -672,7 +672,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get preferenceQuickStartHelp =>
-      'مفعّل: تُحدَّث البيانات بعد 5 دقائق من التشغيل. معطّل: تحميل عادي عند التشغيل.';
+      'مفعّل: تُحدَّث البيانات بعد دقيقة واحدة من التشغيل. معطّل: تحميل عادي عند التشغيل.';
 
   @override
   String get preferenceAllowRecording => 'السماح بالتسجيل';

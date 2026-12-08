@@ -1255,7 +1255,7 @@ abstract class AppLocalizations {
   /// No description provided for @preferenceQuickStartHelp.
   ///
   /// In fr, this message translates to:
-  /// **'Actif : mise à jour des données 5 min après le lancement. Inactif : chargement normal au lancement.'**
+  /// **'Actif : mise à jour des données 1 min après le lancement. Inactif : chargement normal au lancement.'**
   String get preferenceQuickStartHelp;
 
   /// No description provided for @preferenceAllowRecording.

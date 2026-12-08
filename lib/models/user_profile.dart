@@ -44,7 +44,7 @@ class UserProfile {
   bool get multiTvEnabled => settings['multiTvEnabled'] != false;
 
   /// Démarrage rapide (inactif par défaut) : actif, la mise à jour silencieuse
-  /// (live, VOD, séries, EPG) attend 5 min après le lancement ; inactif, le
+  /// (live, VOD, séries, EPG) attend 1 min après le lancement ; inactif, le
   /// chargement est normal, comme un lecteur XC IPTV classique, dès l'accueil.
   bool get quickStartEnabled => settings['quickStart'] == true;
 

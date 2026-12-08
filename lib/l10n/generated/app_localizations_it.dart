@@ -698,7 +698,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get preferenceQuickStartHelp =>
-      'Attivo: i dati si aggiornano 5 min dopo l\'avvio. Inattivo: caricamento normale all\'avvio.';
+      'Attivo: i dati si aggiornano 1 min dopo l\'avvio. Inattivo: caricamento normale all\'avvio.';
 
   @override
   String get preferenceAllowRecording => 'Consenti registrazione';

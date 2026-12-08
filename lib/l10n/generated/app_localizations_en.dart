@@ -684,7 +684,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get preferenceQuickStartHelp =>
-      'On: data updates 5 min after launch. Off: normal loading at launch.';
+      'On: data updates 1 min after launch. Off: normal loading at launch.';
 
   @override
   String get preferenceAllowRecording => 'Allow recording';

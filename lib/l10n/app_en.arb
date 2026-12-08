@@ -815,7 +815,7 @@
     "preferenceParentalEnabled":  "Enabled · Restriction {restriction}",
     "preferenceMultiTvHelp":  "Show and allow multi-screen playback for this profile.",
     "preferenceQuickStart":  "Quick start",
-    "preferenceQuickStartHelp":  "On: data updates 5 min after launch. Off: normal loading at launch.",
+    "preferenceQuickStartHelp":  "On: data updates 1 min after launch. Off: normal loading at launch.",
     "preferenceAllowRecording":  "Allow recording",
     "preferenceRecordingHelp":  "Allow recording of my favorite content",
     "preferenceLivePreview":  "Live video preview",

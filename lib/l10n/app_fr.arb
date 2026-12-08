@@ -419,7 +419,7 @@
                                    },
     "preferenceMultiTvHelp":  "Afficher et autoriser la lecture multi-écran pour ce profil.",
     "preferenceQuickStart":  "Démarrage rapide",
-    "preferenceQuickStartHelp":  "Actif : mise à jour des données 5 min après le lancement. Inactif : chargement normal au lancement.",
+    "preferenceQuickStartHelp":  "Actif : mise à jour des données 1 min après le lancement. Inactif : chargement normal au lancement.",
     "preferenceAllowRecording":  "Autoriser l’enregistrement",
     "preferenceRecordingHelp":  "Permettre l’enregistrement de mes contenus favoris",
     "preferenceLivePreview":  "Aperçu vidéo en direct",

@@ -815,7 +815,7 @@
     "preferenceParentalEnabled":  "Aktiviert · Altersbeschränkung {restriction}",
     "preferenceMultiTvHelp":  "Multibildschirm-Wiedergabe für dieses Profil anzeigen und zulassen.",
     "preferenceQuickStart":  "Schnellstart",
-    "preferenceQuickStartHelp":  "Ein: Daten werden 5 Min. nach dem Start aktualisiert. Aus: normales Laden beim Start.",
+    "preferenceQuickStartHelp":  "Ein: Daten werden 1 Min. nach dem Start aktualisiert. Aus: normales Laden beim Start.",
     "preferenceAllowRecording":  "Aufnahme erlauben",
     "preferenceRecordingHelp":  "Aufnahme meiner Lieblingsinhalte erlauben",
     "preferenceLivePreview":  "Live-Videovorschau",

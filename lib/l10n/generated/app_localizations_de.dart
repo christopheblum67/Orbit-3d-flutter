@@ -699,7 +699,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get preferenceQuickStartHelp =>
-      'Ein: Daten werden 5 Min. nach dem Start aktualisiert. Aus: normales Laden beim Start.';
+      'Ein: Daten werden 1 Min. nach dem Start aktualisiert. Aus: normales Laden beim Start.';
 
   @override
   String get preferenceAllowRecording => 'Aufnahme erlauben';

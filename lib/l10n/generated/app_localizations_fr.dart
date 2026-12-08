@@ -699,7 +699,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get preferenceQuickStartHelp =>
-      'Actif : mise à jour des données 5 min après le lancement. Inactif : chargement normal au lancement.';
+      'Actif : mise à jour des données 1 min après le lancement. Inactif : chargement normal au lancement.';
 
   @override
   String get preferenceAllowRecording => 'Autoriser l’enregistrement';
