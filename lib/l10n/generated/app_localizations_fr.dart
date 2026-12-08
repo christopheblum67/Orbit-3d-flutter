@@ -4258,6 +4258,17 @@ class AppLocalizationsFr extends AppLocalizations {
   String get updateRetryInstall => 'Réessayer l’installation';
 
   @override
+  String get updateRollback => 'Revenir à la version précédente';
+
+  @override
+  String updateRollbackConfirm(String version) {
+    return 'Revenir à la version $version ? Les données de l’application sont conservées.';
+  }
+
+  @override
+  String get updateRollbackNone => 'Aucune version précédente disponible.';
+
+  @override
   String get updateRetry => 'Réessayer';
 
   @override

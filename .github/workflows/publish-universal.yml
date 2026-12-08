@@ -104,16 +104,52 @@ jobs:
           "$AS" verify --print-certs dist/orbit-3d-universal.apk | tee sig.txt
           grep -q 856837ba79570f2bc2658766880e8fceb112439418b9c96554abe2428446fb2a sig.txt || { echo "::error::Signature inattendue"; exit 1; }
 
+      - name: Construire la version precedente (retour arriere)
+        id: previous
+        if: ${{ github.event.inputs.prerelease != 'true' }}
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Android refuse le downgrade : l'ancien code est reconstruit avec
+          # un numero de build superieur (build + 1).
+          TAG=$(gh release list --exclude-pre-releases --limit 1 --json tagName -q '.[0].tagName')
+          [ -n "$TAG" ] || { echo "Aucune release precedente"; exit 0; }
+          PREV_NAME="${TAG#v}"; PREV_NAME="${PREV_NAME%%+*}"
+          PREV_BUILD=$(( ${{ github.event.inputs.build_number }} + 1 ))
+          git worktree add ../prev "$TAG"
+          cp .env ../prev/.env
+          cp android/key.properties ../prev/android/key.properties
+          cp android/app/upload-keystore.jks ../prev/android/app/upload-keystore.jks
+          cd ../prev
+          flutter pub get
+          flutter build apk --release --build-name "$PREV_NAME" --build-number "$PREV_BUILD"
+          cd "$GITHUB_WORKSPACE"
+          cp ../prev/build/app/outputs/flutter-apk/app-release.apk dist/orbit-3d-previous.apk
+          AS=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort | tail -1)
+          "$AS" verify --print-certs dist/orbit-3d-previous.apk | grep -q 856837ba79570f2bc2658766880e8fceb112439418b9c96554abe2428446fb2a
+          echo "line=Rollback: $PREV_NAME+$PREV_BUILD" >> "$GITHUB_OUTPUT"
+
+      - name: Composer les notes
+        shell: bash
+        env:
+          NOTES: ${{ github.event.inputs.release_notes }}
+          ROLLBACK: ${{ steps.previous.outputs.line }}
+        run: |
+          {
+            printf '%s\n\n' "$NOTES"
+            [ -n "$ROLLBACK" ] && printf '%s\n\n' "$ROLLBACK"
+            echo "Source : \`${GITHUB_REF_NAME}\` @ \`${GITHUB_SHA}\`"
+          } > body.md
+
       - name: Creer la release GitHub
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.event.inputs.version_name }}+${{ github.event.inputs.build_number }}
           name: Orbit ${{ github.event.inputs.version_name }}
-          body: |
-            ${{ github.event.inputs.release_notes }}
-
-            Source : `${{ github.ref_name }}` @ `${{ github.sha }}`
-          files: dist/orbit-3d-universal.apk
+          body_path: body.md
+          files: dist/*.apk
           prerelease: ${{ github.event.inputs.prerelease }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

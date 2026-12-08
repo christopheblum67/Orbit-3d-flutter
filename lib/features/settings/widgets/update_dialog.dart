@@ -23,6 +23,8 @@ enum _UpdateState {
   ready,
   installing,
   permission,
+  rollbackConfirm,
+  rollbackNone,
   error
 }
 
@@ -58,6 +60,22 @@ class _UpdateDialogState extends State<UpdateDialog> {
         _release = release;
         _state =
             release == null ? _UpdateState.current : _UpdateState.available;
+      });
+    } catch (error) {
+      _failure(error);
+    }
+  }
+
+  Future<void> _rollbackCheck() async {
+    setState(() => _state = _UpdateState.checking);
+    try {
+      final rollback = await widget.service.checkRollback();
+      if (!mounted) return;
+      setState(() {
+        _release = rollback;
+        _state = rollback == null
+            ? _UpdateState.rollbackNone
+            : _UpdateState.rollbackConfirm;
       });
     } catch (error) {
       _failure(error);
@@ -147,6 +165,9 @@ class _UpdateDialogState extends State<UpdateDialog> {
       _UpdateState.ready => Text(l.updateReady),
       _UpdateState.installing => Text(l.updateReady),
       _UpdateState.permission => Text(l.updatePermission),
+      _UpdateState.rollbackConfirm =>
+        Text(l.updateRollbackConfirm(_release!.version.split('+').first)),
+      _UpdateState.rollbackNone => Text(l.updateRollbackNone),
       _UpdateState.error => Text(_errorText(l)),
     };
     return PopScope(
@@ -164,6 +185,14 @@ class _UpdateDialogState extends State<UpdateDialog> {
               ),
             if (_state == _UpdateState.available)
               FilledButton(onPressed: _download, child: Text(l.updateInstall)),
+            if (_state == _UpdateState.current ||
+                _state == _UpdateState.available)
+              TextButton(
+                onPressed: _rollbackCheck,
+                child: Text(l.updateRollback),
+              ),
+            if (_state == _UpdateState.rollbackConfirm)
+              FilledButton(onPressed: _download, child: Text(l.updateRollback)),
             if (_state == _UpdateState.ready ||
                 _state == _UpdateState.permission)
               FilledButton(

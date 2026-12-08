@@ -7498,6 +7498,24 @@ abstract class AppLocalizations {
   /// **'Réessayer l’installation'**
   String get updateRetryInstall;
 
+  /// No description provided for @updateRollback.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revenir à la version précédente'**
+  String get updateRollback;
+
+  /// No description provided for @updateRollbackConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revenir à la version {version} ? Les données de l’application sont conservées.'**
+  String updateRollbackConfirm(String version);
+
+  /// No description provided for @updateRollbackNone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune version précédente disponible.'**
+  String get updateRollbackNone;
+
   /// No description provided for @updateRetry.
   ///
   /// In fr, this message translates to:

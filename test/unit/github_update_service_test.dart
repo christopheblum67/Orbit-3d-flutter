@@ -41,6 +41,21 @@ void main() {
         ],
       };
 
+  test('parseRollback needs a Rollback line, asset and higher build', () {
+    final data = release('v1.1.0+10')
+      ..['body'] = 'Notes\n\nRollback: 1.0.9+11\n';
+    (data['assets'] as List).add({
+      'name': GithubUpdateService.previousAssetName,
+      'browser_download_url':
+          'https://github.com/christopheblum67/Orbit-3d-flutter/releases/download/v1.1.0/orbit-3d-previous.apk',
+      'size': bytes.length,
+      'digest': 'sha256:$digest',
+    });
+    expect(GithubUpdateService.parseRollback(data, 10)?.version, '1.0.9+11');
+    expect(GithubUpdateService.parseRollback(data, 11), isNull);
+    expect(GithubUpdateService.parseRollback(release('v1.1.0+10'), 10), isNull);
+  });
+
   test('compares semantic components and numeric build without downgrades', () {
     expect(GithubUpdateService.parseRelease(release('v1.0.0+1'), '1.0.0', 1),
         isNull);

@@ -34,6 +34,7 @@ class GithubUpdateService {
 
   static const channel = MethodChannel('orbit/update');
   static const assetName = 'orbit-3d-universal.apk';
+  static const previousAssetName = 'orbit-3d-previous.apk';
   static const maxBytes = 1024 * 1024 * 1024;
   static final _releaseUri = Uri.https(
     'api.github.com',
@@ -92,7 +93,66 @@ class GithubUpdateService {
     }
     final assets = data['assets'];
     if (assets is! List) throw const UpdateException('missing_asset');
-    final matches = assets.where((a) => a is Map && a['name'] == assetName);
+    final asset = _singleAsset(assets, assetName);
+    return UpdateRelease(
+      version: tag,
+      notes: data['body'] is String ? data['body'] as String : '',
+      url: asset.url,
+      sha256: asset.sha256,
+      size: asset.size,
+    );
+  }
+
+  /// Version précédente rebuildée avec un numéro de build supérieur (Android
+  /// refuse tout downgrade). Annoncée par une ligne `Rollback: X.Y.Z+N` dans
+  /// les notes de la dernière release. `null` si indisponible.
+  Future<UpdateRelease?> checkRollback() async {
+    final info = await channel.invokeMapMethod<String, dynamic>('version');
+    final build = info?['versionCode'];
+    if (build is! int) throw const UpdateException('installed_version');
+    final response = await _dio.getUri<dynamic>(
+      _releaseUri,
+      options: Options(
+        headers: {'Accept': 'application/vnd.github+json'},
+        validateStatus: (_) => true,
+        sendTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 20),
+      ),
+    );
+    if (response.statusCode == 404) return null;
+    if (response.statusCode != 200) throw const UpdateException('network');
+    return parseRollback(response.data, build);
+  }
+
+  static UpdateRelease? parseRollback(dynamic data, int currentBuild) {
+    if (data is! Map) throw const UpdateException('invalid_release');
+    final body = data['body'];
+    final assets = data['assets'];
+    if (body is! String || assets is! List) return null;
+    final match = RegExp(r'^Rollback:\s*(\d+\.\d+\.\d+)\+(\d+)\s*$',
+            multiLine: true)
+        .firstMatch(body);
+    if (match == null) return null;
+    final code = int.parse(match[2]!);
+    if (code <= currentBuild) return null;
+    if (!assets.any((a) => a is Map && a['name'] == previousAssetName)) {
+      return null;
+    }
+    final asset = _singleAsset(assets, previousAssetName);
+    return UpdateRelease(
+      version: '${match[1]}+$code',
+      notes: '',
+      url: asset.url,
+      sha256: asset.sha256,
+      size: asset.size,
+    );
+  }
+
+  static ({Uri url, String sha256, int size}) _singleAsset(
+    List assets,
+    String name,
+  ) {
+    final matches = assets.where((a) => a is Map && a['name'] == name);
     if (matches.length != 1) throw const UpdateException('missing_asset');
     final asset = matches.single as Map;
     final rawUrl = asset['browser_download_url'];
@@ -117,13 +177,7 @@ class GithubUpdateService {
         )) {
       throw const UpdateException('invalid_asset');
     }
-    return UpdateRelease(
-      version: tag,
-      notes: data['body'] is String ? data['body'] as String : '',
-      url: uri,
-      sha256: digest.substring(7).toLowerCase(),
-      size: size,
-    );
+    return (url: uri, sha256: digest.substring(7).toLowerCase(), size: size);
   }
 
   Future<void> download(

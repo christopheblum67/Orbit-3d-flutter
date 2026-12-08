@@ -1914,6 +1914,16 @@
     "updateLater":  "Plus tard",
     "updateInstall":  "Mettre à jour",
     "updateRetryInstall":  "Réessayer l’installation",
+    "updateRollback":  "Revenir à la version précédente",
+    "updateRollbackConfirm":  "Revenir à la version {version} ? Les données de l’application sont conservées.",
+    "@updateRollbackConfirm": {
+        "placeholders": {
+            "version": {
+                "type": "String"
+            }
+        }
+    },
+    "updateRollbackNone":  "Aucune version précédente disponible.",
     "updateRetry":  "Réessayer",
     "avatarCategoryPixels":  "Pixels",
     "unassignedLegacyLibraryItems":  "Certains anciens favoris ou téléchargements ne sont pas affichés : leur abonnement d’origine est inconnu. Ils restent conservés.",
