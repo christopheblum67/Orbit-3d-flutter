@@ -1246,6 +1246,18 @@ abstract class AppLocalizations {
   /// **'Afficher et autoriser la lecture multi-écran pour ce profil.'**
   String get preferenceMultiTvHelp;
 
+  /// No description provided for @preferenceQuickStart.
+  ///
+  /// In fr, this message translates to:
+  /// **'Démarrage rapide'**
+  String get preferenceQuickStart;
+
+  /// No description provided for @preferenceQuickStartHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Actif : mise à jour des données 5 min après le lancement. Inactif : chargement normal au lancement.'**
+  String get preferenceQuickStartHelp;
+
   /// No description provided for @preferenceAllowRecording.
   ///
   /// In fr, this message translates to:
@@ -1683,12 +1695,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Analyse de la playlist M3U en cours…'**
   String get startupParsingPlaylist;
-
-  /// No description provided for @startupProviderSlow.
-  ///
-  /// In fr, this message translates to:
-  /// **'Le fournisseur répond lentement (vérification de sécurité possible). Merci de patienter…'**
-  String get startupProviderSlow;
 
   /// No description provided for @startupLoadingRemaining.
   ///

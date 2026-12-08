@@ -20,6 +20,11 @@ import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
+  /// Délai de la mise à jour silencieuse après le lancement quand le profil a
+  /// activé le démarrage rapide.
+  @visibleForTesting
+  static Duration startupRefreshDelay = const Duration(minutes: 5);
+
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
@@ -38,6 +43,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   String? _focusedCarouselRoute;
   int _focusMoveGeneration = 0;
   bool _autoRefreshing = false;
+  // Première arrivée sur l'accueil = lancement de l'appli (utile quand le
+  // profil a désactivé le démarrage rapide).
+  static DateTime? _launchedAt;
+  Timer? _startupRefreshTimer;
   DateTime? _lastSilentRefreshAttempt;
   String? _pendingRefreshMessage;
   String? _pendingRefreshSubscriptionId;
@@ -45,6 +54,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   @override
   void initState() {
     super.initState();
+    _launchedAt ??= DateTime.now();
     WidgetsBinding.instance.addObserver(this);
     // GARDE-FOU « à jour depuis » : le démarrage rapide (profil restauré →
     // /home) court-circuite l'écran de démarrage, donc ni le catalogue ni
@@ -147,6 +157,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _startupRefreshTimer?.cancel();
     _router?.routeInformationProvider.removeListener(_onRouteChanged);
     _pageController?.dispose();
     for (final focusNode in _carouselFocusNodes.values) {
@@ -396,6 +407,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (ref.read(startupRefreshAttemptProvider.notifier).consume()) return;
     final last = ref.read(lastRefreshTimestampProvider);
     if (isSubscriptionRefreshFresh(last)) {
+      return;
+    }
+    final quickStart =
+        ref.read(currentProfileProvider)?.quickStartEnabled ?? false;
+    final delay = HomeScreen.startupRefreshDelay;
+    final sinceLaunch = DateTime.now().difference(_launchedAt!);
+    if (quickStart && sinceLaunch < delay) {
+      _startupRefreshTimer?.cancel();
+      _startupRefreshTimer = Timer(delay - sinceLaunch, () {
+        if (mounted) _autoRefreshIfStale();
+      });
       return;
     }
     // Un retour depuis une section ramène sur /home : sans délai, un échec

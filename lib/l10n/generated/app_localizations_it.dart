@@ -694,6 +694,13 @@ class AppLocalizationsIt extends AppLocalizations {
       'Mostra e consenti la riproduzione multischermo per questo profilo.';
 
   @override
+  String get preferenceQuickStart => 'Avvio rapido';
+
+  @override
+  String get preferenceQuickStartHelp =>
+      'Attivo: i dati si aggiornano 5 min dopo l\'avvio. Inattivo: caricamento normale all\'avvio.';
+
+  @override
   String get preferenceAllowRecording => 'Consenti registrazione';
 
   @override
@@ -949,10 +956,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get startupParsingPlaylist => 'Analisi della playlist M3U in corso…';
-
-  @override
-  String get startupProviderSlow =>
-      'Il fornitore risponde lentamente (potrebbe essere in corso una verifica di sicurezza). Attendi…';
 
   @override
   String get startupLoadingRemaining => 'Caricamento di radio e replay';

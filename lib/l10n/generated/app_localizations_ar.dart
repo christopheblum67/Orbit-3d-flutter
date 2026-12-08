@@ -668,6 +668,13 @@ class AppLocalizationsAr extends AppLocalizations {
       'إظهار التشغيل متعدد الشاشات والسماح به لهذا الملف الشخصي.';
 
   @override
+  String get preferenceQuickStart => 'البدء السريع';
+
+  @override
+  String get preferenceQuickStartHelp =>
+      'مفعّل: تُحدَّث البيانات بعد 5 دقائق من التشغيل. معطّل: تحميل عادي عند التشغيل.';
+
+  @override
   String get preferenceAllowRecording => 'السماح بالتسجيل';
 
   @override
@@ -921,10 +928,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get startupParsingPlaylist => 'جارٍ تحليل قائمة M3U…';
-
-  @override
-  String get startupProviderSlow =>
-      'يستجيب المزود ببطء (قد يكون فحص الأمان جاريًا). يرجى الانتظار…';
 
   @override
   String get startupLoadingRemaining => 'جارٍ تحميل الراديو والإعادة';

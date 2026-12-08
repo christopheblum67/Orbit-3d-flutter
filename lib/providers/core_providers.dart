@@ -82,11 +82,17 @@ class CurrentProfileNotifier extends Notifier<UserProfile?> {
 
   void setUserProfile(UserProfile? profile) => state = profile;
 
-  Future<void> setMultiTvEnabled(bool enabled) async {
+  Future<void> setMultiTvEnabled(bool enabled) =>
+      _setSetting('multiTvEnabled', enabled);
+
+  Future<void> setQuickStartEnabled(bool enabled) =>
+      _setSetting('quickStart', enabled);
+
+  Future<void> _setSetting(String key, bool value) async {
     final profile = state;
     if (profile == null) return;
     final updated = profile.copyWith(
-      settings: {...profile.settings, 'multiTvEnabled': enabled},
+      settings: {...profile.settings, key: value},
     );
     await ref.read(storageServiceProvider).saveProfile(updated);
     if (!ref.mounted) return;

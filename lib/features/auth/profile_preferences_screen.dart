@@ -128,6 +128,20 @@ class _ProfilePreferencesScreenState
       }
     }
 
+    Future<void> setQuickStart(bool enabled) async {
+      try {
+        await ref
+            .read(currentProfileProvider.notifier)
+            .setQuickStartEnabled(enabled);
+      } catch (_) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(l.preferenceMultiTvFailed)),
+          );
+        }
+      }
+    }
+
     return Scaffold(
       appBar: AppBar(
         // Retour toujours visible : en route racine (accès direct par les
@@ -218,6 +232,28 @@ class _ProfilePreferencesScreenState
               subtitle: Text(l.preferenceMultiTvHelp),
               value: profile?.multiTvEnabled ?? true,
               onChanged: profile == null ? null : setMultiTv,
+            ),
+          ),
+          const Divider(height: 1),
+          Focus(
+            canRequestFocus: profile != null,
+            onKeyEvent: (node, event) {
+              if (profile != null &&
+                  event is KeyDownEvent &&
+                  (event.logicalKey == LogicalKeyboardKey.select ||
+                      event.logicalKey == LogicalKeyboardKey.enter ||
+                      event.logicalKey == LogicalKeyboardKey.gameButtonA)) {
+                setQuickStart(!profile.quickStartEnabled);
+                return KeyEventResult.handled;
+              }
+              return KeyEventResult.ignored;
+            },
+            child: SwitchListTile(
+              secondary: const Icon(Icons.bolt_outlined),
+              title: Text(l.preferenceQuickStart),
+              subtitle: Text(l.preferenceQuickStartHelp),
+              value: profile?.quickStartEnabled ?? false,
+              onChanged: profile == null ? null : setQuickStart,
             ),
           ),
           const Divider(height: 1),

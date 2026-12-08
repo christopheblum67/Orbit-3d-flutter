@@ -42,9 +42,7 @@ class StartupSplashScreen extends ConsumerStatefulWidget {
 class _StartupSplashScreenState extends ConsumerState<StartupSplashScreen> {
   late final StartupRefreshController _controller;
   Timer? _stallTimer;
-  Timer? _slowTimer;
   StreamSubscription<void>? _m3uParsingSubscription;
-  bool _providerSlow = false;
   bool _navigated = false;
   bool _finishing = false;
   bool _invalidConfiguration = false;
@@ -138,7 +136,6 @@ class _StartupSplashScreenState extends ConsumerState<StartupSplashScreen> {
   void dispose() {
     _disposedSignal.complete();
     _stallTimer?.cancel();
-    _slowTimer?.cancel();
     unawaited(_m3uParsingSubscription?.cancel());
     _controller.removeListener(_onProgress);
     _controller.dispose();
@@ -150,7 +147,6 @@ class _StartupSplashScreenState extends ConsumerState<StartupSplashScreen> {
     _stallTimer?.cancel();
     setState(() {
       _refreshStalled = false;
-      _providerSlow = false;
     });
     _armStallTimer();
     if (_controller.isFinished && !_navigated && !_finishing) {
@@ -166,19 +162,7 @@ class _StartupSplashScreenState extends ConsumerState<StartupSplashScreen> {
 
   void _armStallTimer() {
     _stallTimer?.cancel();
-    _slowTimer?.cancel();
     if (_controller.isFinished) return;
-    // Signal précoce : un fournisseur derrière Cloudflare peut mettre du temps
-    // à répondre ; on le dit bien avant l'alerte de blocage.
-    _slowTimer = Timer(const Duration(seconds: 4), () {
-      if (mounted && !_controller.isFinished) {
-        logDiag(
-          'STARTUP slowMessageShown step=${_controller.currentStep?.name} '
-          'afterMs=${_splashWatch.elapsedMilliseconds}',
-        );
-        setState(() => _providerSlow = true);
-      }
-    });
     _stallTimer = Timer(kRefreshStallTimeout, () {
       if (mounted && !_controller.isFinished) {
         setState(() => _refreshStalled = true);
@@ -281,11 +265,9 @@ class _StartupSplashScreenState extends ConsumerState<StartupSplashScreen> {
                 isFinished: _controller.isFinished,
                 title: _controller.isParsingPlaylist
                     ? l.startupParsingPlaylist
-                    : _providerSlow && _controller.percent < 100
-                        ? l.startupProviderSlow
-                        : widget.remainingPhase
-                            ? l.startupLoadingRemaining
-                            : l.startupLoadingInitial,
+                    : widget.remainingPhase
+                        ? l.startupLoadingRemaining
+                        : l.startupLoadingInitial,
                 visibleSteps: widget.remainingPhase
                     ? StartupRefreshController.remainingSteps.toList()
                     : StartupRefreshController.initialSteps.toList(),

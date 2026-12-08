@@ -418,6 +418,8 @@
                                                         }
                                    },
     "preferenceMultiTvHelp":  "Afficher et autoriser la lecture multi-écran pour ce profil.",
+    "preferenceQuickStart":  "Démarrage rapide",
+    "preferenceQuickStartHelp":  "Actif : mise à jour des données 5 min après le lancement. Inactif : chargement normal au lancement.",
     "preferenceAllowRecording":  "Autoriser l’enregistrement",
     "preferenceRecordingHelp":  "Permettre l’enregistrement de mes contenus favoris",
     "preferenceLivePreview":  "Aperçu vidéo en direct",
@@ -543,7 +545,6 @@
     "recommendationExcluded":  "Écarté définitivement des suggestions",
     "recommendationFavoriteProfile":  "Ajouté aux favoris du profil actuel",
     "startupParsingPlaylist":  "Analyse de la playlist M3U en cours…",
-    "startupProviderSlow":  "Le fournisseur répond lentement (vérification de sécurité possible). Merci de patienter…",
     "startupLoadingRemaining":  "Chargement des radios et replays",
     "startupLoadingInitial":  "Chargement du direct, des films, séries et du guide TV",
     "startupCheckingSubscription":  "La vérification de l’abonnement",

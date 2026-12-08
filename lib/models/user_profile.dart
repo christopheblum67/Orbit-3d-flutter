@@ -43,6 +43,11 @@ class UserProfile {
   bool get hasPin => pinHash != null && pinHash!.trim().isNotEmpty;
   bool get multiTvEnabled => settings['multiTvEnabled'] != false;
 
+  /// Démarrage rapide (inactif par défaut) : actif, la mise à jour silencieuse
+  /// (live, VOD, séries, EPG) attend 5 min après le lancement ; inactif, le
+  /// chargement est normal, comme un lecteur XC IPTV classique, dès l'accueil.
+  bool get quickStartEnabled => settings['quickStart'] == true;
+
   int get age => DateTime.now().difference(dateOfBirth).inDays ~/ 365;
 
   Map<String, dynamic> toMap() {
