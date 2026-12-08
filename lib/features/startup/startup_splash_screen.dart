@@ -110,7 +110,7 @@ class _StartupSplashScreenState extends ConsumerState<StartupSplashScreen> {
     // Lance le préchargement après le premier frame pour ne pas muter l'état
     // pendant la phase de build. Le branding est monté à partir de la frame
     // suivante pour alléger le rendu initial.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       if (widget.remainingPhase) {
         // Tout est déjà chargé : plus de second écran de chargement après le
@@ -120,10 +120,19 @@ class _StartupSplashScreenState extends ConsumerState<StartupSplashScreen> {
         return;
       }
       _sessionPreparation = _prepareSession();
-      if (_startingSubscriptionId != null &&
+      final hasActiveSubscription = _startingSubscriptionId != null &&
           _startingSubscriptionId!.isNotEmpty &&
-          ref.read(activeSubscriptionProvider)?.id == _startingSubscriptionId &&
-          isSubscriptionRefreshFresh(ref.read(lastRefreshTimestampProvider))) {
+          ref.read(activeSubscriptionProvider)?.id == _startingSubscriptionId;
+      // Démarrage rapide : on affiche les données en cache tout de suite, la
+      // mise à jour silencieuse part ensuite depuis l'accueil.
+      final quickStart = hasActiveSubscription &&
+          ref.read(lastRefreshTimestampProvider) != null &&
+          await loadQuickStartPreference();
+      if (!mounted) return;
+      if (hasActiveSubscription &&
+          (quickStart ||
+              isSubscriptionRefreshFresh(
+                  ref.read(lastRefreshTimestampProvider)))) {
         unawaited(_openFreshProfiles());
         return;
       }

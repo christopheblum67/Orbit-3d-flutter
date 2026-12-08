@@ -43,6 +43,31 @@ class LastRefreshTimestampNotifier extends Notifier<DateTime?> {
   void restoreTimestamp(DateTime? value) => state = value;
 }
 
+Future<void> persistQuickStartPreference(bool enabled) async {
+  await safeAsync<void>(
+    () async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_quickStartKey, enabled);
+    },
+    context: 'persistQuickStartPreference',
+  );
+}
+
+/// Dernier réglage « démarrage rapide » connu : le splash s'affiche avant le
+/// choix du profil, il ne peut donc pas lire le profil lui-même.
+Future<bool> loadQuickStartPreference() async {
+  final result = await safeAsync<bool>(
+    () async {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(_quickStartKey) ?? false;
+    },
+    context: 'loadQuickStartPreference',
+  );
+  return result.valueOrNull ?? false;
+}
+
+const _quickStartKey = 'orbit_quick_start_last_profile';
+
 String _refreshTimestampKey(String? subscriptionId) => subscriptionId == null
     ? 'orbit_last_refresh'
     : 'orbit_last_refresh_${base64Url.encode(utf8.encode(subscriptionId))}';

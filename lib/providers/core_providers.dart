@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 // Riverpod 3 expose les ChangeNotifierProvider dans l'export legacy.
 import 'package:flutter_riverpod/legacy.dart';
+import 'package:orbit_3d_flutter/providers/refresh_state_providers.dart';
 import 'package:orbit_3d_flutter/services/api_service.dart';
 import 'package:orbit_3d_flutter/services/storage_service.dart';
 import 'package:orbit_3d_flutter/services/vpn_service.dart';
@@ -80,7 +83,12 @@ class CurrentProfileNotifier extends Notifier<UserProfile?> {
   @override
   UserProfile? build() => null;
 
-  void setUserProfile(UserProfile? profile) => state = profile;
+  void setUserProfile(UserProfile? profile) {
+    state = profile;
+    if (profile != null) {
+      unawaited(persistQuickStartPreference(profile.quickStartEnabled));
+    }
+  }
 
   Future<void> setMultiTvEnabled(bool enabled) =>
       _setSetting('multiTvEnabled', enabled);
@@ -96,7 +104,10 @@ class CurrentProfileNotifier extends Notifier<UserProfile?> {
     );
     await ref.read(storageServiceProvider).saveProfile(updated);
     if (!ref.mounted) return;
-    if (state?.id == profile.id) state = updated;
+    if (state?.id == profile.id) {
+      state = updated;
+      unawaited(persistQuickStartPreference(updated.quickStartEnabled));
+    }
     ref.invalidate(profilesProvider);
   }
 }
