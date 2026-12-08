@@ -175,7 +175,24 @@ class _UpdateDialogState extends State<UpdateDialog> {
       child: DpadScope(
         child: AlertDialog(
           title: Text(l.updateTitle),
-          content: SizedBox(width: 520, child: content),
+          content: SizedBox(
+            width: 520,
+            child: (_state == _UpdateState.current ||
+                    _state == _UpdateState.available)
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Flexible(child: content),
+                      const SizedBox(height: 12),
+                      TextButton(
+                        onPressed: _rollbackCheck,
+                        child: Text(l.updateRollback),
+                      ),
+                    ],
+                  )
+                : content,
+          ),
           actions: [
             if (!busy)
               TextButton(
@@ -185,12 +202,6 @@ class _UpdateDialogState extends State<UpdateDialog> {
               ),
             if (_state == _UpdateState.available)
               FilledButton(onPressed: _download, child: Text(l.updateInstall)),
-            if (_state == _UpdateState.current ||
-                _state == _UpdateState.available)
-              TextButton(
-                onPressed: _rollbackCheck,
-                child: Text(l.updateRollback),
-              ),
             if (_state == _UpdateState.rollbackConfirm)
               FilledButton(onPressed: _download, child: Text(l.updateRollback)),
             if (_state == _UpdateState.ready ||
