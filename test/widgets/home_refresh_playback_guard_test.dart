@@ -22,9 +22,6 @@ class _EmptyEpgCache extends EPGDataCache {
 }
 
 void main() {
-  setUp(() => HomeScreen.startupRefreshDelay = Duration.zero);
-  tearDown(
-      () => HomeScreen.startupRefreshDelay = const Duration(minutes: 5));
   testWidgets('defers completion bubble until returning from player',
       (tester) async {
     final pending = Completer<List<Channel>>();
