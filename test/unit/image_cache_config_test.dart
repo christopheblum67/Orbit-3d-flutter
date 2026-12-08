@@ -16,8 +16,8 @@ void main() {
     });
 
     configureOrbitImageCache(TargetPlatform.android);
-    expect(cache.maximumSize, 100);
-    expect(cache.maximumSizeBytes, 40 * 1024 * 1024);
+    expect(cache.maximumSize, 200);
+    expect(cache.maximumSizeBytes, 80 * 1024 * 1024);
     cache.maximumSize = 234;
     cache.maximumSizeBytes = 123456;
     configureOrbitImageCache(TargetPlatform.windows);

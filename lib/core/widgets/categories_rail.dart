@@ -21,11 +21,16 @@ class CategoriesRail extends StatelessWidget {
     this.title = 'Catégories',
     this.focusSelectedOnMount = false,
     this.increasedCounts = const {},
+    this.onFocused,
   });
 
   final List<MediaCategory> categories;
   final String selectedId;
   final ValueChanged<String> onSelected;
+
+  /// Appelé quand une catégorie reçoit le focus (sans la sélectionner) ;
+  /// sert à précharger ses jaquettes.
+  final ValueChanged<String>? onFocused;
   final String title;
   final bool focusSelectedOnMount;
   final Map<String, ({int total, int added})> increasedCounts;
@@ -76,6 +81,9 @@ class CategoriesRail extends StatelessWidget {
                 initialFocus: focusSelectedOnMount && category.id == selectedId,
                 compact: !isWide,
                 onTap: () => onSelected(category.id),
+                onFocused: onFocused == null
+                    ? null
+                    : () => onFocused!(category.id),
               ),
           ]),
         ),
@@ -94,7 +102,10 @@ class _FocusableCategoryTile extends StatefulWidget {
     required this.initialFocus,
     this.count = 0,
     this.addedCount = 0,
+    this.onFocused,
   });
+
+  final VoidCallback? onFocused;
 
   final String name;
   final bool selected;
@@ -139,6 +150,7 @@ class _FocusableCategoryTileState extends State<_FocusableCategoryTile> {
     final focused = _focusNode.hasFocus;
     if (focused != _hasFocus) {
       setState(() => _hasFocus = focused);
+      if (focused) widget.onFocused?.call();
     }
   }
 

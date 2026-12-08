@@ -62,8 +62,8 @@ class OriginBoundImageFileService extends FileService {
 void configureOrbitImageCache(TargetPlatform platform) {
   if (platform != TargetPlatform.android) return;
   final cache = PaintingBinding.instance.imageCache;
-  cache.maximumSize = 100;
-  cache.maximumSizeBytes = 40 * 1024 * 1024;
+  cache.maximumSize = 200;
+  cache.maximumSizeBytes = 80 * 1024 * 1024;
 }
 
 /// Cache disque borné des pochettes/stickers (TVmaze/OMDB/TMDB), partagé par

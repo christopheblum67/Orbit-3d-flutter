@@ -5,6 +5,7 @@ import 'package:orbit_3d_flutter/core/widgets/directional_focus_boundary.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:orbit_3d_flutter/core/utils/app_log.dart';
+import 'package:orbit_3d_flutter/core/utils/poster_prefetcher.dart';
 import 'package:orbit_3d_flutter/core/widgets/dpad_search_field.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_cached_image.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
@@ -64,6 +65,14 @@ class _VodScreenState extends ConsumerState<VodScreen> {
   int _affinityGenreRevision = 0;
   final Map<MovieGenreQuery, String> _resolvedGenres = {};
   String _dbQuery = '';
+  final PosterPrefetcher _prefetcher = PosterPrefetcher();
+  Timer? _prefetchDebounce;
+  ({
+    String subKey,
+    CatalogSort sort,
+    Set<String> hidden,
+    ContentFilter parental,
+  })? _dbSyncArgs;
 
   @override
   void initState() {
@@ -78,11 +87,75 @@ class _VodScreenState extends ConsumerState<VodScreen> {
   @override
   void dispose() {
     _queryDebounce?.cancel();
+    _prefetchDebounce?.cancel();
+    _prefetcher.cancel();
     _affinitySortDebounce?.cancel();
     _pager?.invalidate();
     _dbScroll.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  Map<String, String>? _posterHeaders(String url) {
+    try {
+      final session = ref.read(cloudflareSessionProvider);
+      final a = Uri.tryParse(url);
+      final b = Uri.tryParse(session.baseUrl);
+      if (a != null &&
+          b != null &&
+          a.hasAuthority &&
+          b.hasAuthority &&
+          a.userInfo.isEmpty &&
+          b.userInfo.isEmpty &&
+          a.scheme == b.scheme &&
+          a.host == b.host &&
+          a.port == b.port) {
+        return session.videoHeaders;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// Précharge les jaquettes de la catégorie focalisée puis de la suivante.
+  void _onRailFocused(String id, List<String> railIds) {
+    _prefetchDebounce?.cancel();
+    _prefetchDebounce = Timer(const Duration(milliseconds: 150), () async {
+      final args = _dbSyncArgs;
+      if (!mounted || args == null) return;
+      final index = railIds.indexOf(id);
+      final targets = <String>[
+        id,
+        if (index >= 0 && index + 1 < railIds.length) railIds[index + 1],
+      ].where((c) => c != 'fav' && c != 'recent' && c != _selectedCategoryId);
+      var first = true;
+      for (final category in targets) {
+        try {
+          final items = await CatalogDb.instance.queryMovies(
+            args.subKey,
+            filter: CatalogFilter(
+              categoryId: category,
+              hiddenCategories: args.hidden,
+              hiddenContentIds: args.parental.hiddenContentIds,
+              hideAdultContent: args.parental.hideAdultContent,
+              hideViolentContent: args.parental.hideViolentContent,
+            ),
+            sort: args.sort,
+            limit: 18,
+            offset: 0,
+          );
+          if (!mounted) return;
+          final urls = items.map((m) => m.posterUrl).where((u) => u.isNotEmpty);
+          if (first) {
+            _prefetcher.prefetch(urls, headersFor: _posterHeaders);
+            first = false;
+          } else {
+            _prefetcher.enqueue(urls, headersFor: _posterHeaders);
+          }
+        } catch (_) {
+          return;
+        }
+      }
+    });
   }
 
   void _onGenreResolved(MovieGenreQuery query, String genre) {
@@ -165,6 +238,8 @@ class _VodScreenState extends ConsumerState<VodScreen> {
     ContentFilter parental,
     int revision,
   ) {
+    _dbSyncArgs =
+        (subKey: subKey, sort: sort, hidden: hidden, parental: parental);
     final signature = '$subKey|$revision|${sort.name}|${filter.categoryId}|'
         '${filter.query}|${catalogSetSignature(filter.onlyIds)}|'
         '${catalogSetSignature(hidden)}|${catalogSetSignature(parental.hiddenContentIds)}|'
@@ -687,6 +762,12 @@ class _VodScreenState extends ConsumerState<VodScreen> {
           selectedId: _selectedCategoryId,
           focusSelectedOnMount: ref.read(tvModeNotifierProvider).enabled,
           onSelected: (id) => setState(() => _selectedCategoryId = id),
+          onFocused: _dbSyncArgs == null
+              ? null
+              : (id) => _onRailFocused(
+                    id,
+                    [for (final c in railCategories) c.id],
+                  ),
         ),
         Expanded(
           child: Column(
