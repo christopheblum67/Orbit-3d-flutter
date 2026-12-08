@@ -17,6 +17,10 @@ on:
         description: 'Marquer comme pre-release'
         type: boolean
         default: false
+      force_startup_refresh:
+        description: 'Mesure : ignore le garde-fou de fraicheur (build de test)'
+        type: boolean
+        default: false
 
 # Secrets requis (Settings > Secrets and variables > Actions) :
 #   TPMB (cle TMDB), ANDROID_KEYSTORE_BASE64 (upload-keystore.jks en base64),
@@ -83,7 +87,11 @@ jobs:
 
       - name: Build APK universelle
         run: |
-          flutter build apk --release \
+          EXTRA=""
+          if [ "${{ github.event.inputs.force_startup_refresh }}" = "true" ]; then
+            EXTRA="--dart-define=FORCE_STARTUP_REFRESH=true"
+          fi
+          flutter build apk --release $EXTRA \
             --build-name "${{ github.event.inputs.version_name }}" \
             --build-number "${{ github.event.inputs.build_number }}"
           mkdir -p dist
