@@ -87,7 +87,7 @@ class PlaybackProgressService extends ChangeNotifier {
       final keys = box.keys
           .where((k) =>
               k is String &&
-              (k.startsWith(prefix) || !k.startsWith(_profileKeyPrefix)))
+              (k.startsWith(prefix) || !k.startsWith(_profileKeyPrefix)),)
           .toList();
       await box.deleteAll(keys);
     });

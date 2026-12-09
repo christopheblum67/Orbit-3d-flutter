@@ -133,7 +133,7 @@ class MetadataEnrichmentService {
       if (tvmazeDetail != null) {
         detail = _mergeSeriesDetail(detail, tvmazeDetail);
       }
-    }, context: 'MetadataEnrichmentService.series.tvmaze');
+    }, context: 'MetadataEnrichmentService.series.tvmaze',);
 
     if (_tmdb.hasApiKey) {
       await safeAsync<void>(() async {
@@ -164,7 +164,7 @@ class MetadataEnrichmentService {
             detail = detail.copyWith(guestStarsPerSeason: guestStars);
           }
         }
-      }, context: 'MetadataEnrichmentService.series.tmdb');
+      }, context: 'MetadataEnrichmentService.series.tmdb',);
     }
 
     if (detail.year == 0 || detail.runtime == 0 || detail.networks.isEmpty) {
@@ -173,7 +173,7 @@ class MetadataEnrichmentService {
         if (omdbDetail != detail) {
           detail = _mergeSeriesDetail(detail, omdbDetail);
         }
-      }, context: 'MetadataEnrichmentService.series.omdb');
+      }, context: 'MetadataEnrichmentService.series.omdb',);
     }
 
     return detail;

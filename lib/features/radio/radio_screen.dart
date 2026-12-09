@@ -128,12 +128,12 @@ class _RadioScreenState extends ConsumerState<RadioScreen> {
                                               const EdgeInsets.only(right: 8),
                                           child: ChoiceChip(
                                             avatar: const Icon(Icons.favorite,
-                                                size: 16),
+                                                size: 16,),
                                             label: Text(
-                                                '${l.favorites} (${favorites.length})'),
+                                                '${l.favorites} (${favorites.length})',),
                                             selected: onlyFavorites,
                                             onSelected: (_) => setState(
-                                                () => _onlyFavorites = true),
+                                                () => _onlyFavorites = true,),
                                           ),
                                         ),
                                       Padding(
@@ -313,7 +313,7 @@ class _RadioScreenState extends ConsumerState<RadioScreen> {
         SnackBar(
           content: Text(wasFavorite
               ? l.removedFromFavorites(radio.name)
-              : l.addedToFavorites(radio.name)),
+              : l.addedToFavorites(radio.name),),
           duration: const Duration(milliseconds: 1200),
         ),
       );

@@ -89,7 +89,9 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
         _resumeFocusScheduled ||
         !mounted ||
         ModalRoute.of(context)?.isCurrent != true ||
-        !_hasProgress) return;
+        !_hasProgress) {
+      return;
+    }
     _resumeFocusScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _resumeFocusScheduled = false;
@@ -575,7 +577,7 @@ class _MovieDetailContent extends ConsumerWidget {
                               detail.aiGenerated
                                   ? l.detailAiData
                                   : l.detailSourceData(
-                                      detail.dataSource.toUpperCase()),
+                                      detail.dataSource.toUpperCase(),),
                               style: textTheme.labelSmall?.copyWith(
                                 color: _getSourceColor(detail.dataSource),
                                 fontWeight: FontWeight.w600,
@@ -632,7 +634,7 @@ class _MovieDetailContent extends ConsumerWidget {
                   const SizedBox(height: 20),
                   Text('Synopsis',
                       style: textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w700)),
+                          ?.copyWith(fontWeight: FontWeight.w700),),
                   const SizedBox(height: 8),
                   Text(
                     detail.description,
@@ -782,7 +784,7 @@ class _MovieDetailContent extends ConsumerWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text(AppLocalizations.of(context).detailUnavailable)),
+              content: Text(AppLocalizations.of(context).detailUnavailable),),
         );
       }
       return;
@@ -847,7 +849,7 @@ class _MovieDetailContent extends ConsumerWidget {
           .warning('_launchTrailer failed', error: result.errorOrNull);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-            content: Text(AppLocalizations.of(context).detailTrailerFailed)),
+            content: Text(AppLocalizations.of(context).detailTrailerFailed),),
       );
     }
   }

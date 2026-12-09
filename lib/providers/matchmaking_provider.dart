@@ -610,7 +610,9 @@ final rankingMetadataProvider =
   final ambiguous = <RankingGenreKey>{};
   void add(RankingGenreKey key, TmdbRankEntry entry) {
     if (key.title.isEmpty || key.year <= 0 || entry.tmdbId <= 0 ||
-        ambiguous.contains(key)) return;
+        ambiguous.contains(key)) {
+      return;
+    }
     if (ids.containsKey(key) && ids[key] != entry.tmdbId) {
       ambiguous.add(key);
       entries.remove(key);
@@ -663,16 +665,20 @@ final affinityBackgroundEnrichmentProvider = FutureProvider.autoDispose<void>((r
     seriesFuture.then<void>((value) {
       series = value;
     }),
-  ], eagerError: true);
+  ], eagerError: true,);
   if (!ref.mounted) return;
   final selected = <({RankingGenreKey key, String title})>[];
   final selectedSet = <RankingGenreKey>{};
   void select(String title, int year, String genre, bool isTv) {
     if (year <= 0 || isKnownGenreLabel(genre) ||
-        TmdbService.normalizeSearchTitle(title).isEmpty) return;
+        TmdbService.normalizeSearchTitle(title).isEmpty) {
+      return;
+    }
     final key = _metadataKey(title, year, isTv);
     if (store.wasAttempted(key) || known.containsKey(key) ||
-        !selectedSet.add(key)) return;
+        !selectedSet.add(key)) {
+      return;
+    }
     final cached = isTv
         ? tmdb.peekTvLight(title, year: year)
         : tmdb.peekMovieLight(title, year: year);
@@ -759,7 +765,9 @@ double affinityQualityFor(
       ? cached
       : null;
   if (verified != null && ranked != null &&
-      verified.tmdbId != ranked.tmdbId) return 6;
+      verified.tmdbId != ranked.tmdbId) {
+    return 6;
+  }
   final entry = verified == null
       ? ranked
       : ranked == null || verified.voteCount >= ranked.voteCount
@@ -865,7 +873,9 @@ class _AffinityRanker {
         final strong = aff > kStrongAffinityThreshold;
         final lastStrong = last.affinity > kStrongAffinityThreshold;
         if ((!strong && lastStrong) ||
-            (strong == lastStrong && percent < last.score)) continue;
+            (strong == lastStrong && percent < last.score)) {
+          continue;
+        }
       }
       final entry = ScoredReco(
         r,
@@ -1409,7 +1419,9 @@ class _GroupRanker {
       final lastStrong = last.minAffinity > kStrongAffinityThreshold;
       if ((!strong && lastStrong) ||
           (strong == lastStrong &&
-              (combined * 100).round() < (last.combined * 100).round())) return;
+              (combined * 100).round() < (last.combined * 100).round())) {
+        return;
+      }
     }
     final entry = GroupReco(
       reco: reco,

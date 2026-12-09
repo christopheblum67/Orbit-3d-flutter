@@ -381,7 +381,7 @@ class ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
         exception: error,
         stack: stack,
         context: ErrorDescription('création du code PIN de profil'),
-      ));
+      ),);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -658,13 +658,13 @@ class ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
               avatar,
               const SizedBox(height: 16),
               details,
-            ]);
+            ],);
           }
           return Row(children: [
             avatar,
             const SizedBox(width: 20),
             Expanded(child: details),
-          ]);
+          ],);
         },
       ),
     );

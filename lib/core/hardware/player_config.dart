@@ -125,7 +125,7 @@ class PlayerProfileService {
   static Map<String, Object?>? _lastPushed;
 
   static Future<void> push(Media3PlaybackProfile profile,
-      {int? decoderModeOverride}) async {
+      {int? decoderModeOverride,}) async {
     await VideoDecoderPrefs.ensureLoaded();
     final config = <String, Object?>{
       ...profile.toMethodArguments(),
@@ -158,9 +158,9 @@ class PlayerProfileService {
   /// ensuite : sans ce `push`, la première chaîne regardée après un
   /// démarrage d'application ignorait le profil de l'appareil.
   static Future<void> pushForDevice(DeviceProfile profile,
-          {int? decoderModeOverride, bool live = false}) =>
+          {int? decoderModeOverride, bool live = false,}) =>
       push(Media3PlaybackProfile.forProfile(profile, live: live),
-          decoderModeOverride: decoderModeOverride);
+          decoderModeOverride: decoderModeOverride,);
 
   static bool _sameConfig(Map<String, Object?> a, Map<String, Object?> b) {
     if (a.length != b.length) return false;

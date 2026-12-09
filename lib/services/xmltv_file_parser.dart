@@ -77,7 +77,7 @@ Future<List<EPGProgram>> _parse(
         }
         if (event.name == 'programme') {
           final attrs = {
-            for (final attr in event.attributes) attr.name: attr.value
+            for (final attr in event.attributes) attr.name: attr.value,
           };
           final key = attrs['channel'] ?? '';
           final normalized =
@@ -133,7 +133,7 @@ Future<List<EPGProgram>> _parse(
             description: description ?? '',
             start: start!,
             end: end!,
-          ));
+          ),);
           channel = null;
         }
       }

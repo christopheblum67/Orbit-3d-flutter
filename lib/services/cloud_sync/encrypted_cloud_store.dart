@@ -43,7 +43,7 @@ abstract interface class EncryptedCloudChangeSource {
 class FirestoreEncryptedCloudChangeSource
     implements EncryptedCloudChangeSource {
   FirestoreEncryptedCloudChangeSource(
-      {FirebaseFirestore? firestore, FirebaseAuth? auth})
+      {FirebaseFirestore? firestore, FirebaseAuth? auth,})
       : _firestore = firestore ?? FirebaseFirestore.instance,
         _auth = auth ?? FirebaseAuth.instance;
 
@@ -79,7 +79,7 @@ class FirestoreEncryptedCloudChangeSource
 /// Stores encrypted envelopes only. The caller must handle revision conflicts.
 class EncryptedCloudStore {
   EncryptedCloudStore(
-      {required EncryptedDocumentStore store, CloudSyncCipher? cipher})
+      {required EncryptedDocumentStore store, CloudSyncCipher? cipher,})
       : _store = store,
         _cipher = cipher ?? CloudSyncCipher();
 
@@ -267,7 +267,7 @@ class EncryptedCloudStore {
 class FirestoreEncryptedDocumentStore
     implements EncryptedDocumentStore, EncryptedCloudMaintenance {
   FirestoreEncryptedDocumentStore(
-      {FirebaseFirestore? firestore, FirebaseAuth? auth})
+      {FirebaseFirestore? firestore, FirebaseAuth? auth,})
       : _firestore = firestore ?? FirebaseFirestore.instance,
         _auth = auth ?? FirebaseAuth.instance;
 

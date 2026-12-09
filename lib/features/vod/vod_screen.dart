@@ -172,7 +172,9 @@ class _VodScreenState extends ConsumerState<VodScreen> {
     if (_resolvedGenres[query] == genre) return;
     _resolvedGenres[query] = genre;
     if (_selectedSortMode != SortMode.affinity &&
-        _selectedSortMode != SortMode.affinityAsc) return;
+        _selectedSortMode != SortMode.affinityAsc) {
+      return;
+    }
     _affinitySortDebounce ??= Timer(const Duration(milliseconds: 300), () {
       _affinitySortDebounce = null;
       if (mounted) setState(() => _affinityGenreRevision++);
@@ -573,7 +575,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
         MediaCategory(id: '', name: l.catalogAll, count: _dbTotal),
         MediaCategory(id: 'fav', name: l.favorites, count: _dbFavCount),
         MediaCategory(
-            id: 'recent', name: l.recentlyWatched, count: _dbRecentCount),
+            id: 'recent', name: l.recentlyWatched, count: _dbRecentCount,),
         ..._withRealCounts(serverCategories, _dbCounts),
       ];
       return Scaffold(
@@ -646,7 +648,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
             );
             final railCategories = <MediaCategory>[
               MediaCategory(
-                  id: '', name: l.catalogAll, count: catalog.visibleCount),
+                  id: '', name: l.catalogAll, count: catalog.visibleCount,),
               MediaCategory(
                 id: 'fav',
                 name: l.favorites,
@@ -751,7 +753,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
                 .watch(categoryIncreasesProvider((
                   subscriptionId: subscriptionId,
                   catalog: CategoryCatalog.movies,
-                )))
+                ),),)
                 .value ??
             const CategoryChanges();
     final tmdb = affinity == null || affinity.favoriteGenres.isEmpty
@@ -814,8 +816,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
                         : DirectionalFocusBoundary(
                             lockedAxis: Axis.vertical,
                             child: GridView.builder(
-                              controller: scrollController,
-                              cacheExtent: 900,
+                              scrollCacheExtent: const ScrollCacheExtent.pixels(900), controller: scrollController,
                               padding:
                                   const EdgeInsets.fromLTRB(16, 16, 16, 16),
                               gridDelegate: mediaCardGridDelegate(

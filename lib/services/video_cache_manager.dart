@@ -16,7 +16,7 @@ class VideoCacheManager {
     try {
       final directory = await getTemporaryDirectory();
       final cache = VideoDiskCache(
-          Directory(p.join(directory.path, 'orbit_video_cache')));
+          Directory(p.join(directory.path, 'orbit_video_cache')),);
       await cache.initialize(discardExisting: true);
       return cache;
     } catch (_) {

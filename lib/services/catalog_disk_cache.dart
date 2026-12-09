@@ -106,7 +106,7 @@ class CatalogDiskCache {
 
   /// 	rue si un catalogue frais existe (sans le lire).
   Future<bool> hasFresh(String name, String subscriptionKey,
-      {Duration? maxAgeLimit}) async {
+      {Duration? maxAgeLimit,}) async {
     final limit = maxAgeLimit ?? maxAge;
     final result = await safeAsync<bool>(
       () async {
@@ -324,7 +324,7 @@ CatalogParseResult<Series> parseSeriesPayload(Uint8List bytes) {
     try {
       out.add(Series.fromMap(
         e is Map<String, dynamic> ? e : Map<String, dynamic>.from(e),
-      ));
+      ),);
     } catch (err) {
       firstError ??= '${err.runtimeType} -> $err';
       ignored++;

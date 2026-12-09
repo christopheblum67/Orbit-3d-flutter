@@ -70,13 +70,13 @@ class _ReadmeContactDialogState extends State<ReadmeContactDialog> {
                 Text(l.contactTeamIntro),
                 const SizedBox(height: 16),
                 Text(l.contactAddress,
-                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                    style: const TextStyle(fontWeight: FontWeight.bold),),
                 const SizedBox(height: 4),
                 const SelectableText(_contactAddress),
                 const SizedBox(height: 16),
                 Text(l.contactImportant,
                     style: TextStyle(
-                        fontWeight: FontWeight.bold, color: scheme.primary)),
+                        fontWeight: FontWeight.bold, color: scheme.primary,),),
                 const SizedBox(height: 4),
                 Text(l.contactTeamWarning),
                 FutureBuilder<bool>(
@@ -95,7 +95,7 @@ class _ReadmeContactDialogState extends State<ReadmeContactDialog> {
                       return Padding(
                         padding: const EdgeInsets.only(top: 12),
                         child: Text(l.contactMailUnavailable,
-                            style: Theme.of(context).textTheme.bodySmall),
+                            style: Theme.of(context).textTheme.bodySmall,),
                       );
                     }
                     return const SizedBox.shrink();

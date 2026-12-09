@@ -456,9 +456,9 @@ class _StreamDetailsSheetState extends ConsumerState<StreamDetailsSheet> {
                                           CrossAxisAlignment.stretch,
                                       children: [
                                         _landscapeSection(l.audioSection, audio,
-                                            sectionWidth),
+                                            sectionWidth,),
                                         _landscapeSection(l.videoSection, video,
-                                            sectionWidth),
+                                            sectionWidth,),
                                         _landscapeSection(
                                           l.subtitleSection,
                                           subtitles,

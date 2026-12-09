@@ -640,7 +640,7 @@ class _EpgListState extends ConsumerState<_EpgList> {
           return Container(
             decoration: BoxDecoration(
               border: Border.all(
-                  color: Theme.of(context).colorScheme.outlineVariant),
+                  color: Theme.of(context).colorScheme.outlineVariant,),
               borderRadius: BorderRadius.circular(8),
             ),
             child: ListView.separated(

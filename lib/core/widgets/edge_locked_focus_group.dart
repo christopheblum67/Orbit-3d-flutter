@@ -28,7 +28,7 @@ class EdgeLockedFocusGroup extends StatelessWidget {
     final items = node.traversalDescendants.toList()
       ..sort((a, b) => axis == Axis.horizontal
           ? a.rect.left.compareTo(b.rect.left)
-          : a.rect.top.compareTo(b.rect.top));
+          : a.rect.top.compareTo(b.rect.top),);
     final index = items.indexOf(current);
     if (index < 0) return KeyEventResult.ignored;
     if (event is KeyUpEvent) return KeyEventResult.handled;

@@ -101,9 +101,9 @@ class ResponsiveGrid {
 
     return _CarouselDimensions(
       width: clampedWidth.clamp(
-          carouselConfig.minItemWidth, carouselConfig.maxItemWidth),
+          carouselConfig.minItemWidth, carouselConfig.maxItemWidth,),
       height: height.clamp(
-          carouselConfig.minItemHeight, carouselConfig.maxItemHeight),
+          carouselConfig.minItemHeight, carouselConfig.maxItemHeight,),
     );
   }
 

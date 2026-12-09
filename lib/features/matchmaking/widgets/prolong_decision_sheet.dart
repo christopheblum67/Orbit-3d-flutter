@@ -70,20 +70,20 @@ Future<bool> showProlongDecision(
   if (profile == null || profile.id != initialProfileId) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(l.episodeProfileChanged),
-    ));
+    ),);
     return false;
   }
   if (decision == _Decision.favorite) {
     if (ref.read(activeSubscriptionProvider)?.id != initialSubscriptionId) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(l.recommendationSubscriptionChanged),
-      ));
+      ),);
       return false;
     }
     if (reco.id.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(l.recommendationCannotFavorite),
-      ));
+      ),);
       return false;
     }
     final isMovie = reco.kind == RecommendationKind.movie;
@@ -119,11 +119,11 @@ Future<bool> showProlongDecision(
         stack: stack,
         library: 'matchmaking',
         context: ErrorDescription('while adding a favorite'),
-      ));
+      ),);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(l.recommendationFavoriteFailed),
-        ));
+        ),);
       }
       return false;
     }
@@ -134,7 +134,7 @@ Future<bool> showProlongDecision(
     }
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(l.addedToFavorites(reco.title)),
-    ));
+    ),);
     return true;
   }
   final notifier = decision == _Decision.seen
@@ -326,7 +326,7 @@ class _DecisionTileState extends State<_DecisionTile> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(widget.label,
-                            style: Theme.of(context).textTheme.titleSmall),
+                            style: Theme.of(context).textTheme.titleSmall,),
                         const SizedBox(height: 2),
                         Text(
                           widget.detail,

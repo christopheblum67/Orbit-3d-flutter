@@ -92,8 +92,9 @@ class SearchService {
   SearchHistoryEntry? _historyEntry(dynamic value) {
     try {
       if (value is SearchHistoryEntry) return value;
-      if (value is Map)
+      if (value is Map) {
         return SearchHistoryEntry.fromMap(Map<String, dynamic>.from(value));
+      }
       throw const FormatException('Entrée de recherche invalide');
     } catch (error) {
       LoggerService.instance.warning(

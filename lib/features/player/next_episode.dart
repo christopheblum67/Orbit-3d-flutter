@@ -7,7 +7,7 @@ Episode? nextPlayableEpisode(Series series, Episode current) {
       return season != 0 ? season : a.episodeNumber.compareTo(b.episodeNumber);
     });
   final index = episodes.indexWhere((e) => e.id == current.id &&
-      e.season == current.season && e.episodeNumber == current.episodeNumber);
+      e.season == current.season && e.episodeNumber == current.episodeNumber,);
   if (index < 0 || index + 1 >= episodes.length) return null;
   final next = episodes[index + 1];
   return next.streamUrl.isEmpty ? null : next;

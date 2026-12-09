@@ -468,7 +468,9 @@ class PlayerScreenState extends ConsumerState<PlayerScreen>
             !_footerVisible ||
             _footerScope.hasFocus ||
             _status != _PlayerStatus.ready ||
-            _playerErrorScope.hasFocus) return;
+            _playerErrorScope.hasFocus) {
+          return;
+        }
         if (_playPauseFocus.context != null &&
             _playPauseFocus.canRequestFocus) {
           _playPauseFocus.requestFocus();
@@ -563,7 +565,7 @@ class PlayerScreenState extends ConsumerState<PlayerScreen>
 
   /// Sauvegarde la position courante de lecture.
   void _saveProgress(
-      {bool preserveOnError = false, bool externalResult = false}) {
+      {bool preserveOnError = false, bool externalResult = false,}) {
     final id = widget.progressId;
     if (id == null) return;
     if (!externalResult &&
@@ -1283,7 +1285,7 @@ class PlayerScreenState extends ConsumerState<PlayerScreen>
       await _progressWriter.pending;
     } catch (error, stackTrace) {
       debugPrint(
-          'Impossible de libérer le lecteur précédent : $error\n$stackTrace');
+          'Impossible de libérer le lecteur précédent : $error\n$stackTrace',);
       if (mounted && generation == _generation) {
         _lastErrorDescription = 'Impossible de libérer le lecteur précédent.';
         _setStatus(_PlayerStatus.error);
@@ -1293,14 +1295,16 @@ class PlayerScreenState extends ConsumerState<PlayerScreen>
     }
     if (!mounted ||
         generation != _generation ||
-        ModalRoute.of(context)?.isCurrent != true) return;
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
     context.pushReplacement(
       '/player',
       extra: PlayerRouteData(
         streamUrl: next.streamUrl,
         title: next.title,
         progressId: PlaybackProgressService.idForProfile(
-            profileId, 'episode-${next.id}'),
+            profileId, 'episode-${next.id}',),
         contentType: PlaybackContentType.series,
         posterUrl: series.coverUrl,
         subtitle: series.genre,
@@ -2193,10 +2197,10 @@ class PlayerScreenState extends ConsumerState<PlayerScreen>
                                               ? AppLocalizations.of(context)
                                                   .playerNextEpisodeCountdown(
                                                       _nextEpisode!.title,
-                                                      _nextEpisodeSeconds)
+                                                      _nextEpisodeSeconds,)
                                               : AppLocalizations.of(context)
                                                   .playerNextEpisode(
-                                                      _nextEpisode!.title),
+                                                      _nextEpisode!.title,),
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
                                         ),
@@ -2207,7 +2211,7 @@ class PlayerScreenState extends ConsumerState<PlayerScreen>
                                       focusNode: _cancelNextEpisodeFocus,
                                       onPressed: _cancelNextEpisode,
                                       child: Text(
-                                          AppLocalizations.of(context).cancel),
+                                          AppLocalizations.of(context).cancel,),
                                     ),
                                   ],
                                 ),

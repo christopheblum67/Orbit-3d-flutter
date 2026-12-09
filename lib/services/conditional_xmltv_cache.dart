@@ -154,7 +154,7 @@ class ConditionalXmltvCache {
               'etag': response.etag,
               'lastModified': response.lastModified,
             }),
-            flush: true);
+            flush: true,);
       } on FileSystemException catch (error) {
         logDiag('XMLTV cache write failed: ${error.runtimeType}');
       }

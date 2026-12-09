@@ -148,7 +148,7 @@ class _DuoProfileSelectionScreenState
                   _currentProfile == null
                       ? l.duoChooseOthers(maxAdditional)
                       : l.duoChooseWith(
-                          _currentProfile!.firstName, maxAdditional),
+                          _currentProfile!.firstName, maxAdditional,),
                   style: textTheme.bodyMedium?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),

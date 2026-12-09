@@ -4,7 +4,7 @@ import 'package:video_player/video_player.dart';
 class PlaybackCheckpoint {
   PlaybackCheckpoint(int? initialMs)
       : position = Duration(
-            milliseconds: initialMs != null && initialMs > 0 ? initialMs : 0);
+            milliseconds: initialMs != null && initialMs > 0 ? initialMs : 0,);
 
   Duration position;
   Duration duration = Duration.zero;

@@ -67,7 +67,7 @@ class MovieCompact {
       pegi: json['pegi']?.toString() ?? json['age']?.toString(),
       addedDate: json['added'] != null
           ? DateTime.fromMillisecondsSinceEpoch(
-              int.parse(json['added'].toString()) * 1000)
+              int.parse(json['added'].toString()) * 1000,)
           : null,
     );
   }

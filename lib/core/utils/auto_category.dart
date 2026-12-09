@@ -210,7 +210,7 @@ class AutoCategoryDetector {
 
   /// Détecte la catégorie à partir du nom de la chaîne et de son groupe
   static AutoCategory detect(String channelName, String group) {
-    final text = '${channelName} ${group}';
+    final text = '$channelName $group';
     
     // 1. Détection par regex (priorité haute : patterns spécifiques séries/films)
     final regexCategory = _detectByRegex(text);
@@ -266,7 +266,7 @@ class AutoCategoryDetector {
 
   /// Détection par mots-clés (méthode originale)
   static AutoCategory _detectByKeywords(String channelName, String group) {
-    final text = '${channelName} ${group}'.toLowerCase();
+    final text = '$channelName $group'.toLowerCase();
     final words = text.split(RegExp(r'[^\p{L}\p{N}]+'));
 
     // Score par catégorie

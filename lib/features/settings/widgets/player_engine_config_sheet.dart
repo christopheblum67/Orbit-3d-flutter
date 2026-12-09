@@ -605,9 +605,9 @@ class _PlayerEngineConfigSheetState
                             children: [
                               AppCard(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 4),
+                                    horizontal: 8, vertical: 4,),
                                 borderRadius: BorderRadius.circular(
-                                    AppConstants.radiusLg),
+                                    AppConstants.radiusLg,),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -649,7 +649,7 @@ class _PlayerEngineConfigSheetState
                                         onChanged: (_) {
                                           if (_decoderLoaded) {
                                             setState(() => _decoderModeDraft =
-                                                VideoDecoderMode.values[i]);
+                                                VideoDecoderMode.values[i],);
                                           }
                                         },
                                       ),
@@ -665,7 +665,7 @@ class _PlayerEngineConfigSheetState
                                   child: Text(l.engineAutoSoftware,
                                       style: TextStyle(
                                           fontSize: 12,
-                                          color: scheme.onSurfaceVariant)),
+                                          color: scheme.onSurfaceVariant,),),
                                 ),
                             ],
                           );
@@ -675,9 +675,9 @@ class _PlayerEngineConfigSheetState
                               Text(l.tabPlayer,
                                   style: const TextStyle(
                                       fontSize: 12,
-                                      fontWeight: FontWeight.w700)),
+                                      fontWeight: FontWeight.w700,),),
                               Text(l.engineVodSubtitles,
-                                  style: const TextStyle(fontSize: 11)),
+                                  style: const TextStyle(fontSize: 11),),
                               for (var i = 0; i < 3; i++)
                                 _buildPlayerCheckbox(
                                   focusNode: _subtitleFocusNodes[i],
@@ -705,7 +705,7 @@ class _PlayerEngineConfigSheetState
                                     VodSubtitleMode.defaultSelection,
                                     VodSubtitleMode.forcedOnly,
                                     VodSubtitleMode.disabled,
-                                  ][i]),
+                                  ][i],),
                                 ),
                               _buildPlayerCheckbox(
                                 focusNode: _zappingFocus,
@@ -747,7 +747,7 @@ class _PlayerEngineConfigSheetState
                               grid,
                               const SizedBox(height: 8),
                               options,
-                            ]);
+                            ],);
                           }
                           return Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -971,7 +971,7 @@ class _TypeSection extends StatelessWidget {
                 ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-              )),
+              ),),
             ],
           ),
           const SizedBox(height: 6),

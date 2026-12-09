@@ -125,7 +125,7 @@ class XtreamLiveCatalogService {
       series ? 'series_cats' : 'vod_cats',
       '$base|$user',
       _url(base, user, password,
-          series ? 'get_series_categories' : 'get_vod_categories'),
+          series ? 'get_series_categories' : 'get_vod_categories',),
       useFreshCache: false,
     );
     final raw = await compute(_decodeJsonList, bytes);

@@ -34,14 +34,14 @@ class WidevineConfigTile extends ConsumerWidget {
         if (subscription == null || subscription.id.trim().isEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(l.widevineSelectFirst),
-          ));
+          ),);
           return;
         }
         final current = config;
         if (current == null || !current.hasValue || current.hasError) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(l.widevineUnavailable),
-          ));
+          ),);
           return;
         }
         showDialog<void>(
@@ -124,7 +124,7 @@ class _WidevineConfigDialogState extends ConsumerState<_WidevineConfigDialog> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
               content: Text(AppLocalizations.of(context)
-                  .widevineSaveFailed(error.toString()))),
+                  .widevineSaveFailed(error.toString()),),),
         );
       }
       return;
@@ -146,7 +146,7 @@ class _WidevineConfigDialogState extends ConsumerState<_WidevineConfigDialog> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
               content: Text(AppLocalizations.of(context)
-                  .widevineClearFailed(error.toString()))),
+                  .widevineClearFailed(error.toString()),),),
         );
       }
       return;

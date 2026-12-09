@@ -1,8 +1,5 @@
-import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
 
@@ -177,7 +174,7 @@ class _TvCarouselState extends State<TvCarousel> {
               final transform = Matrix4.identity()
                 ..setEntry(3, 2, 0.0018)
                 ..rotateY(rotationY)
-                ..scale(scale, scale);
+                ..scaleByDouble(scale, scale, 1.0, 1.0);
 
               itemWidget = Transform(
                 transform: transform,

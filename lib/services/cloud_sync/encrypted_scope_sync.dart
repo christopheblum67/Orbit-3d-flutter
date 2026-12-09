@@ -16,14 +16,14 @@ class ScopeBaseline {
         _key = List.unmodifiable(key);
 
   factory ScopeBaseline.fromEntries(
-      Map<String, String> entries, List<int> key) {
+      Map<String, String> entries, List<int> key,) {
     final hmac = Hmac(sha256, key);
     String fingerprint(String value) =>
         hmac.convert(utf8.encode(value)).toString();
     return ScopeBaseline({
       for (final entry in entries.entries)
         fingerprint(entry.key): fingerprint(entry.value),
-    }, key);
+    }, key,);
   }
 
   final Map<String, String> fingerprints;
@@ -97,7 +97,7 @@ class HiveScopeBaselineStore implements ScopeBaselineStore {
             if (box.get(_keyMarker) == true ||
                 box.get(_key(uid, profileId, scope)) != null) {
               throw StateError(
-                  'La clé locale du miroir cloud est introuvable.');
+                  'La clé locale du miroir cloud est introuvable.',);
             }
             final random = Random.secure();
             secret =
@@ -223,7 +223,7 @@ class EncryptedScopeSynchronizer {
         scope: scope,
         passphrase: passphrase,
         snapshot: EncryptedScopeSnapshot(
-            revision: cloud?.revision ?? 0, entries: merged),
+            revision: cloud?.revision ?? 0, entries: merged,),
         checkSession: checkSession,
       );
     }

@@ -46,7 +46,7 @@ class XtreamMediaCatalogService {
         await traceCatalogStep(kind, 'database_sync', sync);
       } catch (error) {
         logDiag(
-            'CATALOG kind=$kind database sync failed: ${error.runtimeType}');
+            'CATALOG kind=$kind database sync failed: ${error.runtimeType}',);
       } finally {
         _pendingSyncs.remove(future);
       }

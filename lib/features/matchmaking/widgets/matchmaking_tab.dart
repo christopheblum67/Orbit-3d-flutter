@@ -207,7 +207,7 @@ class _MatchmakingTabState extends ConsumerState<MatchmakingTab> {
                   children: [
                     if (!compact) ...[
                       Icon(icon, size: 18),
-                      const SizedBox(width: 6)
+                      const SizedBox(width: 6),
                     ],
                     Flexible(
                       child: Text(label, overflow: TextOverflow.ellipsis),

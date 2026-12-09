@@ -28,7 +28,7 @@ class AppLog {
     if (kDebugMode) debugPrint(message);
     _init();
     _channel.invokeMethod<void>(
-        'log', <String, String>{'message': message}).catchError((_) {});
+        'log', <String, String>{'message': message},).catchError((_) {});
   }
 }
 

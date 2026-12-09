@@ -15,7 +15,7 @@ import 'package:orbit_3d_flutter/models/subscription.dart';
 
 final deviceHardwareDetectionProvider =
     Provider<Future<HardwareSpecs> Function()>(
-        (ref) => HardwareDetectorService.analyze);
+        (ref) => HardwareDetectorService.analyze,);
 
 /// Sprint Phase 1 — Configuration du premier lancement.
 ///
@@ -110,7 +110,7 @@ class _OnboardingConfigScreenState
             ? l.onboardingMemoryGb(NumberFormat.decimalPatternDigits(
                 locale: l.localeName,
                 decimalDigits: 1,
-              ).format(specs.totalRamMb / 1024))
+              ).format(specs.totalRamMb / 1024),)
             : l.onboardingMemoryMb(specs.totalRamMb.toString());
     final connection = switch (specs.connection) {
       ConnectionKind.ethernet => 'Ethernet',
@@ -479,7 +479,6 @@ class _FocusableOptionState extends State<_FocusableOption> {
 /// Dialog de création d'abonnement au premier lancement
 class _SubscriptionCreationDialog extends ConsumerStatefulWidget {
   const _SubscriptionCreationDialog({
-    super.key,
     required this.onSaved,
     required this.onCancel,
   });
@@ -650,16 +649,16 @@ class _SubscriptionCreationDialogState
                         const SizedBox(height: 12),
                         SegmentedButton<SubscriptionType>(
                           segments: [
-                            ButtonSegment(
+                            const ButtonSegment(
                               value: SubscriptionType.xtream,
                               label: Text('Xtream Codes'),
-                              icon: const Icon(Icons.tv_outlined, size: 18),
+                              icon: Icon(Icons.tv_outlined, size: 18),
                             ),
-                            ButtonSegment(
+                            const ButtonSegment(
                               value: SubscriptionType.m3u,
                               label: Text('M3U Playlist'),
-                              icon: const Icon(Icons.playlist_play_outlined,
-                                  size: 18),
+                              icon: Icon(Icons.playlist_play_outlined,
+                                  size: 18,),
                             ),
                           ],
                           selected: {_type},
@@ -670,7 +669,7 @@ class _SubscriptionCreationDialogState
                           style: ButtonStyle(
                             padding: WidgetStateProperty.all(
                               const EdgeInsets.symmetric(
-                                  horizontal: 24, vertical: 14),
+                                  horizontal: 24, vertical: 14,),
                             ),
                           ),
                         ),
@@ -714,8 +713,9 @@ class _SubscriptionCreationDialogState
                     TvFocus(
                       focusNode: _baseUrlFocus,
                       onKeyEvent: (node, event) {
-                        if (event is! KeyDownEvent)
+                        if (event is! KeyDownEvent) {
                           return KeyEventResult.ignored;
+                        }
                         if (event.logicalKey == LogicalKeyboardKey.arrowDown ||
                             event.logicalKey == LogicalKeyboardKey.enter ||
                             event.logicalKey == LogicalKeyboardKey.select ||
@@ -733,10 +733,10 @@ class _SubscriptionCreationDialogState
                       child: TextFormField(
                         controller: _baseUrlController,
                         focusNode: _baseUrlFocus,
-                        decoration: InputDecoration(
+                        decoration: const InputDecoration(
                           labelText: 'URL du serveur (baseUrl)',
-                          prefixIcon: const Icon(Icons.link_outlined),
-                          border: const OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.link_outlined),
+                          border: OutlineInputBorder(),
                         ),
                         textInputAction: TextInputAction.next,
                         onEditingComplete: () => _requestFocus(_usernameFocus),
@@ -747,8 +747,9 @@ class _SubscriptionCreationDialogState
                     TvFocus(
                       focusNode: _m3uFocus,
                       onKeyEvent: (node, event) {
-                        if (event is! KeyDownEvent)
+                        if (event is! KeyDownEvent) {
                           return KeyEventResult.ignored;
+                        }
                         if (event.logicalKey == LogicalKeyboardKey.enter ||
                             event.logicalKey == LogicalKeyboardKey.select ||
                             event.logicalKey == LogicalKeyboardKey.space ||
@@ -762,10 +763,10 @@ class _SubscriptionCreationDialogState
                       child: TextFormField(
                         controller: _m3uUrlController,
                         focusNode: _m3uFocus,
-                        decoration: InputDecoration(
+                        decoration: const InputDecoration(
                           labelText: 'URL Playlist M3U',
-                          prefixIcon: const Icon(Icons.playlist_play_outlined),
-                          border: const OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.playlist_play_outlined),
+                          border: OutlineInputBorder(),
                         ),
                         textInputAction: TextInputAction.done,
                         validator: (v) => v!.isEmpty ? 'Obligatoire' : null,
@@ -779,8 +780,9 @@ class _SubscriptionCreationDialogState
                     TvFocus(
                       focusNode: _usernameFocus,
                       onKeyEvent: (node, event) {
-                        if (event is! KeyDownEvent)
+                        if (event is! KeyDownEvent) {
                           return KeyEventResult.ignored;
+                        }
                         if (event.logicalKey == LogicalKeyboardKey.arrowDown ||
                             event.logicalKey == LogicalKeyboardKey.enter ||
                             event.logicalKey == LogicalKeyboardKey.select ||
@@ -800,7 +802,7 @@ class _SubscriptionCreationDialogState
                         focusNode: _usernameFocus,
                         decoration: const InputDecoration(
                           labelText: 'Username',
-                          prefixIcon: const Icon(Icons.person_outlined),
+                          prefixIcon: Icon(Icons.person_outlined),
                           border: OutlineInputBorder(),
                         ),
                         textInputAction: TextInputAction.next,
@@ -814,8 +816,9 @@ class _SubscriptionCreationDialogState
                     TvFocus(
                       focusNode: _passwordFocus,
                       onKeyEvent: (node, event) {
-                        if (event is! KeyDownEvent)
+                        if (event is! KeyDownEvent) {
                           return KeyEventResult.ignored;
+                        }
                         if (event.logicalKey == LogicalKeyboardKey.enter ||
                             event.logicalKey == LogicalKeyboardKey.select ||
                             event.logicalKey == LogicalKeyboardKey.space ||
@@ -860,8 +863,9 @@ class _SubscriptionCreationDialogState
                     TvFocus(
                       focusNode: _m3uFocus,
                       onKeyEvent: (node, event) {
-                        if (event is! KeyDownEvent)
+                        if (event is! KeyDownEvent) {
                           return KeyEventResult.ignored;
+                        }
                         if (event.logicalKey == LogicalKeyboardKey.enter ||
                             event.logicalKey == LogicalKeyboardKey.select ||
                             event.logicalKey == LogicalKeyboardKey.space ||
@@ -875,10 +879,10 @@ class _SubscriptionCreationDialogState
                       child: TextFormField(
                         controller: _m3uUrlController,
                         focusNode: _m3uFocus,
-                        decoration: InputDecoration(
+                        decoration: const InputDecoration(
                           labelText: 'URL Playlist M3U',
-                          prefixIcon: const Icon(Icons.playlist_play_outlined),
-                          border: const OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.playlist_play_outlined),
+                          border: OutlineInputBorder(),
                         ),
                         textInputAction: TextInputAction.done,
                         validator: (v) => v!.isEmpty ? 'Obligatoire' : null,
@@ -947,7 +951,6 @@ class _SubscriptionCreationDialogState
 /// Dialog de sélection des filtres de catégories
 class _CategoryFiltersDialog extends ConsumerStatefulWidget {
   const _CategoryFiltersDialog({
-    super.key,
     required this.onSaved,
     required this.onSkip,
   });
@@ -1153,7 +1156,7 @@ class _CategoryFiltersDialogState
                   child: OutlinedButton.icon(
                     onPressed: () {
                       setState(() =>
-                          _selectedCategories = List.from(_allCategories));
+                          _selectedCategories = List.from(_allCategories),);
                     },
                     icon: const Icon(Icons.checklist),
                     label: const Text('Tout sélectionner'),

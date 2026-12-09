@@ -57,7 +57,9 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
     if (!_waitingForResumeFocus ||
         _resumeFocusScheduled ||
         !mounted ||
-        ModalRoute.of(context)?.isCurrent != true) return;
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
     final id = _progressId(ref.read(currentProfileProvider)?.id ?? '');
     if (ref.read(playbackProgressServiceProvider).get(id)?.hasProgress !=
         true) {

@@ -550,7 +550,7 @@ class _AudioControlsSheetState extends ConsumerState<AudioControlsSheet> {
                                     Expanded(child: bass),
                                   ],
                                 );
-                              }),
+                              },),
                               if (_nightFocusEnabled && _dialogueBoost) ...[
                                 const SizedBox(height: 8),
                                 Row(

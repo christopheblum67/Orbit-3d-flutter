@@ -230,15 +230,15 @@ class MediaCard extends ConsumerWidget {
                                 posterFallbackBuilder?.call(
                                   context,
                                   _PosterFallback(
-                                      scheme: scheme, icon: fallbackIcon),
+                                      scheme: scheme, icon: fallbackIcon,),
                                 ) ??
                                 _PosterFallback(
-                                    scheme: scheme, icon: fallbackIcon),
+                                    scheme: scheme, icon: fallbackIcon,),
                           )
                         : posterFallbackBuilder?.call(
                               context,
                               _PosterFallback(
-                                  scheme: scheme, icon: fallbackIcon),
+                                  scheme: scheme, icon: fallbackIcon,),
                             ) ??
                             _PosterFallback(scheme: scheme, icon: fallbackIcon),
                   ),
@@ -407,7 +407,7 @@ class MediaCard extends ConsumerWidget {
                                           focusable
                                               ? favoriteOverlay!
                                               : ExcludeFocus(
-                                                  child: favoriteOverlay!),
+                                                  child: favoriteOverlay!,),
                                       ],
                                     ),
                                   ),

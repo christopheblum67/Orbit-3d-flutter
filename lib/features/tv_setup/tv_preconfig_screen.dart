@@ -4,14 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:orbit_3d_flutter/core/utils/logger_service.dart';
-import 'package:orbit_3d_flutter/core/widgets/profile_avatar.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_safe_area.dart';
 import 'package:orbit_3d_flutter/models/subscription.dart';
 import 'package:orbit_3d_flutter/models/user_profile.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
 import 'package:orbit_3d_flutter/providers/tv_mode_provider.dart';
-import 'package:orbit_3d_flutter/services/storage_service.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 
 /// Écran de pré-configuration TV — s'affiche au premier lancement sur TV
@@ -30,7 +28,7 @@ class _TvPreconfigScreenState extends ConsumerState<TvPreconfigScreen> {
   int _currentStep = 0;
   Subscription? _loadedSubscription;
   UserProfile? _loadedProfile;
-  bool _isLoading = true;
+  final bool _isLoading = true;
   String? _error;
   bool _skipRequested = false;
 
@@ -334,7 +332,7 @@ class _TvPreconfigScreenState extends ConsumerState<TvPreconfigScreen> {
             ),
           ),
         ],
-      ));
+      ),);
   }
 
   String _getStepDescription(int step) {

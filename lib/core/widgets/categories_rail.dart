@@ -85,7 +85,7 @@ class CategoriesRail extends StatelessWidget {
                     ? null
                     : () => onFocused!(category.id),
               ),
-          ]),
+          ],),
         ),
       ),
     );

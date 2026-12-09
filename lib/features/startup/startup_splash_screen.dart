@@ -132,7 +132,7 @@ class _StartupSplashScreenState extends ConsumerState<StartupSplashScreen> {
       if (hasActiveSubscription &&
           (quickStart ||
               isSubscriptionRefreshFresh(
-                  ref.read(lastRefreshTimestampProvider)))) {
+                  ref.read(lastRefreshTimestampProvider),))) {
         unawaited(_openFreshProfiles());
         return;
       }

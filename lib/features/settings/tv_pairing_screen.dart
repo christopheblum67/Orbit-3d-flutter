@@ -140,7 +140,7 @@ class _TvPairingScreenState extends State<TvPairingScreen> {
     } catch (error) {
       if (mounted) {
         setState(() => _error =
-            '${_message(error)} ${AppLocalizations.of(context).pairRestart}');
+            '${_message(error)} ${AppLocalizations.of(context).pairRestart}',);
       }
       try {
         await _cleanUp(cancel: true);

@@ -137,10 +137,10 @@ class _CategoryFilterScreenState extends ConsumerState<CategoryFilterScreen>
                         widget.embedded ? const TextStyle(fontSize: 12) : null,
                     tabs: [
                       _focusTab(
-                          0, l.liveTv, filter.hiddenLiveCategoryIds.length),
+                          0, l.liveTv, filter.hiddenLiveCategoryIds.length,),
                       _focusTab(1, l.films, filter.hiddenVodCategoryIds.length),
                       _focusTab(
-                          2, l.series, filter.hiddenSeriesCategoryIds.length),
+                          2, l.series, filter.hiddenSeriesCategoryIds.length,),
                     ],
                   ),
                 ),
@@ -314,11 +314,11 @@ class _SubscriptionHeader extends StatelessWidget {
                 Text(subscriptionName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelMedium),
+                    style: theme.textTheme.labelMedium,),
                 Text(l.categorySubscriptionSettings(_scannedLabel(l)),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall),
+                    style: theme.textTheme.bodySmall,),
               ],
             ),
           ),
@@ -350,7 +350,7 @@ class _SubscriptionHeader extends StatelessWidget {
           Row(
             children: [
               Icon(Icons.dns_rounded,
-                  size: 18, color: theme.colorScheme.primary),
+                  size: 18, color: theme.colorScheme.primary,),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -449,7 +449,7 @@ class _CategorySection extends StatelessWidget {
             final subtitle = category.count > 0
                 ? Text(channels
                     ? l.categoryChannelsCount(category.count)
-                    : l.categoryTitlesCount(category.count))
+                    : l.categoryTitlesCount(category.count),)
                 : null;
             return TvFocus(
               onActivate: () => onToggle(category.id, hidden),

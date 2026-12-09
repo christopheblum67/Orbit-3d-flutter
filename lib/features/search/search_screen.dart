@@ -296,7 +296,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           ...?suggestionsAsync.value,
           ...?snapshot.data
               ?.where((text) =>
-                  text.toLowerCase().contains(query.toLowerCase()))
+                  text.toLowerCase().contains(query.toLowerCase()),)
               .map((text) => SearchSuggestion(text: text, isHistory: true)),
         ];
         final seen = <String>{};

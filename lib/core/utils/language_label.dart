@@ -311,14 +311,14 @@ class LanguageLabel {
     final direct = names[lower];
     if (direct != null) {
       return _withQualifier(
-          _localizeName(direct, localeCode), lower, localeCode);
+          _localizeName(direct, localeCode), lower, localeCode,);
     }
 
     for (final part in stripped) {
       final found = names[part];
       if (found != null) {
         return _withQualifier(
-            _localizeName(found, localeCode), lower, localeCode);
+            _localizeName(found, localeCode), lower, localeCode,);
       }
     }
 

@@ -255,7 +255,7 @@ String encodeSeriesDetail(SeriesDetail s) => jsonEncode({
         pegi: s.pegi,
         episodes: s.episodes,
         categoryId: s.categoryId,
-      )),
+      ),),
       'imdb': s.imdbId,
       'tvmaze': s.tvmazeId,
       'tmdb': s.tmdbId,

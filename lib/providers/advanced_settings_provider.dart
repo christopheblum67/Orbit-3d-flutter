@@ -514,7 +514,7 @@ class AdvancedSettingsNotifier extends Notifier<AdvancedSettings> {
       imported.zeroLagPrefetch,
     );
     await _persistBool(
-        AdvancedSettings.kLocalVideoProxy, imported.localVideoProxy);
+        AdvancedSettings.kLocalVideoProxy, imported.localVideoProxy,);
     await _persistString(
       AdvancedSettings.kPlayerPrimary(PlaybackContentType.live),
       imported.playerLive.primary.name,
@@ -589,7 +589,7 @@ class AdvancedSettingsNotifier extends Notifier<AdvancedSettings> {
       imported.certificatePinningEnabled,
     );
     await _persistBool(
-        AdvancedSettings.kForceNoSubtitles, imported.forceNoSubtitles);
+        AdvancedSettings.kForceNoSubtitles, imported.forceNoSubtitles,);
     _prefs ??= await SharedPreferences.getInstance();
     await _prefs!.setStringList(
       AdvancedSettings.kCertificatePinningFingerprints,

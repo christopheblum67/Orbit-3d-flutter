@@ -207,7 +207,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
             if (_state == _UpdateState.ready ||
                 _state == _UpdateState.permission)
               FilledButton(
-                  onPressed: _install, child: Text(l.updateRetryInstall)),
+                  onPressed: _install, child: Text(l.updateRetryInstall),),
             if (_state == _UpdateState.error)
               FilledButton(onPressed: _check, child: Text(l.updateRetry)),
           ],

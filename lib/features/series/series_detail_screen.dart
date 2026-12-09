@@ -68,7 +68,9 @@ class OfflineSeriesDetailScreen extends ConsumerWidget {
           !item.isCompleted ||
           item.seriesId != series.id ||
           item.subscriptionId != task.subscriptionId ||
-          !isDownloadVisible(item, filter, categories)) continue;
+          !isDownloadVisible(item, filter, categories)) {
+        continue;
+      }
       final saved = readDownloadSnapshot(item);
       if (saved is DownloadEpisodeSnapshot) episodes.add((saved, item));
     }
@@ -83,7 +85,7 @@ class OfflineSeriesDetailScreen extends ConsumerWidget {
       body: ListView(
         children: [
           _SeriesHeader(
-              series: detail, baseSeries: series, l: l, offline: true),
+              series: detail, baseSeries: series, l: l, offline: true,),
           for (final (saved, item) in episodes)
             Builder(builder: (context) {
               final episode = saved.episode;
@@ -103,7 +105,7 @@ class OfflineSeriesDetailScreen extends ConsumerWidget {
                   onTap: open,
                 ),
               );
-            }),
+            },),
         ],
       ),
     );
@@ -317,8 +319,7 @@ class _SeriesDetailContentState extends ConsumerState<_SeriesDetailContent> {
     }
 
     final scrollView = CustomScrollView(
-      cacheExtent: 1500,
-      slivers: [
+      scrollCacheExtent: const ScrollCacheExtent.pixels(1500), slivers: [
         header,
         if (resumeEpisodes.isNotEmpty) ...[
           SliverToBoxAdapter(
@@ -471,7 +472,7 @@ class _SeriesDetailContentState extends ConsumerState<_SeriesDetailContent> {
       inProgress.add(!isCompleted &&
           progress != null &&
           progress.hasProgress &&
-          progress.fraction > 0);
+          progress.fraction > 0,);
     }
 
     for (var index = episodes.length - 1; index >= 0; index--) {
@@ -580,7 +581,7 @@ class _SeriesDetailContentState extends ConsumerState<_SeriesDetailContent> {
       );
 
   Widget _episodeCarousel(List<Episode> episodes,
-      {bool resume = false, int? season, String? initialFocusEpisodeId}) {
+      {bool resume = false, int? season, String? initialFocusEpisodeId,}) {
     return SliverToBoxAdapter(
       child: _EpisodeCarousel(
         key: ValueKey(resume ? 'resume-carousel' : 'season-carousel-$season'),
@@ -745,7 +746,7 @@ class _SeriesHeader extends ConsumerWidget {
                               series.aiGenerated
                                   ? l.detailAiData
                                   : l.detailSourceData(
-                                      series.dataSource.toUpperCase()),
+                                      series.dataSource.toUpperCase(),),
                               style: textTheme.labelSmall?.copyWith(
                                 color: _getSourceColor(series.dataSource),
                                 fontWeight: FontWeight.w600,
@@ -1048,7 +1049,7 @@ class _EpisodeCarouselState extends State<_EpisodeCarousel> {
         math.max(
           textHeight(l.resumeAction, inputs.statusStyle, null),
           textHeight('${l.episodeWatched} · ${l.resumeAction}',
-              inputs.statusStyle, null),
+              inputs.statusStyle, null,),
         ) +
         24 +
         8;
@@ -1088,15 +1089,14 @@ class _EpisodeCarouselState extends State<_EpisodeCarousel> {
               DirectionalFocusBoundary(
                 lockedAxis: Axis.horizontal,
                 child: ListView.builder(
-                  controller: _scrollController,
+                  scrollCacheExtent: const ScrollCacheExtent.pixels(500), controller: _scrollController,
                   scrollDirection: Axis.horizontal,
-                  cacheExtent: 500,
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                   itemCount: widget.episodes.length,
                   itemExtent: 190,
                   itemBuilder: (context, index) => _EpisodeTile(
                     key: ValueKey(
-                        '${widget.resume ? 'resume' : 'season'}-episode-$index'),
+                        '${widget.resume ? 'resume' : 'season'}-episode-$index',),
                     series: widget.series,
                     episode: widget.episodes[index],
                     autofocus: widget.episodes[index].id ==
@@ -1487,7 +1487,7 @@ class _EpisodeTile extends ConsumerWidget {
                           onLongPress: onLongPress,
                           child: TooltipTheme(
                             data: const TooltipThemeData(
-                                triggerMode: TooltipTriggerMode.manual),
+                                triggerMode: TooltipTriggerMode.manual,),
                             child: IconButton(
                               tooltip: isVu
                                   ? l.episodeMarkUnwatched
@@ -1640,7 +1640,7 @@ class _SeriesTrackPreferences extends ConsumerWidget {
 /// Permet de choisir une langue (ex: FR) et de l'appliquer à tous les épisodes.
 class SeriesAudioLanguageSelector extends ConsumerStatefulWidget {
   const SeriesAudioLanguageSelector(
-      {super.key, required this.seriesId, this.fetchTracks});
+      {super.key, required this.seriesId, this.fetchTracks,});
   final String seriesId;
   final Future<List<(String, String)>> Function()? fetchTracks;
 

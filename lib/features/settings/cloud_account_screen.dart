@@ -101,17 +101,17 @@ class _CloudAccountScreenState extends State<CloudAccountScreen> {
     } on PlatformException {
       if (mounted) {
         setState(
-            () => _error = AppLocalizations.of(context).cloudSignInUnavailable);
+            () => _error = AppLocalizations.of(context).cloudSignInUnavailable,);
       }
     } on MissingPluginException {
       if (mounted) {
         setState(
-            () => _error = AppLocalizations.of(context).cloudSignInUnavailable);
+            () => _error = AppLocalizations.of(context).cloudSignInUnavailable,);
       }
     } on UnsupportedError {
       if (mounted) {
         setState(
-            () => _error = AppLocalizations.of(context).cloudGoogleUnavailable);
+            () => _error = AppLocalizations.of(context).cloudGoogleUnavailable,);
       }
     } on StateError {
       if (mounted) {
@@ -182,16 +182,17 @@ class _CloudAccountScreenState extends State<CloudAccountScreen> {
                                       .push<PairingResult>(
                                     MaterialPageRoute(
                                         builder: (_) =>
-                                            const TvPairingScreen()),
+                                            const TvPairingScreen(),),
                                   );
-                                  if (!context.mounted || result == null)
+                                  if (!context.mounted || result == null) {
                                     return;
+                                  }
                                   if (result.cleanupFailed) {
                                     ScaffoldMessenger.of(context)
                                         .showSnackBar(SnackBar(
                                       content:
                                           Text(l.cloudPairingCleanupFailed),
-                                    ));
+                                    ),);
                                   }
                                   await Navigator.of(context)
                                       .push(MaterialPageRoute<void>(
@@ -199,7 +200,7 @@ class _CloudAccountScreenState extends State<CloudAccountScreen> {
                                       initialPhrase: result.phrase,
                                       initialProfileIds: result.profileIds,
                                     ),
-                                  ));
+                                  ),);
                                 },
                           child: Text(l.cloudPairTv),
                         ),
@@ -213,7 +214,7 @@ class _CloudAccountScreenState extends State<CloudAccountScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(l.cloudAccountConnected(
-                        snapshot.data!.email ?? 'Google')),
+                        snapshot.data!.email ?? 'Google',),),
                     TextButton(
                       autofocus: true,
                       style: _focusedButtonStyle,
@@ -249,7 +250,7 @@ class _CloudAccountScreenState extends State<CloudAccountScreen> {
           if (_error != null || _firebaseUnavailable) ...[
             const SizedBox(height: 12),
             Text(_error ?? l.cloudFirebaseUnavailable,
-                style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                style: TextStyle(color: Theme.of(context).colorScheme.error),),
           ],
           const SizedBox(height: 16),
           Wrap(
@@ -261,7 +262,7 @@ class _CloudAccountScreenState extends State<CloudAccountScreen> {
                     ? null
                     : () => _run(() async {
                           await service.signInWithEmail(
-                              _email.text, _password.text);
+                              _email.text, _password.text,);
                           _password.clear();
                         }),
                 child: Text(l.cloudSignIn),
@@ -271,7 +272,7 @@ class _CloudAccountScreenState extends State<CloudAccountScreen> {
                     ? null
                     : () => _run(() async {
                           await service.registerWithEmail(
-                              _email.text, _password.text);
+                              _email.text, _password.text,);
                           _password.clear();
                         }),
                 child: Text(l.cloudCreateAccount),

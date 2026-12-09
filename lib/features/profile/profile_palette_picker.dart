@@ -150,7 +150,7 @@ class _PaletteChipState extends State<_PaletteChip> {
               boxShadow: [
                 BoxShadow(
                   color: widget.def.color.withValues(
-                      alpha: _focused ? 0.9 : widget.selected ? 0.6 : 0.35),
+                      alpha: _focused ? 0.9 : widget.selected ? 0.6 : 0.35,),
                   blurRadius: _focused ? 24 : widget.selected ? 14 : 8,
                   spreadRadius: _focused ? 6 : widget.selected ? 2 : 1,
                 ),

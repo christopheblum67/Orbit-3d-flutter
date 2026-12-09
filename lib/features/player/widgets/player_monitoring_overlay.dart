@@ -57,7 +57,7 @@ class PlayerMonitoringOverlay extends ConsumerWidget {
                     if (isInCooldown)
                       _buildCooldownCard(
                         context,
-                        circuitBreaker.remainingCooldown(host!).inSeconds,
+                        circuitBreaker.remainingCooldown(host).inSeconds,
                         autofocus: connectivity.isOnline,
                       ),
                   ],
@@ -122,7 +122,7 @@ class PlayerMonitoringOverlay extends ConsumerWidget {
   }
 
   Widget _buildCooldownCard(BuildContext context, int seconds,
-      {required bool autofocus}) {
+      {required bool autofocus,}) {
     final l = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     return _MonitorCard(

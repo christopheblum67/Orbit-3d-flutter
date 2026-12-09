@@ -24,5 +24,5 @@ class LocalSubscriptionScope implements LocalSyncScope {
     void Function() checkSession,
   ) =>
       storage.applyCloudSubscriptionsIfUnchanged(
-          expected, merged, checkSession);
+          expected, merged, checkSession,);
 }

@@ -146,14 +146,18 @@ class _ActorDetailBodyState extends ConsumerState<_ActorDetailBody> {
     );
     if (!mounted ||
         index >= _creditFocus.length ||
-        _creditFocus[index] != focus) return;
+        _creditFocus[index] != focus) {
+      return;
+    }
     final target = focus.context;
     if (target != null && target.mounted) {
       await Scrollable.ensureVisible(target,
-          duration: const Duration(milliseconds: 180));
+          duration: const Duration(milliseconds: 180),);
       if (mounted &&
           index < _creditFocus.length &&
-          _creditFocus[index] == focus) focus.requestFocus();
+          _creditFocus[index] == focus) {
+        focus.requestFocus();
+      }
     }
   }
 
@@ -217,7 +221,7 @@ class _ActorDetailBodyState extends ConsumerState<_ActorDetailBody> {
                     if (event.logicalKey == LogicalKeyboardKey.arrowDown ||
                         event.logicalKey == LogicalKeyboardKey.arrowUp) {
                       _scrollDetails(
-                          event.logicalKey == LogicalKeyboardKey.arrowDown);
+                          event.logicalKey == LogicalKeyboardKey.arrowDown,);
                       return KeyEventResult.handled;
                     }
                   }
@@ -246,10 +250,10 @@ class _ActorDetailBodyState extends ConsumerState<_ActorDetailBody> {
                             imageUrl: person.profileUrl,
                             fit: BoxFit.cover,
                             placeholder: (_, __) => Icon(Icons.person_outline,
-                                color: scheme.primary),
+                                color: scheme.primary,),
                             errorWidget: (_, __, ___) => Icon(
                                 Icons.person_outline,
-                                color: scheme.primary),
+                                color: scheme.primary,),
                           )
                         : Icon(Icons.person_outline, color: scheme.primary),
                   ),
@@ -462,14 +466,14 @@ class _FilmographyDetailsState extends ConsumerState<_FilmographyDetails> {
             movie.title.trim().toLowerCase() ==
                 credit.title.trim().toLowerCase() &&
             credit.year > 0 &&
-            movie.year == credit.year)
+            movie.year == credit.year,)
         .toList();
     final seriesMatches = series?.value
         ?.where((series) =>
             series.title.trim().toLowerCase() ==
                 credit.title.trim().toLowerCase() &&
             credit.year > 0 &&
-            series.year == credit.year)
+            series.year == credit.year,)
         .toList();
     final loadingCatalog =
         movies?.isLoading == true || series?.isLoading == true;
@@ -522,7 +526,7 @@ class _FilmographyDetailsState extends ConsumerState<_FilmographyDetails> {
                     ? Text(l.actorCreditTmdbUnavailable)
                     : Text(synopsis.isEmpty
                         ? l.actorCreditSynopsisUnavailable
-                        : synopsis),
+                        : synopsis,),
               ),
               const SizedBox(height: 12),
               if (loadingCatalog)

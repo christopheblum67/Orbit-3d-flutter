@@ -229,7 +229,7 @@ class _AdvancedSettingsScreenState
             active: tmdbKey.isNotEmpty,
           ),
         ],
-      ))),
+      ),),),
     );
   }
 }

@@ -28,7 +28,7 @@ class StorageService {
     await Hive.openBox(_settingsBox);
     await Hive.openBox(_subscriptionsBox);
     await HiveSync.writeAsync(
-        _subscriptionsBox, _recoverCloudSubscriptionJournal);
+        _subscriptionsBox, _recoverCloudSubscriptionJournal,);
     // Migration S1 : les secrets stockés EN CLAIR par les versions précédentes
     // (PIN parental en Hive, mots de passe Xtream en Hive) rejoignent le coffre
     // sécurisé, puis sont retirés de leur ancien emplacement.
@@ -46,7 +46,7 @@ class StorageService {
     if (legacy is String && legacy.isNotEmpty) {
       await secretStore.write(_parentalPinKey, legacy);
       await HiveSync.writeAsync(
-          _settingsBox, (box) => box.delete(_parentalPinKey));
+          _settingsBox, (box) => box.delete(_parentalPinKey),);
     }
   }
 
@@ -102,7 +102,7 @@ class StorageService {
             .map((profile) => profile.copyWith(
                   clearPin: true,
                   updatedAt: timestamp,
-                ))
+                ),)
             .toList();
         if (updated.isNotEmpty) {
           await box.putAll({
@@ -148,7 +148,7 @@ class StorageService {
         await HiveSync.read(_settingsBox, (box) => box.get(_parentalPinKey));
     if (legacy != null) {
       await HiveSync.writeAsync(
-          _settingsBox, (box) => box.delete(_parentalPinKey));
+          _settingsBox, (box) => box.delete(_parentalPinKey),);
     }
   }
 
@@ -241,7 +241,7 @@ class StorageService {
           !TestResultStatus.values
               .any((status) => status.name == data['lastTestResult'])) {
         throw const FormatException(
-            'Journal sécurisé des abonnements invalide.');
+            'Journal sécurisé des abonnements invalide.',);
       }
       previous = Subscription.fromMap(data);
     }
@@ -384,8 +384,9 @@ class StorageService {
           }
           rethrow;
         }
-        if (replaceSecret)
+        if (replaceSecret) {
           _subscriptionPasswordCache[subscription.id] = password;
+        }
       },
     );
   }

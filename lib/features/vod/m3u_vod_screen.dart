@@ -435,7 +435,7 @@ class M3uVodDetailScreen extends ConsumerWidget {
                       _InfoChip(label: 'Catégorie', value: channel.categoryId),
                       const SizedBox(height: 4),
                       if (isSeries)
-                        _InfoChip(
+                        const _InfoChip(
                           label: 'Type',
                           value: 'Série',
                           color: Colors.blueAccent,

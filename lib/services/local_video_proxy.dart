@@ -39,7 +39,7 @@ class LocalVideoProxy {
 
   /// La session doit être libérée dès que le lecteur ne l'utilise plus.
   LocalVideoProxySession openSession(Uri uri,
-      {Map<String, String> headers = const {}}) {
+      {Map<String, String> headers = const {},}) {
     if (_server == null || _closed) throw StateError('Proxy non démarré');
     _validateTarget(uri);
     final session =
@@ -72,7 +72,7 @@ class LocalVideoProxy {
         scheme: 'http',
         host: '127.0.0.1',
         port: _server!.port,
-        path: '/$token$suffix');
+        path: '/$token$suffix',);
   }
 
   void _validateTarget(Uri uri) {
@@ -180,7 +180,7 @@ class LocalVideoProxy {
             upstream.headers.value(HttpHeaders.contentEncodingHeader) !=
                 'identity') {
           throw const FormatException(
-              'Manifeste HLS compressé non pris en charge');
+              'Manifeste HLS compressé non pris en charge',);
         }
         final bytes = <int>[];
         await for (final chunk in upstream) {
@@ -252,13 +252,13 @@ class LocalVideoProxy {
                   upstream.headers.value('content-type'),
                   resource,
                   cacheGeneration,
-                  resourceVersion);
+                  resourceVersion,);
               _pendingStores.add(store);
               storing = true;
               unawaited(store.whenComplete(() {
                 _pendingStores.remove(store);
                 _capturing = false;
-              }));
+              }),);
             }
           } finally {
             if (!storing) _capturing = false;
@@ -286,11 +286,11 @@ class LocalVideoProxy {
       String? contentType,
       _ProxyResource resource,
       int generation,
-      int resourceVersion) async {
+      int resourceVersion,) async {
     try {
       resource.session._storedKeys.add(key);
       final stored = await cache!.store(key, Stream.value(data),
-          contentLength: data.length, expectedGeneration: generation);
+          contentLength: data.length, expectedGeneration: generation,);
       if (stored &&
           !resource.session._closed &&
           !_closed &&
@@ -304,7 +304,7 @@ class LocalVideoProxy {
   }
 
   Future<bool> _serveCached(
-      HttpRequest request, _ProxyResource resource, String key) async {
+      HttpRequest request, _ProxyResource resource, String key,) async {
     final metadata = resource.session._cached[key];
     if (request.headers.value('cache-control') != null ||
         request.headers.value('pragma') != null ||
@@ -365,7 +365,7 @@ class LocalVideoProxy {
         if (parsed is HttpByteRange) {
           response.statusCode = HttpStatus.partialContent;
           response.headers.set(
-              'content-range', 'bytes ${parsed.start}-${parsed.end}/$size');
+              'content-range', 'bytes ${parsed.start}-${parsed.end}/$size',);
           response.contentLength = parsed.length;
           if (request.method == 'GET') {
             await response
@@ -394,7 +394,7 @@ class LocalVideoProxy {
   }
 
   DateTime? _cacheLifetime(HttpRequest request, _ProxyResource resource,
-      Uri target, HttpClientResponse response) {
+      Uri target, HttpClientResponse response,) {
     if (request.method != 'GET' ||
         request.headers.value('range') != null ||
         request.headers.value('cache-control') != null ||
@@ -413,9 +413,11 @@ class LocalVideoProxy {
         response.headers.value('content-range') != null ||
         resource.session.headers.keys.any((name) =>
             _sensitiveHeaders.contains(name.toLowerCase()) ||
-            name.toLowerCase() == 'cache-control') ||
+            name.toLowerCase() == 'cache-control',) ||
         !RegExp(r'\.(ts|m4s|mp4|mkv|aac|mp3|vtt)$', caseSensitive: false)
-            .hasMatch(target.path)) return null;
+            .hasMatch(target.path)) {
+      return null;
+    }
     final directives = (response.headers.value('cache-control') ?? '')
         .toLowerCase()
         .split(',')

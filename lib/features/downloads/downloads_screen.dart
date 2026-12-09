@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:orbit_3d_flutter/core/widgets/widgets.dart';
@@ -141,8 +140,7 @@ class DownloadList extends ConsumerWidget {
     return FocusTraversalGroup(
       policy: OrderedTraversalPolicy(),
       child: CustomScrollView(
-        cacheExtent: 500,
-        slivers: [
+        scrollCacheExtent: const ScrollCacheExtent.pixels(500), slivers: [
           SliverPadding(
             padding: EdgeInsets.fromLTRB(
               16,
@@ -368,7 +366,7 @@ class DownloadTile extends ConsumerWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: textTheme.bodySmall?.copyWith(
-                                      color: scheme.onSurfaceVariant),
+                                      color: scheme.onSurfaceVariant,),
                                 ),
                                 const SizedBox(height: 2),
                               ],

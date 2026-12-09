@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:orbit_3d_flutter/core/widgets/directional_focus_boundary.dart';
 import 'package:orbit_3d_flutter/core/utils/device_type.dart';
 import 'package:orbit_3d_flutter/core/utils/logger_service.dart';
-import 'package:flutter/rendering.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_cached_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -308,9 +307,9 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
             if (reco == null) return 6;
             final cached = isSeries
                 ? tmdb.peekTvLight(reco.title,
-                    year: reco.year > 0 ? reco.year : null)
+                    year: reco.year > 0 ? reco.year : null,)
                 : tmdb.peekMovieLight(reco.title,
-                    year: reco.year > 0 ? reco.year : null);
+                    year: reco.year > 0 ? reco.year : null,);
             return scorer.qualityFor(reco, cached: cached);
           },
           title: _titleOf,
@@ -1047,7 +1046,7 @@ class RankingsViewState extends ConsumerState<RankingsView> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text(AppLocalizations.of(context).detailUnavailable)),
+              content: Text(AppLocalizations.of(context).detailUnavailable),),
         );
       }
       return;
@@ -1190,7 +1189,7 @@ class RankingsViewState extends ConsumerState<RankingsView> {
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                       addAutomaticKeepAlives: false,
                       gridDelegate: mediaCardGridDelegate(context,
-                          childAspectRatio: 0.55),
+                          childAspectRatio: 0.55,),
                       itemCount: entries.length,
                       itemBuilder: (context, index) {
                         final entry = entries[index];

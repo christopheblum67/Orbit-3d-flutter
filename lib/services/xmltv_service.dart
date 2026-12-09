@@ -70,7 +70,7 @@ class XmltvService {
             channels: channels,
             windowStart: windowStart,
             horizon: horizon,
-          )),
+          ),),
         ),
       );
 

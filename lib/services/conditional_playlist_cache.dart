@@ -134,7 +134,7 @@ class ConditionalPlaylistCache {
     }
     if (response.statusCode != 200 || response.body == null) {
       throw StateError(
-          'Unexpected playlist HTTP status ${response.statusCode}');
+          'Unexpected playlist HTTP status ${response.statusCode}',);
     }
     final body = response.body!;
     final result = await parse(body);
@@ -155,7 +155,7 @@ class ConditionalPlaylistCache {
             'etag': response.etag,
             'lastModified': response.lastModified,
           }),
-          flush: true);
+          flush: true,);
     } on FileSystemException catch (error) {
       logDiag('M3U cache write failed: ${error.runtimeType}');
     }

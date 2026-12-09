@@ -83,8 +83,8 @@ class _ProfilePreferencesScreenState
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(clearedProfiles.isEmpty
             ? l.profilePinsNothingToRemove
-            : l.profilePinsRemoved(clearedProfiles.length)),
-      ));
+            : l.profilePinsRemoved(clearedProfiles.length),),
+      ),);
     } on ProfilePinLockedException {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -95,7 +95,7 @@ class _ProfilePreferencesScreenState
         exception: error,
         stack: stack,
         context: ErrorDescription('suppression des codes PIN des profils'),
-      ));
+      ),);
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(l.profilePinsRemoveFailed)));
@@ -183,7 +183,7 @@ class _ProfilePreferencesScreenState
               items: [
                 DropdownMenuItem(value: 'system', child: Text(l.system)),
                 DropdownMenuItem(
-                    value: 'light', child: Text(l.preferenceLight)),
+                    value: 'light', child: Text(l.preferenceLight),),
                 DropdownMenuItem(value: 'dark', child: Text(l.preferenceDark)),
               ],
               onChanged: (v) {

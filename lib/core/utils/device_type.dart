@@ -1,5 +1,4 @@
 import 'dart:io' show Platform;
-import 'dart:math' show sqrt;
 
 import 'package:flutter/material.dart';
 

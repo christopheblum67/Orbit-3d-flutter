@@ -421,7 +421,7 @@ class DownloadManager extends ChangeNotifier {
     final orphans = _snapshotTasks()
         .where((t) =>
             t.subscriptionId == null ||
-            !validSubscriptionIds.contains(t.subscriptionId))
+            !validSubscriptionIds.contains(t.subscriptionId),)
         .map((t) => t.id)
         .toList();
     for (final id in orphans) {
@@ -518,7 +518,7 @@ class DownloadManager extends ChangeNotifier {
         _handleWorkerError(taskId, message.first.toString());
       } else if (message == null && identical(_workers[taskId], worker)) {
         _handleWorkerError(
-            taskId, 'Le téléchargement s’est arrêté sans résultat.');
+            taskId, 'Le téléchargement s’est arrêté sans résultat.',);
       }
     });
 
@@ -558,7 +558,7 @@ class DownloadManager extends ChangeNotifier {
       }
     } catch (error, stack) {
       _logger.error('Failed to start download worker for $taskId',
-          error: error, stackTrace: stack);
+          error: error, stackTrace: stack,);
       _handleWorkerError(taskId, error.toString());
     }
   }
@@ -938,7 +938,7 @@ Future<void> _runDownload(
         totalBytes: totalBytes,
         bytesDownloaded: bytesDownloaded,
       ),
-    ));
+    ),);
 
     final stopwatch = Stopwatch()..start();
     final head = <int>[];
@@ -970,7 +970,7 @@ Future<void> _runDownload(
           speedBytesPerSec: speed,
           estimatedTimeRemaining: remaining,
         ),
-      ));
+      ),);
     }
     if (stopped() != null) return;
     if (start == 0 && _isPlaylistManifest(head)) {
@@ -1018,7 +1018,7 @@ Future<void> _runDownload(
       ),
       isComplete: true,
       localPath: params.localPath,
-    ));
+    ),);
   }
 }
 

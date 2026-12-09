@@ -120,7 +120,7 @@ class _TimeProgressBarState extends State<TimeProgressBar> {
         stack: stack,
         library: 'player',
         context: ErrorDescription('while seeking using the remote'),
-      ));
+      ),);
     } finally {
       if (mounted && identical(controller, widget.controller)) {
         _seeking = false;

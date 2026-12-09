@@ -140,7 +140,9 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
     if (_resolvedGenres[query] == genre) return;
     _resolvedGenres[query] = genre;
     if (_selectedSortMode != SortMode.affinity &&
-        _selectedSortMode != SortMode.affinityAsc) return;
+        _selectedSortMode != SortMode.affinityAsc) {
+      return;
+    }
     _affinitySortDebounce ??= Timer(const Duration(milliseconds: 300), () {
       _affinitySortDebounce = null;
       if (mounted) setState(() {});
@@ -157,7 +159,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
     if (resolved != null) return resolved;
     return tmdb
             .peekTvLight(series.title,
-                year: series.year > 0 ? series.year : null)
+                year: series.year > 0 ? series.year : null,)
             ?.genreNames ??
         '';
   }
@@ -380,7 +382,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
         MediaCategory(id: '', name: l.catalogAll, count: _dbTotal),
         MediaCategory(id: 'fav', name: l.favorites, count: _dbFavCount),
         MediaCategory(
-            id: 'recent', name: l.recentlyWatched, count: _dbRecentCount),
+            id: 'recent', name: l.recentlyWatched, count: _dbRecentCount,),
         ...serverCategories
             .where((c) => c.id.isNotEmpty && (_dbCounts[c.id] ?? 0) > 0)
             .map((c) => c.copyWith(count: _dbCounts[c.id] ?? 0)),
@@ -529,7 +531,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                       },
                       quality: (s) => scorer.qualityFor(
                         Recommendation(
-                            kind: RecommendationKind.series, series: s),
+                            kind: RecommendationKind.series, series: s,),
                         cached: tmdb.peekTvLight(
                           s.title,
                           year: s.year > 0 ? s.year : null,
@@ -570,7 +572,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                   }).toList();
                 }
                 return _layout(
-                    context, l, railCategories, visibleSeries, affinity);
+                    context, l, railCategories, visibleSeries, affinity,);
               },
               loading: () => CatalogPreviewLoading(
                 kind: CatalogPreviewKind.series,
@@ -652,7 +654,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                 .watch(categoryIncreasesProvider((
                   subscriptionId: subscriptionId,
                   catalog: CategoryCatalog.series,
-                )))
+                ),),)
                 .value ??
             const CategoryChanges();
     final tmdb = affinity == null || affinity.favoriteGenres.isEmpty
@@ -711,8 +713,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                         : DirectionalFocusBoundary(
                             lockedAxis: Axis.vertical,
                             child: CustomScrollView(
-                              controller: scrollController,
-                              cacheExtent: 900,
+                              scrollCacheExtent: const ScrollCacheExtent.pixels(900), controller: scrollController,
                               slivers: [
                                 SliverPadding(
                                   padding:
@@ -774,9 +775,9 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                                                 content: Text(
                                                   wasFavorite
                                                       ? l.removedFromFavorites(
-                                                          series.title)
+                                                          series.title,)
                                                       : l.addedToFavorites(
-                                                          series.title),
+                                                          series.title,),
                                                 ),
                                                 duration: const Duration(
                                                   milliseconds: 1500,

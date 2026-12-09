@@ -51,8 +51,9 @@ class _DpadSearchFieldState extends ConsumerState<DpadSearchField> {
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    if (!ref.read(tvModeNotifierProvider).enabled)
+    if (!ref.read(tvModeNotifierProvider).enabled) {
       return KeyEventResult.ignored;
+    }
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     final key = event.logicalKey;
     if (!_editing) {

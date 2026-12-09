@@ -2,12 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:orbit_3d_flutter/core/utils/logger_service.dart';
-import 'package:orbit_3d_flutter/core/utils/safe_async.dart';
 import 'package:orbit_3d_flutter/models/channel.dart';
 import 'package:orbit_3d_flutter/models/epg_program.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
 import 'package:orbit_3d_flutter/services/api_service.dart';
-import 'package:orbit_3d_flutter/providers/providers.dart' show EPGDataCache;
 
 /// Service de résolution EPG optimisé avec cache partagé et résolution parallèle.
 ///
@@ -60,7 +58,7 @@ class EpgResolverService {
 
   /// Résout l'EPG pour une liste de chaînes en parallèle.
   ///
-  /// Retourne un Map epgChannelId -> List<EPGProgram>.
+  /// Retourne un Map epgChannelId -> `List<EPGProgram>`.
   Future<Map<String, List<EPGProgram>>> resolveBatch({
     required List<Channel> channels,
     required bool includePast,
@@ -100,7 +98,7 @@ class EpgResolverService {
       channel,
       includePast: true,
       allowNetworkFallback: false, // Grille = pas de fallback réseau
-    ));
+    ),);
 
     final resolved = await Future.wait(futures);
     

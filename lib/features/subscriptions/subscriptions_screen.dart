@@ -260,7 +260,7 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(
-                    AppLocalizations.of(context).subscriptionRestartFailed),
+                    AppLocalizations.of(context).subscriptionRestartFailed,),
               ),
             );
           }
@@ -582,7 +582,7 @@ class _SubscriptionCard extends ConsumerWidget {
                     '${isPossibleDuplicate ? ', ${l.subscriptionSemanticDuplicate}' : ''}',
                 child: Container(
                   key: ValueKey<String>(
-                      'subscription-circle-${subscription.id}'),
+                      'subscription-circle-${subscription.id}',),
                   width: circleDiameter,
                   height: circleDiameter,
                   padding: EdgeInsets.all(circlePadding),
@@ -630,7 +630,7 @@ class _SubscriptionCard extends ConsumerWidget {
                             Tooltip(
                               message: l.subscriptionPossibleDuplicate,
                               child: const Icon(Icons.content_copy_rounded,
-                                  size: 18),
+                                  size: 18,),
                             ),
                           ],
                         ],

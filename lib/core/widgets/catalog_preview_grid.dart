@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:orbit_3d_flutter/core/utils/device_type.dart';
-import 'package:orbit_3d_flutter/core/widgets/media_card.dart';
 import 'package:orbit_3d_flutter/core/widgets/widgets.dart';
 import 'package:orbit_3d_flutter/features/live_tv/widgets/channel_grid_card.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';

@@ -75,7 +75,7 @@ class FavoritesService {
         var orphan = raw is! String;
         if (!orphan) {
           final json = safeSync(
-            () => jsonDecode(raw as String),
+            () => jsonDecode(raw),
             context: 'FavoritesService.purgeOrphans decode',
           ).valueOrNull;
           orphan = json is! Map<String, dynamic> ||

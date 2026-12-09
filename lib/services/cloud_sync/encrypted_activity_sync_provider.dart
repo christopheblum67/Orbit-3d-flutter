@@ -95,7 +95,7 @@ final encryptedScopeSynchronizerProvider = Provider<EncryptedScopeSynchronizer>(
 
 final encryptedActivitySyncProvider =
     NotifierProvider<EncryptedActivitySyncNotifier, EncryptedActivitySyncState>(
-        EncryptedActivitySyncNotifier.new);
+        EncryptedActivitySyncNotifier.new,);
 
 /// The passphrase lives only in memory and is cleared on account/profile change.
 class EncryptedActivitySyncNotifier
@@ -171,15 +171,15 @@ class EncryptedActivitySyncNotifier
     _listeners.addAll([
       ref.listen(favoritesProvider, (_, __) => _changed(_SyncKind.favorites)),
       ref.listen(radioFavoritesProvider,
-          (_, __) => _changed(_SyncKind.radioFavorites)),
+          (_, __) => _changed(_SyncKind.radioFavorites),),
       ref.listen(
-          recentlyWatchedProvider, (_, __) => _changed(_SyncKind.recents)),
+          recentlyWatchedProvider, (_, __) => _changed(_SyncKind.recents),),
       ref.listen(
-          watchedEpisodesProvider, (_, __) => _changed(_SyncKind.watched)),
+          watchedEpisodesProvider, (_, __) => _changed(_SyncKind.watched),),
       ref.listen(playbackProgressServiceProvider,
-          (_, __) => _changed(_SyncKind.playback)),
+          (_, __) => _changed(_SyncKind.playback),),
       ref.listen(
-          preferencesProvider, (_, __) => _changed(_SyncKind.preferences)),
+          preferencesProvider, (_, __) => _changed(_SyncKind.preferences),),
       ref.listen(currentProfileProvider, (_, profile) {
         if (_lockOnProfileChange &&
             _profileId != null &&
@@ -196,14 +196,14 @@ class EncryptedActivitySyncNotifier
         }
       }),
       ref.listen(
-          subscriptionsProvider, (_, __) => _changed(_SyncKind.subscriptions)),
+          subscriptionsProvider, (_, __) => _changed(_SyncKind.subscriptions),),
     ]);
     _authChanges = auth.authStateChanges().listen((user) {
       if (user == null || user.isAnonymous || user.uid != uid) lock();
     });
     _markAllDirty();
     state = EncryptedActivitySyncState(
-        profileId: _profileId, profileIds: _profileIds);
+        profileId: _profileId, profileIds: _profileIds,);
     final documents = <String, (String?, _SyncKind)>{};
     for (final kind in _SyncKind.values) {
       if (_isGlobal(kind)) {
@@ -245,8 +245,9 @@ class EncryptedActivitySyncNotifier
       watchFailed();
     }
     _poll = Timer.periodic(const Duration(minutes: 5), (_) {
-      if (_generation != generation || _busy || state.conflictScope != null)
+      if (_generation != generation || _busy || state.conflictScope != null) {
         return;
+      }
       _markAllDirty();
       unawaited(syncNow());
     });
@@ -492,19 +493,19 @@ class EncryptedActivitySyncNotifier
       _showError(generation,
           'Modifications concurrentes : choisissez quelle version conserver.',
           conflictScope: currentKind?.name,
-          conflictProfileId: currentProfileId);
+          conflictProfileId: currentProfileId,);
     } on CloudSyncConflict {
       _showError(generation, 'Le cloud a changé ailleurs. Réessayez.');
     } on SecretBoxAuthenticationError {
       _showError(generation, 'Phrase secrète incorrecte ou données altérées.');
     } on FirebaseException {
       _showError(generation,
-          'Accès cloud impossible. Vérifiez le réseau et Firebase.');
+          'Accès cloud impossible. Vérifiez le réseau et Firebase.',);
     } on FormatException {
       _showError(generation, 'Données invalides : synchronisation arrêtée.');
     } on StateError {
       _showError(generation,
-          'La session ou les données locales ont changé. Réessayez.');
+          'La session ou les données locales ont changé. Réessayez.',);
     } catch (_) {
       _showError(generation, 'Synchronisation impossible. Réessayez.');
     } finally {
@@ -513,7 +514,7 @@ class EncryptedActivitySyncNotifier
   }
 
   void _showError(int generation, String message,
-      {String? conflictScope, String? conflictProfileId}) {
+      {String? conflictScope, String? conflictProfileId,}) {
     if (!ref.mounted || generation != _generation) return;
     state = EncryptedActivitySyncState(
       profileId: _profileId,

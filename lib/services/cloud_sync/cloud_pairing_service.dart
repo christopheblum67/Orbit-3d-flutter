@@ -205,7 +205,7 @@ class CloudPairingService {
             id.isEmpty ||
             id.length > 128 ||
             id.contains('/') ||
-            id.contains(':'))) {
+            id.contains(':'),)) {
       throw StateError('La sélection des profils est invalide.');
     }
     return _encryptPayload(invite, jsonEncode(ids), 'profiles');
@@ -282,7 +282,7 @@ class CloudPairingService {
   }
 
   Future<void> approve(PairingInvitation invite, String phrase, String uid,
-      {Iterable<String> profileIds = const []}) async {
+      {Iterable<String> profileIds = const [],}) async {
     _checkUser(uid, anonymous: false);
     final encrypted = await encryptPhrase(invite, phrase);
     final encryptedProfiles = await encryptProfileIds(invite, profileIds);
@@ -361,7 +361,7 @@ class CloudPairingService {
             id.isEmpty ||
             id.length > 128 ||
             id.contains('/') ||
-            id.contains(':'))) {
+            id.contains(':'),)) {
       throw const FormatException('Sélection des profils invalide.');
     }
     final ids = decoded.cast<String>();

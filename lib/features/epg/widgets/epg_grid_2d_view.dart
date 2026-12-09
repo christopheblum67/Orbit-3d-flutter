@@ -760,7 +760,9 @@ class EpgGrid2DViewState extends State<EpgGrid2DView> {
       if (_focusOnRow(
         existing.channelIndex,
         allowEmpty: existing.start == null,
-      )) return;
+      )) {
+        return;
+      }
     }
     final targeted = _timelineController.targetedChannel.value;
     var index = (targeted == null || targeted.isEmpty)
@@ -862,7 +864,9 @@ class EpgGrid2DViewState extends State<EpgGrid2DView> {
     final rp = _focusedProgram();
     if (cell == null ||
         cell.channelIndex < 0 ||
-        cell.channelIndex >= widget.channels.length) return false;
+        cell.channelIndex >= widget.channels.length) {
+      return false;
+    }
     final ch = widget.channels[cell.channelIndex];
     _timelineController.setTargetedChannel(ch);
     if (rp == null) {
@@ -2023,7 +2027,7 @@ class _EpgGridPainter extends CustomPainter {
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromLTWH(
-                1, y, (size.width - 2).clamp(0.0, double.infinity), h),
+                1, y, (size.width - 2).clamp(0.0, double.infinity), h,),
             const Radius.circular(6),
           ),
           Paint()

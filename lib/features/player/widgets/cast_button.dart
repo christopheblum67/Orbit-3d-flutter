@@ -163,7 +163,7 @@ class _CastSheetState extends ConsumerState<_CastSheet> {
             CastReceiverMessage(:final text) => text,
             CastReceiverNotReady() =>
               AppLocalizations.of(context).castReceiverNotReady,
-          });
+          },);
     });
     _scan();
   }
@@ -208,11 +208,11 @@ class _CastSheetState extends ConsumerState<_CastSheet> {
     setState(() => _connecting = false);
     if (connected) {
       setState(() => _feedback =
-          AppLocalizations.of(context).castConnectedTo(device.name));
+          AppLocalizations.of(context).castConnectedTo(device.name),);
       await _service.castMedia(widget.streamUrl, isLive: widget.isLive);
     } else {
       setState(() => _feedback =
-          AppLocalizations.of(context).castConnectionFailed(device.name));
+          AppLocalizations.of(context).castConnectionFailed(device.name),);
     }
   }
 

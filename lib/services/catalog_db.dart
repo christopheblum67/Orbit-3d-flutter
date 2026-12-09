@@ -971,7 +971,7 @@ class CatalogDb {
               'signature',
               'count',
               'classification_version',
-              'data_key'
+              'data_key',
             ],
             where: 'kind = ? AND sub_key = ?',
             whereArgs: [kind.index, subKey],

@@ -261,7 +261,7 @@ class LiveFooterBar extends ConsumerWidget {
     final canZap = total > 1;
     final player = controller;
     final showAudioSync = ref.watch(
-        advancedSettingsProvider.select((s) => s.nightFocusAudioShiftMs != 0));
+        advancedSettingsProvider.select((s) => s.nightFocusAudioShiftMs != 0),);
     final hasEpg =
         currentChannel != null && (nowProgram != null || nextProgram != null);
     return Column(
@@ -341,7 +341,7 @@ class LiveFooterBar extends ConsumerWidget {
         _FooterActions(
           children: [
             _fbIcon(Icons.arrow_back_rounded, onExit,
-                tooltip: MaterialLocalizations.of(context).backButtonTooltip),
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,),
             const Spacer(),
             if (onPrevious != null)
               _fbIcon(
@@ -380,7 +380,7 @@ class LiveFooterBar extends ConsumerWidget {
             _fbNightFocus(onPressed: onToggleNightFocus, ref: ref, l: l),
             if (showAudioSync && onAudioSync != null)
               _fbIcon(Icons.sync_rounded, onAudioSync,
-                  tooltip: l.audioSyncTitle),
+                  tooltip: l.audioSyncTitle,),
             if (onPip != null)
               _fbIcon(
                 Icons.picture_in_picture_alt_rounded,
@@ -457,7 +457,7 @@ class VodFooterBar extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final showRating = rating != null && rating! > 0;
     final showAudioSync = ref.watch(
-        advancedSettingsProvider.select((s) => s.nightFocusAudioShiftMs != 0));
+        advancedSettingsProvider.select((s) => s.nightFocusAudioShiftMs != 0),);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -522,7 +522,7 @@ class VodFooterBar extends ConsumerWidget {
         _FooterActions(
           children: [
             _fbIcon(Icons.arrow_back_rounded, onExit,
-                tooltip: MaterialLocalizations.of(context).backButtonTooltip),
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,),
             const Spacer(),
             _fbIcon(
               Icons.replay_30,
@@ -546,7 +546,7 @@ class VodFooterBar extends ConsumerWidget {
             _fbNightFocus(onPressed: onToggleNightFocus, ref: ref, l: l),
             if (showAudioSync && onAudioSync != null)
               _fbIcon(Icons.sync_rounded, onAudioSync,
-                  tooltip: l.audioSyncTitle),
+                  tooltip: l.audioSyncTitle,),
             if (onPip != null)
               _fbIcon(
                 Icons.picture_in_picture_alt_rounded,

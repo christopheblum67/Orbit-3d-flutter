@@ -254,7 +254,7 @@ Future<List<Movie>> _loadMovies(Ref ref) async {
         playlist.movies.map((m) => (
               id: movieChangeId(m, isM3u: true),
               categoryId: m.categoryId,
-            )),
+            ),),
       );
       unawaited(counts);
       return filter.visibleList(playlist.movies);
@@ -323,7 +323,7 @@ final moviesProvider = FutureProvider.autoDispose<List<Movie>>(
                   subscription,
                   CatalogKind.vod,
                   link.close,
-                ));
+                ),);
       }
       return movies;
     } catch (_) {
@@ -425,7 +425,7 @@ final seriesProvider = FutureProvider.autoDispose<List<Series>>(
                   subscription,
                   CatalogKind.series,
                   link.close,
-                ));
+                ),);
       }
       return series;
     } catch (_) {

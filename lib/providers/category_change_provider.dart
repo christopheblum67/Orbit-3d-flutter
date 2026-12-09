@@ -89,7 +89,7 @@ class CategoryCountTracker {
       await db.execute(
         'CREATE INDEX baseline_category ON baseline(subscription, catalog, category)',
       );
-    });
+    },);
   }
 
   Future<CategoryChanges> changes(CategoryChangeKey key) async {
@@ -104,11 +104,11 @@ class CategoryCountTracker {
         FROM new_items n
         WHERE n.subscription = ? AND n.catalog = ? AND n.category != ''
         GROUP BY n.category
-      ''', args);
+      ''', args,);
       final ids = await txn.query('new_items',
           columns: ['id'],
           where: 'subscription = ? AND catalog = ?',
-          whereArgs: args);
+          whereArgs: args,);
       return CategoryChanges(
         categories: {
           for (final row in rows)
@@ -155,7 +155,7 @@ class CategoryCountTracker {
       final initialized = (await txn.query('snapshots',
               columns: ['subscription'],
               where: 'subscription = ? AND catalog = ?',
-              whereArgs: args))
+              whereArgs: args,))
           .isNotEmpty;
       if (initialized && !refresh) {
         final difference = Sqflite.firstIntValue(await txn.rawQuery('''
@@ -167,7 +167,7 @@ class CategoryCountTracker {
                 ON b.subscription = ? AND b.catalog = ? AND b.id = s.id
               WHERE b.id IS NULL OR b.category != s.category
             )
-        ''', [...args, ...args]));
+        ''', [...args, ...args],),);
         if (difference == 0) {
           await txn.delete('update_stage');
           return;
@@ -175,7 +175,7 @@ class CategoryCountTracker {
       }
 
       await txn.delete('new_items',
-          where: 'subscription = ? AND catalog = ?', whereArgs: args);
+          where: 'subscription = ? AND catalog = ?', whereArgs: args,);
       if (initialized) {
         await txn.rawInsert('''
           INSERT INTO new_items(subscription, catalog, id, category)
@@ -184,14 +184,14 @@ class CategoryCountTracker {
             SELECT 1 FROM baseline b
             WHERE b.subscription = ? AND b.catalog = ? AND b.id = s.id
           )
-        ''', [...args, ...args]);
+        ''', [...args, ...args],);
       }
       await txn.delete('baseline',
-          where: 'subscription = ? AND catalog = ?', whereArgs: args);
+          where: 'subscription = ? AND catalog = ?', whereArgs: args,);
       await txn.rawInsert('''
         INSERT INTO baseline(subscription, catalog, id, category)
         SELECT ?, ?, id, category FROM update_stage
-      ''', args);
+      ''', args,);
       await txn.insert(
         'snapshots',
         {'subscription': key.subscriptionId, 'catalog': key.catalog.index},

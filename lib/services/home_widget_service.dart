@@ -47,7 +47,7 @@ class HomeWidgetService {
           '$count ${count > 1 ? 'favoris' : 'favori'}',
         );
         await HomeWidget.updateWidget(
-            qualifiedAndroidName: _qualifiedWidgetName);
+            qualifiedAndroidName: _qualifiedWidgetName,);
       },
       context: 'updateWidgetData',
     );

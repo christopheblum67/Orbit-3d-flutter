@@ -40,7 +40,7 @@ class CloudProfileRecoveryScreen extends ConsumerStatefulWidget {
       this.auth,
       this.recovery,
       this.initialPhrase,
-      this.initialProfileIds = const {}});
+      this.initialProfileIds = const {},});
 
   final FirebaseAuth? auth;
   final CloudProfileRecovery? recovery;
@@ -102,11 +102,11 @@ class _CloudProfileRecoveryScreenState
         CloudProfileRecovery(
           catalog: EncryptedProfileCatalog(
             EncryptedCloudStore(
-                store: FirestoreEncryptedDocumentStore(auth: _auth)),
+                store: FirestoreEncryptedDocumentStore(auth: _auth),),
           ),
           profileScopes: EncryptedScopeStore(
             EncryptedCloudStore(
-                store: FirestoreEncryptedDocumentStore(auth: _auth)),
+                store: FirestoreEncryptedDocumentStore(auth: _auth),),
           ),
           currentUid: () {
             final user = _auth.currentUser;
@@ -179,7 +179,7 @@ class _CloudProfileRecoveryScreenState
   }
 
   Future<bool> _confirm(String title, String detail,
-          {bool focusConfirm = false}) async =>
+          {bool focusConfirm = false,}) async =>
       await showDialog<bool>(
         context: context,
         builder: (context) => DpadScope(
@@ -221,11 +221,11 @@ class _CloudProfileRecoveryScreenState
                     subtitle: profiles
                                 .where((other) =>
                                     other.firstName.trim().toLowerCase() ==
-                                    profile.firstName.trim().toLowerCase())
+                                    profile.firstName.trim().toLowerCase(),)
                                 .length >
                             1
                         ? Text(AppLocalizations.of(context)
-                            .cloudDuplicateProfileId(profile.id))
+                            .cloudDuplicateProfileId(profile.id),)
                         : null,
                   ),
                 Text(AppLocalizations.of(context).cloudShareProfilesHelp),
@@ -302,7 +302,7 @@ class _CloudProfileRecoveryScreenState
               : snapshot.profiles.isEmpty
                   ? l.cloudAccessEmpty
                   : l.cloudAccessChoose;
-    }, errorPrefix: afterPublish ? l.cloudBackupRefreshFailed : null);
+    }, errorPrefix: afterPublish ? l.cloudBackupRefreshFailed : null,);
     if (!success ||
         !mounted ||
         afterPublish ||
@@ -337,7 +337,7 @@ class _CloudProfileRecoveryScreenState
     final accepted = await showDialog<bool>(
       context: context,
       builder: (_) => _ConfirmBackupDialog(
-          name: profile.firstName, phrase: phrase, legacy: _legacyPhrase),
+          name: profile.firstName, phrase: phrase, legacy: _legacyPhrase,),
     );
     if (accepted != true) return;
     if (!mounted) return;
@@ -364,7 +364,9 @@ class _CloudProfileRecoveryScreenState
     if (!await _confirm(
       l.cloudRestoreTitle,
       l.cloudRestoreHelp(name),
-    )) return;
+    )) {
+      return;
+    }
     if (!mounted) return;
     await _run(() async {
       await _recovery.restore(uid, _phrase.text, id);
@@ -443,7 +445,7 @@ class _CloudProfileRecoveryScreenState
                   onSubmitted: (_) {
                     if (!_validResetCode(code, confirmation, currentCode)) {
                       setDialogState(() => error =
-                          AppLocalizations.of(context).cloudResetCodeError);
+                          AppLocalizations.of(context).cloudResetCodeError,);
                     } else {
                       Navigator.pop(dialogContext, code);
                     }
@@ -470,7 +472,7 @@ class _CloudProfileRecoveryScreenState
                 onPressed: () {
                   if (!_validResetCode(code, confirmation, currentCode)) {
                     setDialogState(() => error =
-                        AppLocalizations.of(context).cloudResetCodeError);
+                        AppLocalizations.of(context).cloudResetCodeError,);
                   } else {
                     Navigator.pop(dialogContext, code);
                   }
@@ -518,13 +520,15 @@ class _CloudProfileRecoveryScreenState
   }
 
   Future<void> _unlockActivity(
-      String uid, ProfileCatalogSnapshot catalog) async {
+      String uid, ProfileCatalogSnapshot catalog,) async {
     final phrase = _phrase.text;
     final l = AppLocalizations.of(context);
     if (!await _confirm(
       l.cloudSyncProfileTitle,
       l.cloudSyncProfileHelp,
-    )) return;
+    )) {
+      return;
+    }
     final initialConflictChoice = await _chooseInitialSource();
     if (initialConflictChoice == null) return;
     if (!mounted) return;
@@ -560,7 +564,7 @@ class _CloudProfileRecoveryScreenState
     final cloudOnly = catalog.profiles.entries
         .where((entry) =>
             !localIds.contains(entry.key) &&
-            _selectedProfiles.contains(entry.key))
+            _selectedProfiles.contains(entry.key),)
         .toList();
     if (localSelected.isEmpty && cloudOnly.isEmpty) return;
     final phrase = _phrase.text;
@@ -626,7 +630,7 @@ class _CloudProfileRecoveryScreenState
           throw StateError(l.cloudProfilesChanged);
         }
         setState(() =>
-            _progress = l.cloudRestoringProfiles(index + 1, cloudOnly.length));
+            _progress = l.cloudRestoringProfiles(index + 1, cloudOnly.length),);
         try {
           await _recovery.restore(uid, phrase, entry.key);
         } finally {
@@ -647,7 +651,7 @@ class _CloudProfileRecoveryScreenState
         throw StateError(l.cloudAccountChanged);
       }
       final restoredById = {
-        for (final profile in restoredProfiles) profile.id: profile
+        for (final profile in restoredProfiles) profile.id: profile,
       };
       final selected = <UserProfile>[...localSelected];
       for (final entry in cloudOnly) {
@@ -663,7 +667,7 @@ class _CloudProfileRecoveryScreenState
           final value = box.get(profile.id);
           if (value is! Map ||
               jsonEncode(validateCloudProfile(deepRetypeMap(value), profile.id)
-                      .toMap()) !=
+                      .toMap(),) !=
                   jsonEncode(profile.toMap())) {
             throw StateError(l.cloudProfilesChanged);
           }
@@ -683,7 +687,7 @@ class _CloudProfileRecoveryScreenState
       }
       _catalog = updated;
       _loadedUid = uid;
-    }, errorPrefix: cloudOnly.isEmpty ? null : l.cloudPartialRestore);
+    }, errorPrefix: cloudOnly.isEmpty ? null : l.cloudPartialRestore,);
     if (!saved || !mounted || updated == null) return;
     final syncStarted = await _run(() async {
       setState(() => _progress = l.cloudStartingSync);
@@ -698,7 +702,7 @@ class _CloudProfileRecoveryScreenState
             },
             initialConflictChoice: initialConflictChoice,
           );
-    }, errorPrefix: l.cloudProfilesBackedUp);
+    }, errorPrefix: l.cloudProfilesBackedUp,);
     final activity = ref.read(encryptedActivitySyncProvider);
     if (confirm &&
         syncStarted &&
@@ -731,7 +735,9 @@ class _CloudProfileRecoveryScreenState
       l.cloudResolveTitle,
       cloud ? l.cloudResolveRemoteHelp : l.cloudResolveLocalHelp,
       focusConfirm: true,
-    )) return;
+    )) {
+      return;
+    }
     if (!mounted) return;
     _requestSyncCompletionDialog = true;
     await ref
@@ -888,7 +894,7 @@ class _CloudProfileRecoveryScreenState
                         : (_obscurePhrase ? l.cloudShowCode : l.cloudHideCode),
                     icon: Icon(_obscurePhrase
                         ? Icons.visibility_off
-                        : Icons.visibility),
+                        : Icons.visibility,),
                     onPressed: () =>
                         setState(() => _obscurePhrase = !_obscurePhrase),
                   ),
@@ -898,7 +904,7 @@ class _CloudProfileRecoveryScreenState
               FilledButton(
                 onPressed: _busy ? null : () => _load(user.uid),
                 child: Text(
-                    catalog == null ? l.cloudSeeProfiles : l.cloudRefreshList),
+                    catalog == null ? l.cloudSeeProfiles : l.cloudRefreshList,),
               ),
               ExpansionTile(
                 title: Text(l.cloudAdultOptions),
@@ -936,9 +942,9 @@ class _CloudProfileRecoveryScreenState
                                 _selectedProfiles,
                               );
                               if (selected.any(
-                                  (id) => !catalog.profiles.containsKey(id))) {
+                                  (id) => !catalog.profiles.containsKey(id),)) {
                                 setState(
-                                    () => _message = l.cloudShareBeforePairing);
+                                    () => _message = l.cloudShareBeforePairing,);
                                 return;
                               }
                               Navigator.of(context)
@@ -949,10 +955,10 @@ class _CloudProfileRecoveryScreenState
                                   profileIds: selected,
                                   profileNames: selected
                                       .map((id) => catalog
-                                          .profiles[id]!['firstName'] as String)
+                                          .profiles[id]!['firstName'] as String,)
                                       .toList(),
                                 ),
-                              ));
+                              ),);
                             },
                       child: Text(l.cloudPairTv),
                     ),
@@ -1036,13 +1042,13 @@ class _CloudProfileRecoveryScreenState
                         if (activity.busy && activity.currentScope != null)
                           Text(activity.currentProfileId == null
                               ? l.cloudProgressScope(
-                                  _scopeLabel(l, activity.currentScope!))
+                                  _scopeLabel(l, activity.currentScope!),)
                               : l.cloudProgressProfile(
                                   _scopeLabel(l, activity.currentScope!),
                                   catalog?.profiles[activity.currentProfileId]
                                           ?['firstName'] as String? ??
                                       l.cloudProfileFallback,
-                                )),
+                                ),),
                       ],
                     ),
                   ),
@@ -1055,9 +1061,9 @@ class _CloudProfileRecoveryScreenState
                               ?['firstName'] as String? ??
                           activity.conflictProfileId!,
                       activity.conflictProfileId!,
-                    )),
+                    ),),
                   Text(l.cloudConflictData(
-                      _scopeLabel(l, activity.conflictScope!))),
+                      _scopeLabel(l, activity.conflictScope!),),),
                   Wrap(
                     spacing: 8,
                     children: [
@@ -1115,7 +1121,7 @@ class _CloudProfileRecoveryScreenState
                         allProfiles.values
                             .where((other) =>
                                 other.firstName.trim().toLowerCase() ==
-                                profile.firstName.trim().toLowerCase())
+                                profile.firstName.trim().toLowerCase(),)
                             .length >
                         1;
                     return Column(
@@ -1136,7 +1142,7 @@ class _CloudProfileRecoveryScreenState
                                     }),
                             child: Text(allIds.every(_selectedProfiles.contains)
                                 ? l.cloudUnselectAll
-                                : l.cloudSelectAll),
+                                : l.cloudSelectAll,),
                           ),
                         if (allIds.isNotEmpty)
                           FilledButton(
@@ -1146,14 +1152,14 @@ class _CloudProfileRecoveryScreenState
                                     if (!allIds
                                         .any(_selectedProfiles.contains)) {
                                       setState(() =>
-                                          _selectedProfiles.addAll(allIds));
+                                          _selectedProfiles.addAll(allIds),);
                                     }
                                     unawaited(
-                                        _syncSelected(user.uid, profiles));
+                                        _syncSelected(user.uid, profiles),);
                                   },
                             child: Text(allIds.any(_selectedProfiles.contains)
                                 ? l.cloudShareSelected
-                                : l.cloudShareAll),
+                                : l.cloudShareAll,),
                           ),
                         ...profiles.map((profile) => Card(
                               margin: const EdgeInsets.symmetric(vertical: 4),
@@ -1172,7 +1178,7 @@ class _CloudProfileRecoveryScreenState
                                   children: [
                                     Checkbox(
                                       key: ValueKey(
-                                          'local-profile-${profile.id}'),
+                                          'local-profile-${profile.id}',),
                                       value: _selectedProfiles
                                           .contains(profile.id),
                                       onChanged: _busy || activity.busy
@@ -1193,10 +1199,10 @@ class _CloudProfileRecoveryScreenState
                                 title: Text(profile.firstName),
                                 subtitle: hasSameName(profile)
                                     ? Text(AppLocalizations.of(context)
-                                        .cloudDuplicateProfileId(profile.id))
+                                        .cloudDuplicateProfileId(profile.id),)
                                     : null,
                               ),
-                            )),
+                            ),),
                         if (catalog.profiles.keys
                             .any((id) => !profiles.any((p) => p.id == id))) ...[
                           const SizedBox(height: 16),
@@ -1221,7 +1227,7 @@ class _CloudProfileRecoveryScreenState
                                   children: [
                                     Checkbox(
                                       key: ValueKey(
-                                          'cloud-profile-${entry.key}'),
+                                          'cloud-profile-${entry.key}',),
                                       value:
                                           _selectedProfiles.contains(entry.key),
                                       onChanged: _busy || activity.busy
@@ -1238,13 +1244,13 @@ class _CloudProfileRecoveryScreenState
                                     ),
                                     ProfileAvatar(
                                         profile: allProfiles[entry.key]!,
-                                        size: 48),
+                                        size: 48,),
                                   ],
                                 ),
                                 title: Text(entry.value['firstName'] as String),
                                 subtitle: hasSameName(allProfiles[entry.key]!)
                                     ? Text(AppLocalizations.of(context)
-                                        .cloudDuplicateProfileId(entry.key))
+                                        .cloudDuplicateProfileId(entry.key),)
                                     : null,
                               ),
                             ),
@@ -1312,7 +1318,7 @@ class _CloudProfileRecoveryScreenState
                 ),
               ],
             ],
-          ));
+          ),);
         },
       ),
     );
@@ -1324,7 +1330,7 @@ class _ConfirmBackupDialog extends StatefulWidget {
       {required this.name,
       required this.phrase,
       required this.legacy,
-      this.multiple = false});
+      this.multiple = false,});
   final String name;
   final String phrase;
   final bool legacy;
@@ -1350,7 +1356,7 @@ class _ConfirmBackupDialogState extends State<_ConfirmBackupDialog> {
         child: AlertDialog(
           title: Text(widget.multiple
               ? AppLocalizations.of(context).cloudConfirmYourCode
-              : AppLocalizations.of(context).cloudBackupTitle),
+              : AppLocalizations.of(context).cloudBackupTitle,),
           scrollable: true,
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1381,7 +1387,7 @@ class _ConfirmBackupDialogState extends State<_ConfirmBackupDialog> {
                         : AppLocalizations.of(context).cloudHideConfirmation,
                     icon: Icon(_obscurePhrase
                         ? Icons.visibility_off
-                        : Icons.visibility),
+                        : Icons.visibility,),
                     onPressed: () =>
                         setState(() => _obscurePhrase = !_obscurePhrase),
                   ),

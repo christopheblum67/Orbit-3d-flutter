@@ -15,7 +15,7 @@ sealed class DownloadSnapshot {
     final map = jsonDecode(encoded) as Map<String, dynamic>;
     if (map['version'] != 1) {
       throw const FormatException(
-          'Version de fiche hors ligne non prise en charge');
+          'Version de fiche hors ligne non prise en charge',);
     }
     switch (map['type']) {
       case 'vod':

@@ -159,7 +159,7 @@ class _AvatarPickerGridState extends State<AvatarPickerGrid> {
                 );
               },
             );
-          }),
+          },),
         ),
       ],
     );

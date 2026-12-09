@@ -13,7 +13,7 @@ typedef PlaylistHttpGet = Future<Response<dynamic>> Function(
 class EmptyPlaylistException extends FormatException {
   const EmptyPlaylistException()
       : super(
-            'La playlist M3U reçue est vide. Vérifiez son adresse auprès du fournisseur.');
+            'La playlist M3U reçue est vide. Vérifiez son adresse auprès du fournisseur.',);
 }
 
 class PlaylistFetchService {

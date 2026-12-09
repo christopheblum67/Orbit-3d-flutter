@@ -85,7 +85,7 @@ Stream<List<EPGProgram>> progressiveEpg({
             );
             shortDone = true;
             finishIfReady();
-          });
+          },);
         });
       }
       Future.sync(loadFull).then((programs) {
@@ -107,7 +107,7 @@ Stream<List<EPGProgram>> progressiveEpg({
           'EPG complet indisponible (${error.runtimeType})',
         );
         finishIfReady();
-      });
+      },);
     },
     onCancel: () {
       stopped = true;

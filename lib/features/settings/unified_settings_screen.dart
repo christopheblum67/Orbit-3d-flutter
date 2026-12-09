@@ -92,7 +92,7 @@ class _UnifiedSettingsScreenState extends ConsumerState<UnifiedSettingsScreen> {
             builder: (context, viewport) {
               final sizing = fitTv
                   ? _SettingsSizing.forViewport(
-                      context, viewport, groups, standalone)
+                      context, viewport, groups, standalone,)
                   : null;
               return _SettingsSizingScope(
                 sizing: sizing,
@@ -185,7 +185,7 @@ class _SettingsSizing {
 
     final width = (viewport.maxWidth - 16).clamp(1.0, double.infinity);
     double rowLabels(
-        List<Widget> tiles, double rowWidth, TextStyle labelStyle) {
+        List<Widget> tiles, double rowWidth, TextStyle labelStyle,) {
       final cellWidth = (rowWidth - gap * (tiles.length - 1)) / tiles.length;
       var height = 0.0;
       for (final tile in tiles.whereType<_NavTile>()) {
@@ -314,7 +314,7 @@ class _SettingsGrid extends StatelessWidget {
           ],
         ],
       );
-    });
+    },);
   }
 }
 
@@ -374,7 +374,7 @@ class _NavTile extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(16),
                   child: Padding(
                     padding: EdgeInsets.symmetric(
-                        horizontal: 3, vertical: sizing == null ? 4 : 2),
+                        horizontal: 3, vertical: sizing == null ? 4 : 2,),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -413,7 +413,7 @@ class _NavTile extends ConsumerWidget {
                                     children: [
                                       Icon(icon,
                                           size: diameter * 0.46,
-                                          color: scheme.primary),
+                                          color: scheme.primary,),
                                       Positioned(
                                         right: diameter * 0.23,
                                         top: diameter * 0.23,
@@ -461,7 +461,7 @@ class _NavTile extends ConsumerWidget {
           },
         ),
       );
-    });
+    },);
   }
 }
 
@@ -496,7 +496,7 @@ class _AccountSection {
           title: l.accountDeviceProfile,
           onTap: () => context.go('/onboarding?from=settings'),
         ),
-      ]),
+      ],),
     ];
   }
 
@@ -535,7 +535,7 @@ class _AccountSection {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
-              l.cloudSyncLastSync(_formatTime(syncState.lastSyncAt, l.never))),
+              l.cloudSyncLastSync(_formatTime(syncState.lastSyncAt, l.never)),),
         ),
       if (syncState.unlocked && syncState.busy)
         ListTile(title: Text(l.cloudStartingSync)),
@@ -595,7 +595,7 @@ class _AccountSection {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-            SnackBar(content: Text(l.snackImportError(result.message))));
+            SnackBar(content: Text(l.snackImportError(result.message))),);
     }
   }
 
@@ -634,7 +634,7 @@ class _CloudBackupOptions extends ConsumerWidget {
             subtitle: l.settingsCloudSignIn,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                  builder: (_) => const CloudAccountScreen()),
+                  builder: (_) => const CloudAccountScreen(),),
             ),
           ),
           _NavTile(
@@ -644,7 +644,7 @@ class _CloudBackupOptions extends ConsumerWidget {
             onTap: () {
               Navigator.of(context).pop();
               unawaited(
-                  _AccountSection._exportSettings(screenContext, screenRef));
+                  _AccountSection._exportSettings(screenContext, screenRef),);
             },
           ),
           _NavTile(
@@ -654,7 +654,7 @@ class _CloudBackupOptions extends ConsumerWidget {
             onTap: () {
               Navigator.of(context).pop();
               unawaited(
-                  _AccountSection._importSettings(screenContext, screenRef));
+                  _AccountSection._importSettings(screenContext, screenRef),);
             },
           ),
           if (syncState.unlocked &&
@@ -667,7 +667,7 @@ class _CloudBackupOptions extends ConsumerWidget {
               onTap: () =>
                   ref.read(encryptedActivitySyncProvider.notifier).syncAll(),
             ),
-        ]),
+        ],),
         ..._AccountSection.cloudStatus(context, ref),
       ],
     );
@@ -694,7 +694,7 @@ class _DnsProviderTile extends ConsumerWidget {
       children: [
         Text(l.dnsProvider),
         Text(l.dnsProviderSubtitle,
-            style: Theme.of(context).textTheme.bodySmall),
+            style: Theme.of(context).textTheme.bodySmall,),
         for (final option in _options)
           _SettingsToggle(
             title: option == _options.last ? l.settingsSystemAutomatic : option,
@@ -811,14 +811,14 @@ class _CombinedSettingsDialogState extends State<_CombinedSettingsDialog>
               child: Row(children: [
                 Expanded(
                   child: Text(l.settingsTitle,
-                      style: Theme.of(context).textTheme.titleMedium),
+                      style: Theme.of(context).textTheme.titleMedium,),
                 ),
                 IconButton(
                   tooltip: l.close,
                   icon: const Icon(Icons.close, size: 20),
                   onPressed: () => Navigator.pop(context),
                 ),
-              ]),
+              ],),
             ),
             TabBar(
               controller: _controller,
@@ -866,7 +866,7 @@ class _CombinedSettingsDialogState extends State<_CombinedSettingsDialog>
                           borderRadius: BorderRadius.circular(8),
                           border: _tabs[index].hasFocus
                               ? Border.all(
-                                  color: Theme.of(context).colorScheme.primary)
+                                  color: Theme.of(context).colorScheme.primary,)
                               : null,
                         ),
                         child: child,
@@ -1093,10 +1093,10 @@ Future<void> _showAvSyncDialog(BuildContext context, WidgetRef ref) async {
                 Text(l.avSyncDialogHint),
                 const SizedBox(height: 8),
                 Text(l.audioSyncLimitations,
-                    style: Theme.of(ctx).textTheme.bodySmall),
+                    style: Theme.of(ctx).textTheme.bodySmall,),
                 const SizedBox(height: 12),
                 Text(
-                    '${l.avSyncDialogLabel} : ${value >= 0 ? "+" : ""}$value ms'),
+                    '${l.avSyncDialogLabel} : ${value >= 0 ? "+" : ""}$value ms',),
                 TvFocus(
                   autofocus: true,
                   onKeyEvent: (node, event) {
@@ -1173,7 +1173,7 @@ class _AdvancedSection {
             title: l.updateTitle,
             onTap: () => showUpdateDialog(context),
           ),
-      ]),
+      ],),
     ];
   }
 
@@ -1310,7 +1310,7 @@ class _AdvancedSection {
         exception: error,
         stack: stack,
         context: ErrorDescription('réinitialisation de l’application'),
-      ));
+      ),);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l.resetFailed)),

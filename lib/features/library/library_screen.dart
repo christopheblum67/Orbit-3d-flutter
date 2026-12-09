@@ -88,7 +88,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
           ContentType.series,
           ContentType.replay,
         ].firstWhere((t) => (favCounts[t] ?? 0) > 0,
-            orElse: () => ContentType.live);
+            orElse: () => ContentType.live,);
     _downloadsType = _downloadsTypeChoice ??
         ((dlCounts[ContentType.vod] ?? 0) == 0 &&
                 (dlCounts[ContentType.series] ?? 0) > 0
@@ -171,7 +171,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                 ),
               ],
             ),
-          )
+          ),
         ],
       ),
     );

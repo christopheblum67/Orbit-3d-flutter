@@ -311,7 +311,7 @@ class _ProfileAvatarSelectorState extends State<ProfileAvatarSelector> {
                       ),
                 ),
               );
-            }),
+            },),
           ),
         ],
       ),

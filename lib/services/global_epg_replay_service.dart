@@ -65,7 +65,7 @@ class GlobalEpgReplayService {
         description: program.description.trim(),
         startAt: program.start,
         endAt: program.end,
-      ));
+      ),);
     }
     LoggerService.instance.info(
       'Replay EPG global: ${items.length} programme(s) rejouable(s) '

@@ -130,7 +130,7 @@ class GithubUpdateService {
     final assets = data['assets'];
     if (body is! String || assets is! List) return null;
     final match = RegExp(r'^Rollback:\s*(\d+\.\d+\.\d+)\+(\d+)\s*$',
-            multiLine: true)
+            multiLine: true,)
         .firstMatch(body);
     if (match == null) return null;
     final code = int.parse(match[2]!);
@@ -181,7 +181,7 @@ class GithubUpdateService {
   }
 
   Future<void> download(
-      UpdateRelease release, void Function(double) progress) async {
+      UpdateRelease release, void Function(double) progress,) async {
     final directory =
         Directory(path.join((await getTemporaryDirectory()).path, 'updates'));
     await directory.create(recursive: true);

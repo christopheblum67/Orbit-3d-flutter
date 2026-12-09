@@ -55,7 +55,7 @@ class CatalogHttpValidators {
         return {};
       }
       if (!await compute(
-          _isValidCachedCatalog, (bytes, value['digest'] as String))) {
+          _isValidCachedCatalog, (bytes, value['digest'] as String),)) {
         return {};
       }
       final etag = value['etag'];

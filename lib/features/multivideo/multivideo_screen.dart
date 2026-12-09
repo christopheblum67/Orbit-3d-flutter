@@ -153,7 +153,7 @@ class MultiVideoScreenState extends ConsumerState<MultiVideoScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
               content: Text(
-                  AppLocalizations.of(context).multiMaxStreams(maxStreams))),
+                  AppLocalizations.of(context).multiMaxStreams(maxStreams),),),
         );
         return;
       }
@@ -532,7 +532,7 @@ class _ChannelPickerSheetState extends State<_ChannelPickerSheet> {
               child: channels.isEmpty
                   ? Center(
                       child:
-                          Text(AppLocalizations.of(context).liveNoChannelFound))
+                          Text(AppLocalizations.of(context).liveNoChannelFound),)
                   : ListView.builder(
                       itemCount: channels.length,
                       itemBuilder: (context, index) {
@@ -580,7 +580,7 @@ class _ChannelPickerSheetState extends State<_ChannelPickerSheet> {
                               widget.onToggle(channel);
                               setState(() {});
                             },
-                          )),
+                          ),),
                         );
                       },
                     ),
@@ -892,7 +892,7 @@ class _VideoTileState extends State<VideoTile> {
               ),
             ],
           ),
-        ));
+        ),);
   }
 
   Widget _buildVideo() {

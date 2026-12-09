@@ -589,11 +589,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           color: item.color.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                              color: item.color.withValues(alpha: 0.3)),
+                              color: item.color.withValues(alpha: 0.3),),
                         ),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 4),
+                              horizontal: 8, vertical: 4,),
                           child: Text(
                             AppLocalizations.of(context).comingSoon,
                             style: TextStyle(

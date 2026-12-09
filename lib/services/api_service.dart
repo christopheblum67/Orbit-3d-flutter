@@ -848,7 +848,7 @@ class ApiService {
 
   @visibleForTesting
   static List<EPGProgram> debugParseCatchUpGuide(
-          Object? data, Channel channel) =>
+          Object? data, Channel channel,) =>
       _parseCatchUpGuide(data, channel);
 
   Future<List<EPGProgram>> fetchChannelCatchUpPrograms(Channel channel) async {

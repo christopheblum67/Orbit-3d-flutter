@@ -154,7 +154,7 @@ final detailCatalogDbProvider =
 
 class _DetailRetentionCache {
   static const _maximumIdleDetails = 50;
-  final _idle = LinkedHashMap<Object, void Function()>();
+  final _idle = <Object, void Function()>{};
 
   void retain(Object key, void Function() evict) {
     _idle.remove(key);

@@ -92,7 +92,7 @@ class CloudProfileRecovery {
       uid: uid,
       passphrase: passphrase,
       snapshot: ProfileCatalogSnapshot(
-          revision: catalog.revision, profiles: combined),
+          revision: catalog.revision, profiles: combined,),
       checkSession: () {
         _checkAccount(uid);
         checkProfiles?.call();

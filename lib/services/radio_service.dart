@@ -96,7 +96,7 @@ class RadioService extends ChangeNotifier {
         unawaited(_player.play().catchError((Object _) {}));
         await _player.playerStateStream
             .firstWhere(
-                (s) => s.playing && s.processingState == ProcessingState.ready)
+                (s) => s.playing && s.processingState == ProcessingState.ready,)
             .timeout(const Duration(seconds: 12));
         return null;
       } on PlayerException catch (e) {
