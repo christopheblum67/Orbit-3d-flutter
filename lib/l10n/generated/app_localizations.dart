@@ -7510,6 +7510,12 @@ abstract class AppLocalizations {
   /// **'Un appui prolongé sur une jaquette ouvre son menu individuel.'**
   String get matchmakingLongPressHint;
 
+  /// No description provided for @matchmakingAffinityGenresHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'La sélection dépend des genres choisis dans le profil utilisateur.'**
+  String get matchmakingAffinityGenresHint;
+
   /// No description provided for @updateRollbackConfirm.
   ///
   /// In fr, this message translates to:

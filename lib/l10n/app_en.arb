@@ -1257,6 +1257,7 @@
     "updateRetryInstall":  "Retry installation",
     "updateRollback":  "Revert to previous version",
     "matchmakingLongPressHint":  "Long-press a poster to open its individual menu.",
+    "matchmakingAffinityGenresHint":  "The selection depends on the genres chosen in the user profile.",
     "updateRollbackConfirm":  "Revert to version {version}? Your app data is kept.",
     "updateRollbackNone":  "No previous version available.",
     "updateRetry":  "Retry",

@@ -1916,6 +1916,7 @@
     "updateRetryInstall":  "Réessayer l’installation",
     "updateRollback":  "Revenir à la version précédente",
     "matchmakingLongPressHint":  "Un appui prolongé sur une jaquette ouvre son menu individuel.",
+    "matchmakingAffinityGenresHint":  "La sélection dépend des genres choisis dans le profil utilisateur.",
     "updateRollbackConfirm":  "Revenir à la version {version} ? Les données de l’application sont conservées.",
     "@updateRollbackConfirm": {
         "placeholders": {

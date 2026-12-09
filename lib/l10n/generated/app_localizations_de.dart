@@ -4265,6 +4265,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Poster lange drücken, um das Einzelmenü zu öffnen.';
 
   @override
+  String get matchmakingAffinityGenresHint =>
+      'Die Auswahl hängt von den im Benutzerprofil gewählten Genres ab.';
+
+  @override
   String updateRollbackConfirm(String version) {
     return 'Zu Version $version zurückkehren? Ihre App-Daten bleiben erhalten.';
   }

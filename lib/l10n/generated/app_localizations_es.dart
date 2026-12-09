@@ -4265,6 +4265,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Mantén pulsado un póster para abrir su menú individual.';
 
   @override
+  String get matchmakingAffinityGenresHint =>
+      'La selección depende de los géneros elegidos en el perfil de usuario.';
+
+  @override
   String updateRollbackConfirm(String version) {
     return '¿Volver a la versión $version? Los datos de la aplicación se conservan.';
   }

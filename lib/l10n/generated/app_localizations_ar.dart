@@ -4135,6 +4135,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'اضغط مطولاً على الملصق لفتح قائمته الفردية.';
 
   @override
+  String get matchmakingAffinityGenresHint =>
+      'يعتمد الاختيار على الأنواع المحددة في ملف المستخدم.';
+
+  @override
   String updateRollbackConfirm(String version) {
     return 'العودة إلى الإصدار $version؟ يتم الاحتفاظ ببيانات التطبيق.';
   }

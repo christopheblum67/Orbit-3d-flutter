@@ -1257,6 +1257,7 @@
     "updateRetryInstall":  "Riprova l’installazione",
     "updateRollback":  "Torna alla versione precedente",
     "matchmakingLongPressHint":  "Tieni premuto su una locandina per aprire il suo menu individuale.",
+    "matchmakingAffinityGenresHint":  "La selezione dipende dai generi scelti nel profilo utente.",
     "updateRollbackConfirm":  "Tornare alla versione {version}? I dati dell’app vengono conservati.",
     "updateRollbackNone":  "Nessuna versione precedente disponibile.",
     "updateRetry":  "Riprova",

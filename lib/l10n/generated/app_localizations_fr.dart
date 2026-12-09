@@ -4265,6 +4265,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Un appui prolongé sur une jaquette ouvre son menu individuel.';
 
   @override
+  String get matchmakingAffinityGenresHint =>
+      'La sélection dépend des genres choisis dans le profil utilisateur.';
+
+  @override
   String updateRollbackConfirm(String version) {
     return 'Revenir à la version $version ? Les données de l’application sont conservées.';
   }

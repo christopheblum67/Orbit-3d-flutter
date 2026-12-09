@@ -33,6 +33,30 @@ SliverGridDelegate mediaCardGridDelegate(
             mainAxisSpacing: 8,
           );
 
+/// Grille pleine largeur (sans rail de catégories) dont les affiches ont la
+/// taille de celles de la grille VOD/séries : jamais plus larges, donc aucune
+/// tuile coupée à l'horizontale, sur téléphone comme sur TV.
+SliverGridDelegate mediaCardFullWidthGridDelegate(BuildContext context) {
+  final width = MediaQuery.sizeOf(context).width;
+  final tv = isTvMediaLayout(context);
+  final railWidth = width > 600 ? 208.0 : 140.0;
+  final spacing = tv ? 20.0 : 8.0;
+  final gridWidth = (width - railWidth - 32).clamp(1.0, double.infinity);
+  final columns = tv
+      ? 5
+      : (((gridWidth + spacing) / (125 + spacing)).ceil()).clamp(1, 100);
+  final tileWidth = (gridWidth - spacing * (columns - 1)) / columns;
+  final fullWidth = width - 32;
+  final fullColumns =
+      ((fullWidth + spacing) / (tileWidth + spacing)).round().clamp(1, 100);
+  return SliverGridDelegateWithFixedCrossAxisCount(
+    crossAxisCount: fullColumns,
+    childAspectRatio: 0.67,
+    crossAxisSpacing: spacing,
+    mainAxisSpacing: spacing,
+  );
+}
+
 /// Carte média (film / série) : poster, badge d'âge, note, méta.
 class MediaCard extends ConsumerWidget {
   const MediaCard({

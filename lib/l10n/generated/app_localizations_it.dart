@@ -4259,6 +4259,10 @@ class AppLocalizationsIt extends AppLocalizations {
       'Tieni premuto su una locandina per aprire il suo menu individuale.';
 
   @override
+  String get matchmakingAffinityGenresHint =>
+      'La selezione dipende dai generi scelti nel profilo utente.';
+
+  @override
   String updateRollbackConfirm(String version) {
     return 'Tornare alla versione $version? I dati dell’app vengono conservati.';
   }

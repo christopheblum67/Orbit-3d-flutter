@@ -4194,6 +4194,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Long-press a poster to open its individual menu.';
 
   @override
+  String get matchmakingAffinityGenresHint =>
+      'The selection depends on the genres chosen in the user profile.';
+
+  @override
   String updateRollbackConfirm(String version) {
     return 'Revert to version $version? Your app data is kept.';
   }

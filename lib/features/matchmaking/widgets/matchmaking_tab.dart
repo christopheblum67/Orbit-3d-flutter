@@ -243,19 +243,37 @@ class _MatchmakingTabState extends ConsumerState<MatchmakingTab> {
               _reset();
             },
           );
+          final genresHint = Text(
+            l.matchmakingAffinityGenresHint,
+            textAlign: TextAlign.end,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontStyle: FontStyle.italic,
+                  fontSize: 11,
+                ),
+          );
           return compact
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Row(children: [refresh, mode]),
                     const SizedBox(height: 8),
-                    sort,
+                    Row(
+                      children: [
+                        Expanded(child: genresHint),
+                        const SizedBox(width: 10),
+                        sort,
+                      ],
+                    ),
                   ],
                 )
               : Row(
                   children: [
                     refresh,
                     mode,
+                    const SizedBox(width: 10),
+                    Flexible(child: genresHint),
                     const SizedBox(width: 10),
                     sort,
                   ],
@@ -566,10 +584,7 @@ class _MatchmakingTabState extends ConsumerState<MatchmakingTab> {
     return GridView.builder(
       controller: _scrollController,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-      gridDelegate: mediaCardGridDelegate(
-        context,
-        childAspectRatio: 0.62,
-      ),
+      gridDelegate: mediaCardFullWidthGridDelegate(context),
       itemCount: totalShown + (hasMore ? 1 : 0),
       findChildIndexCallback: (key) =>
           key is ValueKey<String> ? indices[key.value] : null,
@@ -607,10 +622,7 @@ class _MatchmakingTabState extends ConsumerState<MatchmakingTab> {
     return GridView.builder(
       controller: _scrollController,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-      gridDelegate: mediaCardGridDelegate(
-        context,
-        childAspectRatio: 0.62,
-      ),
+      gridDelegate: mediaCardFullWidthGridDelegate(context),
       itemCount: totalShown + (hasMore ? 1 : 0),
       findChildIndexCallback: (key) =>
           key is ValueKey<String> ? indices[key.value] : null,
