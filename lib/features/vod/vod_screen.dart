@@ -816,7 +816,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
                         : DirectionalFocusBoundary(
                             lockedAxis: Axis.vertical,
                             child: GridView.builder(
-                              scrollCacheExtent: const ScrollCacheExtent.pixels(900), controller: scrollController,
+                              cacheExtent: 900, controller: scrollController,
                               padding:
                                   const EdgeInsets.fromLTRB(16, 16, 16, 16),
                               gridDelegate: mediaCardGridDelegate(

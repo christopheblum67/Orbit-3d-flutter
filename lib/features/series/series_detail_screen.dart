@@ -319,7 +319,7 @@ class _SeriesDetailContentState extends ConsumerState<_SeriesDetailContent> {
     }
 
     final scrollView = CustomScrollView(
-      scrollCacheExtent: const ScrollCacheExtent.pixels(1500), slivers: [
+      cacheExtent: 1500, slivers: [
         header,
         if (resumeEpisodes.isNotEmpty) ...[
           SliverToBoxAdapter(
@@ -1089,7 +1089,7 @@ class _EpisodeCarouselState extends State<_EpisodeCarousel> {
               DirectionalFocusBoundary(
                 lockedAxis: Axis.horizontal,
                 child: ListView.builder(
-                  scrollCacheExtent: const ScrollCacheExtent.pixels(500), controller: _scrollController,
+                  cacheExtent: 500, controller: _scrollController,
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                   itemCount: widget.episodes.length,

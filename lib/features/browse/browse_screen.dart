@@ -1185,7 +1185,7 @@ class RankingsViewState extends ConsumerState<RankingsView> {
                 : FocusTraversalGroup(
                     policy: ReadingOrderTraversalPolicy(),
                     child: GridView.builder(
-                      scrollCacheExtent: const ScrollCacheExtent.pixels(500),
+                      cacheExtent: 500,
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                       addAutomaticKeepAlives: false,
                       gridDelegate: mediaCardGridDelegate(context,

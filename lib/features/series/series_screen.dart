@@ -713,7 +713,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                         : DirectionalFocusBoundary(
                             lockedAxis: Axis.vertical,
                             child: CustomScrollView(
-                              scrollCacheExtent: const ScrollCacheExtent.pixels(900), controller: scrollController,
+                              cacheExtent: 900, controller: scrollController,
                               slivers: [
                                 SliverPadding(
                                   padding:

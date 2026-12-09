@@ -102,7 +102,7 @@ class FavoritesLiveSection extends ConsumerWidget {
     };
 
     return GridView.builder(
-      scrollCacheExtent: const ScrollCacheExtent.pixels(500),
+      cacheExtent: 500,
       padding: channelGridPadding,
       addAutomaticKeepAlives: false,
       gridDelegate: channelGridDelegate(isTv: context.isTv),
@@ -221,7 +221,7 @@ class FavoritesVodSection extends ConsumerWidget {
     ];
 
     return GridView.builder(
-      scrollCacheExtent: const ScrollCacheExtent.pixels(500),
+      cacheExtent: 500,
       padding: EdgeInsets.fromLTRB(
         context.screenPadding,
         16,
@@ -399,7 +399,7 @@ class FavoritesSeriesSection extends ConsumerWidget {
     ];
 
     return GridView.builder(
-      scrollCacheExtent: const ScrollCacheExtent.pixels(500),
+      cacheExtent: 500,
       padding: EdgeInsets.fromLTRB(
         context.screenPadding,
         16,
@@ -488,7 +488,7 @@ class FavoritesReplaySection extends ConsumerWidget {
     };
 
     return GridView.builder(
-      scrollCacheExtent: const ScrollCacheExtent.pixels(500),
+      cacheExtent: 500,
       padding: channelGridPadding,
       addAutomaticKeepAlives: false,
       gridDelegate: channelGridDelegate(isTv: context.isTv),

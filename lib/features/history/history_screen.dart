@@ -61,7 +61,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
             child: RefreshIndicator(
               onRefresh: _loadHistory,
               child: ListView.builder(
-              scrollCacheExtent: const ScrollCacheExtent.pixels(500), padding: const EdgeInsets.all(16),
+              cacheExtent: 500, padding: const EdgeInsets.all(16),
               addAutomaticKeepAlives: false,
               itemCount: hist.length,
               itemBuilder: (context, index) {

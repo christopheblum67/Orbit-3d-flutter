@@ -140,7 +140,7 @@ class DownloadList extends ConsumerWidget {
     return FocusTraversalGroup(
       policy: OrderedTraversalPolicy(),
       child: CustomScrollView(
-        scrollCacheExtent: const ScrollCacheExtent.pixels(500), slivers: [
+        cacheExtent: 500, slivers: [
           SliverPadding(
             padding: EdgeInsets.fromLTRB(
               16,
