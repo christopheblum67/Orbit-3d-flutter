@@ -4131,6 +4131,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get updateRollback => 'العودة إلى الإصدار السابق';
 
   @override
+  String get matchmakingLongPressHint =>
+      'اضغط مطولاً على الملصق لفتح قائمته الفردية.';
+
+  @override
   String updateRollbackConfirm(String version) {
     return 'العودة إلى الإصدار $version؟ يتم الاحتفاظ ببيانات التطبيق.';
   }

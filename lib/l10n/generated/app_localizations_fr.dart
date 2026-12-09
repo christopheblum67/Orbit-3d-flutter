@@ -4261,6 +4261,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get updateRollback => 'Revenir à la version précédente';
 
   @override
+  String get matchmakingLongPressHint =>
+      'Un appui prolongé sur une jaquette ouvre son menu individuel.';
+
+  @override
   String updateRollbackConfirm(String version) {
     return 'Revenir à la version $version ? Les données de l’application sont conservées.';
   }

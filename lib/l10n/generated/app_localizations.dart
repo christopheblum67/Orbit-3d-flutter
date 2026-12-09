@@ -7504,6 +7504,12 @@ abstract class AppLocalizations {
   /// **'Revenir à la version précédente'**
   String get updateRollback;
 
+  /// No description provided for @matchmakingLongPressHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un appui prolongé sur une jaquette ouvre son menu individuel.'**
+  String get matchmakingLongPressHint;
+
   /// No description provided for @updateRollbackConfirm.
   ///
   /// In fr, this message translates to:

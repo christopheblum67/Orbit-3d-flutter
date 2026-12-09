@@ -1256,6 +1256,7 @@
     "updateInstall":  "Aggiorna",
     "updateRetryInstall":  "Riprova l’installazione",
     "updateRollback":  "Torna alla versione precedente",
+    "matchmakingLongPressHint":  "Tieni premuto su una locandina per aprire il suo menu individuale.",
     "updateRollbackConfirm":  "Tornare alla versione {version}? I dati dell’app vengono conservati.",
     "updateRollbackNone":  "Nessuna versione precedente disponibile.",
     "updateRetry":  "Riprova",

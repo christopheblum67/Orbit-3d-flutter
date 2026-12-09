@@ -4255,6 +4255,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get updateRollback => 'Torna alla versione precedente';
 
   @override
+  String get matchmakingLongPressHint =>
+      'Tieni premuto su una locandina per aprire il suo menu individuale.';
+
+  @override
   String updateRollbackConfirm(String version) {
     return 'Tornare alla versione $version? I dati dell’app vengono conservati.';
   }

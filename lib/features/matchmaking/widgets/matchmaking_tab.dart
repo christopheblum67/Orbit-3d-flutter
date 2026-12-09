@@ -122,6 +122,17 @@ class _MatchmakingTabState extends ConsumerState<MatchmakingTab> {
     return Column(
       children: [
         _buildModeSwitcher(profile),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+          child: Text(
+            AppLocalizations.of(context).matchmakingLongPressHint,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontStyle: FontStyle.italic,
+                  fontSize: 11,
+                ),
+          ),
+        ),
         if (_mode == _TabMode.group) _buildGroupHeader(profile),
         Expanded(
           child: _mode == _TabMode.single

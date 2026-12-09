@@ -4261,6 +4261,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get updateRollback => 'Zur vorherigen Version zurückkehren';
 
   @override
+  String get matchmakingLongPressHint =>
+      'Poster lange drücken, um das Einzelmenü zu öffnen.';
+
+  @override
   String updateRollbackConfirm(String version) {
     return 'Zu Version $version zurückkehren? Ihre App-Daten bleiben erhalten.';
   }

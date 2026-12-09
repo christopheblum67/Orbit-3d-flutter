@@ -4190,6 +4190,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateRollback => 'Revert to previous version';
 
   @override
+  String get matchmakingLongPressHint =>
+      'Long-press a poster to open its individual menu.';
+
+  @override
   String updateRollbackConfirm(String version) {
     return 'Revert to version $version? Your app data is kept.';
   }

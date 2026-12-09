@@ -1256,6 +1256,7 @@
     "updateInstall":  "تحديث",
     "updateRetryInstall":  "إعادة محاولة التثبيت",
     "updateRollback":  "العودة إلى الإصدار السابق",
+    "matchmakingLongPressHint":  "اضغط مطولاً على الملصق لفتح قائمته الفردية.",
     "updateRollbackConfirm":  "العودة إلى الإصدار {version}؟ يتم الاحتفاظ ببيانات التطبيق.",
     "updateRollbackNone":  "لا يوجد إصدار سابق متاح.",
     "updateRetry":  "إعادة المحاولة",
