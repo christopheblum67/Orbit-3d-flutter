@@ -96,29 +96,37 @@ class _VodScreenState extends ConsumerState<VodScreen> {
     super.dispose();
   }
 
-  Map<String, String>? _posterHeaders(String url) {
-    try {
-      final session = ref.read(cloudflareSessionProvider);
-      final a = Uri.tryParse(url);
-      final b = Uri.tryParse(session.baseUrl);
-      if (a != null &&
-          b != null &&
-          a.hasAuthority &&
-          b.hasAuthority &&
-          a.userInfo.isEmpty &&
-          b.userInfo.isEmpty &&
-          a.scheme == b.scheme &&
-          a.host == b.host &&
-          a.port == b.port) {
-        return session.videoHeaders;
+  Map<String, String>? _posterHeaders(String url) => posterHeadersFor(ref, url);
+
+  int _warmGeneration = 0;
+
+  /// Résout à l'avance les affiches TMDB des 15 premiers films : la recherche
+  /// est mise en cache, et l'image rejoint la file de préchargement.
+  Future<void> _warmTmdb(List<Movie> movies, int generation) async {
+    final tmdb = ref.read(tmdbServiceProvider);
+    if (!tmdb.hasApiKey) return;
+    for (final m in movies) {
+      if (!mounted || generation != _warmGeneration) return;
+      if (m.title.trim().isEmpty) continue;
+      try {
+        final entry = await tmdb.searchMovieLight(
+          m.title,
+          year: m.year > 0 ? m.year : null,
+        );
+        if (!mounted || generation != _warmGeneration) return;
+        final url = entry?.posterUrl ?? '';
+        if (url.isNotEmpty) _prefetcher.enqueue([url]);
+      } catch (_) {
+        return;
       }
-    } catch (_) {}
-    return null;
+    }
   }
 
-  /// Précharge les jaquettes de la catégorie focalisée puis de la suivante.
+  /// Précharge les jaquettes de la catégorie focalisée, puis de la suivante et
+  /// de la précédente (navigation dans les deux sens).
   void _onRailFocused(String id, List<String> railIds) {
     _prefetchDebounce?.cancel();
+    final generation = ++_warmGeneration;
     _prefetchDebounce = Timer(const Duration(milliseconds: 150), () async {
       final args = _dbSyncArgs;
       if (!mounted || args == null) return;
@@ -126,6 +134,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
       final targets = <String>[
         id,
         if (index >= 0 && index + 1 < railIds.length) railIds[index + 1],
+        if (index > 0) railIds[index - 1],
       ].where((c) => c != 'fav' && c != 'recent' && c != _selectedCategoryId);
       var first = true;
       for (final category in targets) {
@@ -140,7 +149,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
               hideViolentContent: args.parental.hideViolentContent,
             ),
             sort: args.sort,
-            limit: 18,
+            limit: 36,
             offset: 0,
           );
           if (!mounted) return;
@@ -151,6 +160,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
           } else {
             _prefetcher.enqueue(urls, headersFor: _posterHeaders);
           }
+          unawaited(_warmTmdb(items.take(15).toList(), generation));
         } catch (_) {
           return;
         }
@@ -314,7 +324,8 @@ class _VodScreenState extends ConsumerState<VodScreen> {
           CatalogKind.vod,
           subKey,
           filter: CatalogFilter(
-            hiddenCategories: hidden, onlyIds: favIds,
+            hiddenCategories: hidden,
+            onlyIds: favIds,
             hiddenContentIds: parental.hiddenContentIds,
             hideAdultContent: parental.hideAdultContent,
             hideViolentContent: parental.hideViolentContent,
@@ -324,7 +335,8 @@ class _VodScreenState extends ConsumerState<VodScreen> {
           CatalogKind.vod,
           subKey,
           filter: CatalogFilter(
-            hiddenCategories: hidden, onlyIds: recentIds,
+            hiddenCategories: hidden,
+            onlyIds: recentIds,
             hiddenContentIds: parental.hiddenContentIds,
             hideAdultContent: parental.hideAdultContent,
             hideViolentContent: parental.hideViolentContent,
@@ -439,7 +451,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
         Recommendation(kind: RecommendationKind.movie, movie: m),
         cached:
             tmdb.peekMovieLight(m.title, year: m.year > 0 ? m.year : null) ??
-            enrichments[m.id],
+                enrichments[m.id],
       ),
       title: (m) => m.title,
     );
@@ -566,15 +578,14 @@ class _VodScreenState extends ConsumerState<VodScreen> {
       ];
       return Scaffold(
         appBar: _buildAppBar(context, l),
-        body: TvSafeArea(minimum: EdgeInsets.zero, 
+        body: TvSafeArea(
+          minimum: EdgeInsets.zero,
           child: _layout(
             context,
             l,
             rail,
             List<Movie>.unmodifiable(
-              (_pager?.loaded ?? false)
-                  ? _pager!.items
-                  : _staleItems,
+              (_pager?.loaded ?? false) ? _pager!.items : _staleItems,
             ),
             enrichments,
             affinity,
@@ -591,83 +602,84 @@ class _VodScreenState extends ConsumerState<VodScreen> {
     final moviesAsync = ref.watch(moviesProvider);
     return Scaffold(
       appBar: _buildAppBar(context, l),
-      body: TvSafeArea(minimum: EdgeInsets.zero, 
+      body: TvSafeArea(
+        minimum: EdgeInsets.zero,
         child: moviesAsync.when(
-        data: (movies) {
-          if (movies.isEmpty) {
-            return EmptyState(
-              icon: Icons.movie_outlined,
-              title: l.noMoviesAvailable,
-              message: l.catalogNoMovies,
+          data: (movies) {
+            if (movies.isEmpty) {
+              return EmptyState(
+                icon: Icons.movie_outlined,
+                title: l.noMoviesAvailable,
+                message: l.catalogNoMovies,
+              );
+            }
+            final vodFavIds = favoriteEntries.values
+                .where((e) => e.type == ContentType.vod)
+                .map((e) => e.id)
+                .toSet();
+            final vodRecentIds = recentEntries.values
+                .where((e) => e.type == ContentType.vod)
+                .map((e) => e.id)
+                .toSet();
+            // Un seul passage sur le catalogue : categories, filtres, recherche
+            // et tri sont memoises dans le pipeline.
+            final catalog = _pipeline.apply(
+              movies: movies,
+              hiddenCategories: hiddenCategories,
+              categoryId: _selectedCategoryId,
+              favoriteIds: vodFavIds,
+              recentIds: vodRecentIds,
+              query: _query,
+              sortMode: _pipelineSortKey(_selectedSortMode),
             );
-          }
-          final vodFavIds = favoriteEntries.values
-              .where((e) => e.type == ContentType.vod)
-              .map((e) => e.id)
-              .toSet();
-          final vodRecentIds = recentEntries.values
-              .where((e) => e.type == ContentType.vod)
-              .map((e) => e.id)
-              .toSet();
-          // Un seul passage sur le catalogue : categories, filtres, recherche
-          // et tri sont memoises dans le pipeline.
-          final catalog = _pipeline.apply(
-            movies: movies,
-            hiddenCategories: hiddenCategories,
-            categoryId: _selectedCategoryId,
-            favoriteIds: vodFavIds,
-            recentIds: vodRecentIds,
-            query: _query,
-            sortMode: _pipelineSortKey(_selectedSortMode),
-          );
-          final visibleMovies = catalog.visibleMovies;
+            final visibleMovies = catalog.visibleMovies;
             final serverCategories =
                 (categoriesAsync.value ?? <MediaCategory>[])
-              .where((c) => !hiddenCategories.contains(c.id))
-              .toList(growable: false);
-          // Les compteurs du rail viennent du pipeline, qui les a déjà
-          // calculés sur les films hors catégories masquées. On ne recompte
-          // donc pas 100 000 films à chaque build.
-          final categories = _withRealCounts(
-            serverCategories,
-            catalog.categoryCounts,
-          );
-          final railCategories = <MediaCategory>[
+                    .where((c) => !hiddenCategories.contains(c.id))
+                    .toList(growable: false);
+            // Les compteurs du rail viennent du pipeline, qui les a déjà
+            // calculés sur les films hors catégories masquées. On ne recompte
+            // donc pas 100 000 films à chaque build.
+            final categories = _withRealCounts(
+              serverCategories,
+              catalog.categoryCounts,
+            );
+            final railCategories = <MediaCategory>[
               MediaCategory(
                   id: '', name: l.catalogAll, count: catalog.visibleCount),
-            MediaCategory(
-              id: 'fav',
-              name: l.favorites,
-              count: catalog.favoriteCount,
-            ),
-            MediaCategory(
-              id: 'recent',
-              name: l.recentlyWatched,
-              count: catalog.recentCount,
-            ),
-            ...categories,
-          ];
+              MediaCategory(
+                id: 'fav',
+                name: l.favorites,
+                count: catalog.favoriteCount,
+              ),
+              MediaCategory(
+                id: 'recent',
+                name: l.recentlyWatched,
+                count: catalog.recentCount,
+              ),
+              ...categories,
+            ];
 
-          return _layout(
+            return _layout(
               context,
               l,
               railCategories,
               visibleMovies,
               enrichments,
               affinity,
-          );
-        },
-        loading: () => CatalogPreviewLoading(
-          kind: CatalogPreviewKind.vod,
-          message: l.catalogLoading,
+            );
+          },
+          loading: () => CatalogPreviewLoading(
+            kind: CatalogPreviewKind.vod,
+            message: l.catalogLoading,
+          ),
+          error: (err, _) => ErrorState(
+            icon: Icons.movie_outlined,
+            title: l.moviesUnavailable,
+            message: userFriendlyError(err),
+            onRetry: () => ref.invalidate(moviesProvider),
+          ),
         ),
-        error: (err, _) => ErrorState(
-          icon: Icons.movie_outlined,
-          title: l.moviesUnavailable,
-          message: userFriendlyError(err),
-          onRetry: () => ref.invalidate(moviesProvider),
-        ),
-      ),
       ),
     );
   }
@@ -802,45 +814,46 @@ class _VodScreenState extends ConsumerState<VodScreen> {
                         : DirectionalFocusBoundary(
                             lockedAxis: Axis.vertical,
                             child: GridView.builder(
-                            controller: scrollController,
-                            cacheExtent: 900,
+                              controller: scrollController,
+                              cacheExtent: 900,
                               padding:
                                   const EdgeInsets.fromLTRB(16, 16, 16, 16),
-                            gridDelegate: mediaCardGridDelegate(
-                              context,
-                              childAspectRatio: 0.55,
-                            ),
-                            itemCount: visibleMovies.length,
-                            findChildIndexCallback: indexById == null
-                                ? null
-                                : (key) => key is ValueKey<String>
-                                    ? indexById[key.value]
-                                    : null,
-                            itemBuilder: (context, index) {
-                              final movie = visibleMovies[index];
-                              return _VodTile(
+                              gridDelegate: mediaCardGridDelegate(
+                                context,
+                                childAspectRatio: 0.55,
+                              ),
+                              itemCount: visibleMovies.length,
+                              findChildIndexCallback: indexById == null
+                                  ? null
+                                  : (key) => key is ValueKey<String>
+                                      ? indexById[key.value]
+                                      : null,
+                              itemBuilder: (context, index) {
+                                final movie = visibleMovies[index];
+                                return _VodTile(
                                   key:
                                       isAffinitySort || scrollController != null
-                                    ? ValueKey(movie.id)
-                                    : null,
-                                movie: movie,
+                                          ? ValueKey(movie.id)
+                                          : null,
+                                  movie: movie,
                                   isRecentCategory:
                                       _selectedCategoryId == 'recent',
-                                highlightTitle: changes.newIds.contains(
-                                  movieChangeId(
-                                    movie,
-                                    isM3u: subscription?.type ==
-                                        SubscriptionType.m3u,
+                                  highlightTitle: changes.newIds.contains(
+                                    movieChangeId(
+                                      movie,
+                                      isM3u: subscription?.type ==
+                                          SubscriptionType.m3u,
+                                    ),
                                   ),
-                                ),
-                                enrichment: enrichments[movie.id],
-                                affinity: affinity,
-                                cachedGenre: tmdb == null
-                                    ? ''
-                                    : _realGenreOf(tmdb, movie, enrichments),
-                                onGenreResolved: _onGenreResolved,
-                              );
-                            },
+                                  enrichment: enrichments[movie.id],
+                                  affinity: affinity,
+                                  cachedGenre: tmdb == null
+                                      ? ''
+                                      : _realGenreOf(tmdb, movie, enrichments),
+                                  onGenreResolved: _onGenreResolved,
+                                  slowTmdbFallback: index < 15,
+                                );
+                              },
                             ),
                           ),
               ),
@@ -955,7 +968,12 @@ class _VodTile extends ConsumerWidget {
     required this.highlightTitle,
     required this.cachedGenre,
     required this.onGenreResolved,
+    this.slowTmdbFallback = false,
   });
+
+  /// Les premières tuiles d'une catégorie basculent sur l'affiche TMDB si la
+  /// jaquette du fournisseur tarde.
+  final bool slowTmdbFallback;
 
   final Movie movie;
   final bool isRecentCategory;
@@ -1044,6 +1062,13 @@ class _VodTile extends ConsumerWidget {
           enrichment: enrichment,
           fallback: fallback,
         ),
+        slowPosterBuilder: !slowTmdbFallback
+            ? null
+            : (context, fallback) => _VodTmdbPoster(
+                  movie: movie,
+                  enrichment: enrichment,
+                  fallback: fallback,
+                ),
         year: movie.year > 0 ? movie.year : (enrichment?.year ?? 0),
         // Catégorie retirée de la tuile (comme sur les chaînes) : l'année et la
         // note suffisent, la ligne reste lisible.

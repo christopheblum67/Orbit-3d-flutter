@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:orbit_3d_flutter/core/utils/poster_prefetcher.dart';
 import 'package:orbit_3d_flutter/core/widgets/directional_focus_boundary.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -58,6 +59,14 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
   Timer? _affinitySortDebounce;
   final Map<SeriesGenreQuery, String> _resolvedGenres = {};
   String _dbQuery = '';
+  final PosterPrefetcher _prefetcher = PosterPrefetcher();
+  Timer? _prefetchDebounce;
+  ({
+    String subKey,
+    CatalogSort sort,
+    Set<String> hidden,
+    ContentFilter parental,
+  })? _dbSyncArgs;
 
   @override
   void initState() {
@@ -72,11 +81,59 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
   @override
   void dispose() {
     _queryDebounce?.cancel();
+    _prefetchDebounce?.cancel();
+    _prefetcher.cancel();
     _affinitySortDebounce?.cancel();
     _pager?.invalidate();
     _dbScroll.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  /// Précharge les jaquettes de la catégorie focalisée, puis de la suivante et
+  /// de la précédente.
+  void _onRailFocused(String id, List<String> railIds) {
+    _prefetchDebounce?.cancel();
+    _prefetchDebounce = Timer(const Duration(milliseconds: 150), () async {
+      final args = _dbSyncArgs;
+      if (!mounted || args == null) return;
+      final index = railIds.indexOf(id);
+      final targets = <String>[
+        id,
+        if (index >= 0 && index + 1 < railIds.length) railIds[index + 1],
+        if (index > 0) railIds[index - 1],
+      ].where((c) => c != 'fav' && c != 'recent' && c != _selectedCategoryId);
+      var first = true;
+      for (final category in targets) {
+        try {
+          final items = await CatalogDb.instance.querySeries(
+            args.subKey,
+            filter: CatalogFilter(
+              categoryId: category,
+              hiddenCategories: args.hidden,
+              hiddenContentIds: args.parental.hiddenContentIds,
+              hideAdultContent: args.parental.hideAdultContent,
+              hideViolentContent: args.parental.hideViolentContent,
+            ),
+            sort: args.sort,
+            limit: 36,
+            offset: 0,
+          );
+          if (!mounted) return;
+          final urls = items.map((s) => s.coverUrl).where((u) => u.isNotEmpty);
+          Map<String, String>? headers(String url) =>
+              posterHeadersFor(ref, url);
+          if (first) {
+            _prefetcher.prefetch(urls, headersFor: headers);
+            first = false;
+          } else {
+            _prefetcher.enqueue(urls, headersFor: headers);
+          }
+        } catch (_) {
+          return;
+        }
+      }
+    });
   }
 
   void _onGenreResolved(SeriesGenreQuery query, String genre) {
@@ -145,6 +202,8 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
     ContentFilter parental,
     int revision,
   ) {
+    _dbSyncArgs =
+        (subKey: subKey, sort: sort, hidden: hidden, parental: parental);
     final special =
         _selectedCategoryId == 'fav' || _selectedCategoryId == 'recent';
     final filter = CatalogFilter(
@@ -234,7 +293,8 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
           CatalogKind.series,
           subKey,
           filter: CatalogFilter(
-            hiddenCategories: hidden, onlyIds: favIds,
+            hiddenCategories: hidden,
+            onlyIds: favIds,
             hiddenContentIds: parental.hiddenContentIds,
             hideAdultContent: parental.hideAdultContent,
             hideViolentContent: parental.hideViolentContent,
@@ -244,7 +304,8 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
           CatalogKind.series,
           subKey,
           filter: CatalogFilter(
-            hiddenCategories: hidden, onlyIds: recentIds,
+            hiddenCategories: hidden,
+            onlyIds: recentIds,
             hiddenContentIds: parental.hiddenContentIds,
             hideAdultContent: parental.hideAdultContent,
             hideViolentContent: parental.hideViolentContent,
@@ -326,7 +387,8 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
       ];
       return Scaffold(
         appBar: _buildAppBar(context, l),
-        body: TvSafeArea(minimum: EdgeInsets.zero, 
+        body: TvSafeArea(
+          minimum: EdgeInsets.zero,
           child: _layout(
             context,
             l,
@@ -347,179 +409,180 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
     _dbCountsSignature = '';
     return Scaffold(
       appBar: _buildAppBar(context, l),
-      body: TvSafeArea(minimum: EdgeInsets.zero, 
+      body: TvSafeArea(
+        minimum: EdgeInsets.zero,
         child: ref.watch(seriesProvider).when(
-            data: (seriesList) {
-              if (seriesList.isEmpty) {
-                return EmptyState(
-                  icon: Icons.tv,
-                  title: l.noSeriesAvailable,
-                  message: l.catalogNoSeries,
-                );
-              }
-              final serverCategories =
-                  (categoriesAsync.value ?? <MediaCategory>[])
-                      .where((c) => !hiddenCategories.contains(c.id))
-                      .toList(growable: false);
-              // Liste filtrée par catégories masquées. Nommée différemment de
-              // `visibleSeries` (plus bas) qui ne fait que réordonner le tri.
-              final categoryVisibleSeries = hiddenCategories.isEmpty
-                  ? seriesList
-                  : seriesList
-                      .where((s) => !hiddenCategories.contains(s.categoryId))
-                      .toList(growable: false);
-              final categories = _withRealCounts(
-                serverCategories,
-                categoryVisibleSeries.map((s) => s.categoryId),
-              );
-              final seriesFavIds = favoriteEntries.values
-                  .where((e) => e.type == ContentType.series)
-                  .map((e) => e.id)
-                  .toSet();
-              final seriesRecentIds = recentEntries.values
-                  .where((e) => e.type == ContentType.series)
-                  .map((e) => e.id)
-                  .toSet();
-              final railCategories = <MediaCategory>[
-                MediaCategory(
-                  id: '',
-                  name: l.catalogAll,
-                  count: categoryVisibleSeries.length,
-                ),
-                MediaCategory(
-                  id: 'fav',
-                  name: l.favorites,
-                  count: categoryVisibleSeries
-                      .where((s) => seriesFavIds.contains(s.id))
-                      .length,
-                ),
-                MediaCategory(
-                  id: 'recent',
-                  name: l.recentlyWatched,
-                  count: categoryVisibleSeries
-                      .where((s) => seriesRecentIds.contains(s.id))
-                      .length,
-                ),
-                ...categories,
-              ];
-              final q = _query.trim().toLowerCase();
-              final List<Series> filteredSeries;
-              if (_selectedCategoryId == 'fav') {
-                final favIds = favoriteEntries.values
-                    .where((e) => e.type == ContentType.series)
-                    .map((e) => e.id)
-                    .toSet();
-                filteredSeries = categoryVisibleSeries
-                    .where((s) => favIds.contains(s.id))
-                    .toList();
-              } else if (_selectedCategoryId == 'recent') {
-                final recentIds = recentEntries.values
-                    .where((e) => e.type == ContentType.series)
-                    .map((e) => e.id)
-                    .toSet();
-                filteredSeries = categoryVisibleSeries
-                    .where((s) => recentIds.contains(s.id))
-                    .toList();
-              } else if (_selectedCategoryId.isEmpty) {
-                filteredSeries = categoryVisibleSeries;
-              } else {
-                filteredSeries = categoryVisibleSeries
-                    .where((s) => s.categoryId == _selectedCategoryId)
-                    .toList();
-              }
-              final queryFiltered = q.isEmpty
-                  ? filteredSeries
-                  : filteredSeries
-                      .where(
-                        (s) =>
-                            s.title.toLowerCase().contains(q) ||
-                            s.genre.toLowerCase().contains(q),
-                      )
-                      .toList();
-              final List<Series> visibleSeries;
-              if (_selectedSortMode == SortMode.affinity ||
-                  _selectedSortMode == SortMode.affinityAsc) {
-                // Tri par affinité : réutilise la logique corrective du matchmaking
-                // (ProfileAffinityScorer → profileAffinityWithSignals). Le genre réel
-                // TMDB est lu **sans réseau** dans le cache Hive partagé (même source
-                // que le badge de tuile, écrit par `searchTvLight`) ; faute de cache,
-                // on part du genre catalogue, que la formule corrige déjà via ses
-                // alias canoniques (« Horreur, Mystère, … »). Sans profil,
-                // aucun badge n'est affiché.
-                final scorer = ref.read(profileAffinityScorerProvider);
-                if (scorer == null) {
-                  visibleSeries = queryFiltered;
-                } else {
-                  final tmdb = ref.read(tmdbAffinityServiceProvider);
-                    final descending =
-                        _selectedSortMode != SortMode.affinityAsc;
-                  visibleSeries = sortByAffinityDesc(
-                    queryFiltered,
-                    descending: descending,
-                    score: (s) {
-                      final realGenre = scorer.favoriteGenres.isEmpty
-                          ? ''
-                          : _realGenreOf(tmdb, s);
-                      final scoring =
-                          realGenre.isNotEmpty ? s.withGenre(realGenre) : s;
-                      return scorer.percentForSeries(scoring).toDouble();
-                    },
-                    quality: (s) => scorer.qualityFor(
-                        Recommendation(
-                            kind: RecommendationKind.series, series: s),
-                      cached: tmdb.peekTvLight(
-                        s.title,
-                        year: s.year > 0 ? s.year : null,
-                      ),
-                    ),
-                    title: (s) => s.title,
+              data: (seriesList) {
+                if (seriesList.isEmpty) {
+                  return EmptyState(
+                    icon: Icons.tv,
+                    title: l.noSeriesAvailable,
+                    message: l.catalogNoSeries,
                   );
                 }
-              } else {
-                final libraryManager = ref.read(mediaLibraryManagerProvider);
-                final mediaItems = queryFiltered
-                    .map(
-                      (s) => MediaItem(
-                        id: s.id,
-                        title: s.title,
-                        streamUrl: '', // Series n'ont pas de streamUrl direct
-                        posterUrl: s.coverUrl,
-                        categoryId: s.categoryId,
-                        rating: s.rating,
-                        releaseYear: s.year,
-                        durationMinutes: 0,
-                        addedDate: s.catalogSortDate,
+                final serverCategories =
+                    (categoriesAsync.value ?? <MediaCategory>[])
+                        .where((c) => !hiddenCategories.contains(c.id))
+                        .toList(growable: false);
+                // Liste filtrée par catégories masquées. Nommée différemment de
+                // `visibleSeries` (plus bas) qui ne fait que réordonner le tri.
+                final categoryVisibleSeries = hiddenCategories.isEmpty
+                    ? seriesList
+                    : seriesList
+                        .where((s) => !hiddenCategories.contains(s.categoryId))
+                        .toList(growable: false);
+                final categories = _withRealCounts(
+                  serverCategories,
+                  categoryVisibleSeries.map((s) => s.categoryId),
+                );
+                final seriesFavIds = favoriteEntries.values
+                    .where((e) => e.type == ContentType.series)
+                    .map((e) => e.id)
+                    .toSet();
+                final seriesRecentIds = recentEntries.values
+                    .where((e) => e.type == ContentType.series)
+                    .map((e) => e.id)
+                    .toSet();
+                final railCategories = <MediaCategory>[
+                  MediaCategory(
+                    id: '',
+                    name: l.catalogAll,
+                    count: categoryVisibleSeries.length,
+                  ),
+                  MediaCategory(
+                    id: 'fav',
+                    name: l.favorites,
+                    count: categoryVisibleSeries
+                        .where((s) => seriesFavIds.contains(s.id))
+                        .length,
+                  ),
+                  MediaCategory(
+                    id: 'recent',
+                    name: l.recentlyWatched,
+                    count: categoryVisibleSeries
+                        .where((s) => seriesRecentIds.contains(s.id))
+                        .length,
+                  ),
+                  ...categories,
+                ];
+                final q = _query.trim().toLowerCase();
+                final List<Series> filteredSeries;
+                if (_selectedCategoryId == 'fav') {
+                  final favIds = favoriteEntries.values
+                      .where((e) => e.type == ContentType.series)
+                      .map((e) => e.id)
+                      .toSet();
+                  filteredSeries = categoryVisibleSeries
+                      .where((s) => favIds.contains(s.id))
+                      .toList();
+                } else if (_selectedCategoryId == 'recent') {
+                  final recentIds = recentEntries.values
+                      .where((e) => e.type == ContentType.series)
+                      .map((e) => e.id)
+                      .toSet();
+                  filteredSeries = categoryVisibleSeries
+                      .where((s) => recentIds.contains(s.id))
+                      .toList();
+                } else if (_selectedCategoryId.isEmpty) {
+                  filteredSeries = categoryVisibleSeries;
+                } else {
+                  filteredSeries = categoryVisibleSeries
+                      .where((s) => s.categoryId == _selectedCategoryId)
+                      .toList();
+                }
+                final queryFiltered = q.isEmpty
+                    ? filteredSeries
+                    : filteredSeries
+                        .where(
+                          (s) =>
+                              s.title.toLowerCase().contains(q) ||
+                              s.genre.toLowerCase().contains(q),
+                        )
+                        .toList();
+                final List<Series> visibleSeries;
+                if (_selectedSortMode == SortMode.affinity ||
+                    _selectedSortMode == SortMode.affinityAsc) {
+                  // Tri par affinité : réutilise la logique corrective du matchmaking
+                  // (ProfileAffinityScorer → profileAffinityWithSignals). Le genre réel
+                  // TMDB est lu **sans réseau** dans le cache Hive partagé (même source
+                  // que le badge de tuile, écrit par `searchTvLight`) ; faute de cache,
+                  // on part du genre catalogue, que la formule corrige déjà via ses
+                  // alias canoniques (« Horreur, Mystère, … »). Sans profil,
+                  // aucun badge n'est affiché.
+                  final scorer = ref.read(profileAffinityScorerProvider);
+                  if (scorer == null) {
+                    visibleSeries = queryFiltered;
+                  } else {
+                    final tmdb = ref.read(tmdbAffinityServiceProvider);
+                    final descending =
+                        _selectedSortMode != SortMode.affinityAsc;
+                    visibleSeries = sortByAffinityDesc(
+                      queryFiltered,
+                      descending: descending,
+                      score: (s) {
+                        final realGenre = scorer.favoriteGenres.isEmpty
+                            ? ''
+                            : _realGenreOf(tmdb, s);
+                        final scoring =
+                            realGenre.isNotEmpty ? s.withGenre(realGenre) : s;
+                        return scorer.percentForSeries(scoring).toDouble();
+                      },
+                      quality: (s) => scorer.qualityFor(
+                        Recommendation(
+                            kind: RecommendationKind.series, series: s),
+                        cached: tmdb.peekTvLight(
+                          s.title,
+                          year: s.year > 0 ? s.year : null,
+                        ),
                       ),
-                    )
-                    .toList();
-                final sortedItems =
-                    libraryManager.applySort(mediaItems, _selectedSortMode);
-                final seriesById = <String, Series>{
-                  for (final s in queryFiltered)
-                    if (s.id.isNotEmpty) s.id: s,
-                };
-                visibleSeries = sortedItems.map<Series>((item) {
-                  return seriesById[item.id] ??
-                      queryFiltered.firstWhere(
-                        (s) => s.id == item.id,
-                        orElse: () => queryFiltered.first,
-                      );
-                }).toList();
-              }
-              return _layout(
-                  context, l, railCategories, visibleSeries, affinity);
-            },
-            loading: () => CatalogPreviewLoading(
-              kind: CatalogPreviewKind.series,
-              message: l.catalogLoading,
+                      title: (s) => s.title,
+                    );
+                  }
+                } else {
+                  final libraryManager = ref.read(mediaLibraryManagerProvider);
+                  final mediaItems = queryFiltered
+                      .map(
+                        (s) => MediaItem(
+                          id: s.id,
+                          title: s.title,
+                          streamUrl: '', // Series n'ont pas de streamUrl direct
+                          posterUrl: s.coverUrl,
+                          categoryId: s.categoryId,
+                          rating: s.rating,
+                          releaseYear: s.year,
+                          durationMinutes: 0,
+                          addedDate: s.catalogSortDate,
+                        ),
+                      )
+                      .toList();
+                  final sortedItems =
+                      libraryManager.applySort(mediaItems, _selectedSortMode);
+                  final seriesById = <String, Series>{
+                    for (final s in queryFiltered)
+                      if (s.id.isNotEmpty) s.id: s,
+                  };
+                  visibleSeries = sortedItems.map<Series>((item) {
+                    return seriesById[item.id] ??
+                        queryFiltered.firstWhere(
+                          (s) => s.id == item.id,
+                          orElse: () => queryFiltered.first,
+                        );
+                  }).toList();
+                }
+                return _layout(
+                    context, l, railCategories, visibleSeries, affinity);
+              },
+              loading: () => CatalogPreviewLoading(
+                kind: CatalogPreviewKind.series,
+                message: l.catalogLoading,
+              ),
+              error: (err, _) => ErrorState(
+                icon: Icons.tv,
+                title: l.seriesUnavailable,
+                message: userFriendlyError(err),
+                onRetry: () => ref.invalidate(seriesProvider),
+              ),
             ),
-            error: (err, _) => ErrorState(
-              icon: Icons.tv,
-              title: l.seriesUnavailable,
-              message: userFriendlyError(err),
-              onRetry: () => ref.invalidate(seriesProvider),
-            ),
-          ),
       ),
     );
   }
@@ -612,6 +675,12 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
           selectedId: _selectedCategoryId,
           focusSelectedOnMount: ref.read(tvModeNotifierProvider).enabled,
           onSelected: (id) => setState(() => _selectedCategoryId = id),
+          onFocused: _dbSyncArgs == null
+              ? null
+              : (id) => _onRailFocused(
+                    id,
+                    [for (final c in railCategories) c.id],
+                  ),
         ),
         Expanded(
           child: Column(
@@ -642,32 +711,52 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                         : DirectionalFocusBoundary(
                             lockedAxis: Axis.vertical,
                             child: CustomScrollView(
-                            controller: scrollController,
-                            cacheExtent: 900,
-                            slivers: [
-                              SliverPadding(
-                                padding:
-                                    const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                                sliver: SliverGrid(
-                                  gridDelegate: mediaCardGridDelegate(
-                                    context,
-                                    childAspectRatio: 0.62,
-                                  ),
-                                  delegate: SliverChildBuilderDelegate(
-                                    (context, index) {
-                                      final series = visibleSeries[index];
-                                      void onOpen() {
-                                        context.push(
-                                          '/series/detail?id=${Uri.encodeComponent(series.id)}'
-                                          '&title=${Uri.encodeComponent(series.title)}',
-                                        );
-                                      }
+                              controller: scrollController,
+                              cacheExtent: 900,
+                              slivers: [
+                                SliverPadding(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                                  sliver: SliverGrid(
+                                    gridDelegate: mediaCardGridDelegate(
+                                      context,
+                                      childAspectRatio: 0.62,
+                                    ),
+                                    delegate: SliverChildBuilderDelegate(
+                                      (context, index) {
+                                        final series = visibleSeries[index];
+                                        void onOpen() {
+                                          context.push(
+                                            '/series/detail?id=${Uri.encodeComponent(series.id)}'
+                                            '&title=${Uri.encodeComponent(series.title)}',
+                                          );
+                                        }
 
-                                      void onLongPress() {
-                                        if (_selectedCategoryId == 'recent') {
-                                          showRecentActions(
-                                            context,
-                                            ref,
+                                        void onLongPress() {
+                                          if (_selectedCategoryId == 'recent') {
+                                            showRecentActions(
+                                              context,
+                                              ref,
+                                              FavoriteEntry(
+                                                type: ContentType.series,
+                                                id: series.id,
+                                                title: series.title,
+                                                posterUrl: series.coverUrl,
+                                                subtitle: series.year > 0
+                                                    ? '${series.year}'
+                                                    : series.genre,
+                                              ),
+                                            );
+                                            return;
+                                          }
+                                          final notifier = ref
+                                              .read(favoritesProvider.notifier);
+                                          final wasFavorite =
+                                              notifier.isFavorite(
+                                            ContentType.series,
+                                            series.id,
+                                          );
+                                          notifier.toggle(
                                             FavoriteEntry(
                                               type: ContentType.series,
                                               id: series.id,
@@ -678,73 +767,53 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                                                   : series.genre,
                                             ),
                                           );
-                                          return;
-                                        }
-                                        final notifier = ref
-                                            .read(favoritesProvider.notifier);
-                                          final wasFavorite =
-                                              notifier.isFavorite(
-                                          ContentType.series,
-                                          series.id,
-                                        );
-                                        notifier.toggle(
-                                          FavoriteEntry(
-                                            type: ContentType.series,
-                                            id: series.id,
-                                            title: series.title,
-                                            posterUrl: series.coverUrl,
-                                            subtitle: series.year > 0
-                                                ? '${series.year}'
-                                                : series.genre,
-                                          ),
-                                        );
-                                        ScaffoldMessenger.of(context)
-                                          ..hideCurrentSnackBar()
-                                          ..showSnackBar(
-                                            SnackBar(
-                                              content: Text(
-                                                wasFavorite
+                                          ScaffoldMessenger.of(context)
+                                            ..hideCurrentSnackBar()
+                                            ..showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  wasFavorite
                                                       ? l.removedFromFavorites(
                                                           series.title)
                                                       : l.addedToFavorites(
                                                           series.title),
+                                                ),
+                                                duration: const Duration(
+                                                  milliseconds: 1500,
+                                                ),
                                               ),
-                                              duration: const Duration(
-                                                milliseconds: 1500,
-                                              ),
-                                            ),
-                                          );
-                                      }
+                                            );
+                                        }
 
-                                      return _SeriesTile(
+                                        return _SeriesTile(
                                           key: isAffinitySort ||
                                                   scrollController != null
-                                            ? ValueKey(series.id)
-                                            : null,
-                                        series: series,
+                                              ? ValueKey(series.id)
+                                              : null,
+                                          series: series,
                                           highlightTitle: changes.newIds
                                               .contains(series.id),
-                                        affinity: affinity,
-                                        cachedGenre: tmdb == null
-                                            ? ''
-                                            : _realGenreOf(tmdb, series),
-                                        onGenreResolved: _onGenreResolved,
-                                        onOpen: onOpen,
-                                        onLongPress: onLongPress,
-                                        isRecentCategory:
-                                            _selectedCategoryId == 'recent',
-                                      );
-                                    },
-                                    childCount: visibleSeries.length,
-                                    findChildIndexCallback: indexById == null
-                                        ? null
-                                        : (key) => key is ValueKey<String>
-                                            ? indexById[key.value]
-                                            : null,
+                                          affinity: affinity,
+                                          cachedGenre: tmdb == null
+                                              ? ''
+                                              : _realGenreOf(tmdb, series),
+                                          onGenreResolved: _onGenreResolved,
+                                          onOpen: onOpen,
+                                          onLongPress: onLongPress,
+                                          isRecentCategory:
+                                              _selectedCategoryId == 'recent',
+                                        );
+                                      },
+                                      childCount: visibleSeries.length,
+                                      findChildIndexCallback: indexById == null
+                                          ? null
+                                          : (key) => key is ValueKey<String>
+                                              ? indexById[key.value]
+                                              : null,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
                             ),
                           ),
               ),

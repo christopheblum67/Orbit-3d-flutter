@@ -60,8 +60,16 @@ class MediaCard extends ConsumerWidget {
     this.titleFontSize,
     this.ratingAboveAffinity = false,
     this.posterFallbackBuilder,
+    this.slowPosterBuilder,
     this.titleOverlay = false,
   });
+
+  /// Si la jaquette du catalogue met plus de [slowPosterDelay] à arriver,
+  /// remplace le placeholder par ce widget (ex. affiche TMDB). La jaquette du
+  /// catalogue reprend la main dès qu'elle est disponible.
+  final Widget Function(BuildContext context, Widget fallback)?
+      slowPosterBuilder;
+  static const Duration slowPosterDelay = Duration(milliseconds: 1200);
 
   /// Style XCIPTV : titre incrusté en bas de l'affiche sur fond semi-transparent,
   /// badges de note et d'affinité en cercle, sans ligne de méta sous l'affiche.
@@ -205,10 +213,19 @@ class MediaCard extends ConsumerWidget {
                             memCacheHeight: (posterDecodeWidth / 0.72).round(),
                             fadeInDuration: const Duration(milliseconds: 60),
                             fadeOutDuration: Duration.zero,
-                            placeholder: (context, url) => _PosterFallback(
-                              scheme: scheme,
-                              icon: fallbackIcon,
-                            ),
+                            placeholder: (context, url) {
+                              final base = _PosterFallback(
+                                scheme: scheme,
+                                icon: fallbackIcon,
+                              );
+                              final slow = slowPosterBuilder;
+                              return slow == null
+                                  ? base
+                                  : _SlowPosterPlaceholder(
+                                      base: base,
+                                      builder: slow,
+                                    );
+                            },
                             errorWidget: (context, url, error) =>
                                 posterFallbackBuilder?.call(
                                   context,
@@ -229,114 +246,118 @@ class MediaCard extends ConsumerWidget {
                   Positioned.fill(
                     child: _DeferredBadges(
                       children: [
-                  if (topBadge != null ||
-                      (ageLabel != null && ageLabel!.isNotEmpty) ||
-                      isNew)
-                    Positioned(
-                      left: 8,
-                      top: 8,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (topBadge != null) topBadge!,
-                          if (ageLabel != null && ageLabel!.isNotEmpty) ...[
-                            if (topBadge != null) const SizedBox(height: 4),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: scheme.primary,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(
-                                ageLabel!,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelSmall
-                                    ?.copyWith(
-                                      color: scheme.onPrimary,
-                                      fontWeight: FontWeight.w800,
+                        if (topBadge != null ||
+                            (ageLabel != null && ageLabel!.isNotEmpty) ||
+                            isNew)
+                          Positioned(
+                            left: 8,
+                            top: 8,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (topBadge != null) topBadge!,
+                                if (ageLabel != null &&
+                                    ageLabel!.isNotEmpty) ...[
+                                  if (topBadge != null)
+                                    const SizedBox(height: 4),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
                                     ),
-                              ),
-                            ),
-                          ],
-                          if (isNew) ...[
-                            if (topBadge != null ||
-                                (ageLabel != null && ageLabel!.isNotEmpty))
-                              const SizedBox(height: 4),
-                            Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: ratingAboveAffinity ? 5 : 8,
-                                vertical: ratingAboveAffinity ? 2 : 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: scheme.error,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(
-                                'NOUVEAU',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelSmall
-                                    ?.copyWith(
-                                      color: scheme.onError,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: ratingAboveAffinity ? 7 : 10,
+                                    decoration: BoxDecoration(
+                                      color: scheme.primary,
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
-                              ),
+                                    child: Text(
+                                      ageLabel!,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelSmall
+                                          ?.copyWith(
+                                            color: scheme.onPrimary,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                    ),
+                                  ),
+                                ],
+                                if (isNew) ...[
+                                  if (topBadge != null ||
+                                      (ageLabel != null &&
+                                          ageLabel!.isNotEmpty))
+                                    const SizedBox(height: 4),
+                                  Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: ratingAboveAffinity ? 5 : 8,
+                                      vertical: ratingAboveAffinity ? 2 : 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: scheme.error,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      'NOUVEAU',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelSmall
+                                          ?.copyWith(
+                                            color: scheme.onError,
+                                            fontWeight: FontWeight.w800,
+                                            fontSize:
+                                                ratingAboveAffinity ? 7 : 10,
+                                          ),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  if (!titleOverlay &&
-                      ratingAboveAffinity &&
-                      ((matchPercent != null && matchPercent! > 0) ||
-                          rating > 0))
-                    Positioned(
-                      left: 8,
-                      bottom: 8,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (rating > 0) _RatingBadge(rating: rating),
-                          if (rating > 0 &&
-                              matchPercent != null &&
-                              matchPercent! > 0)
-                            const SizedBox(height: 4),
-                          if (matchPercent != null && matchPercent! > 0)
-                            _AffinityBadge(percent: matchPercent!),
-                        ],
-                      ),
-                    ),
-                  if (!titleOverlay &&
-                      !ratingAboveAffinity &&
-                      matchPercent != null &&
-                      matchPercent! > 0)
-                    Positioned(
-                      left: 8,
-                      bottom: 8,
-                      child: _AffinityBadge(percent: matchPercent!),
-                    ),
-                  if (titleOverlay && rating > 0)
-                    Positioned(
-                      right: 0,
-                      top: 0,
-                      child: _CircleBadge(
-                        label: rating.toStringAsFixed(1),
-                        color: Colors.amber,
-                      ),
-                    ),
-                  if (!titleOverlay && !ratingAboveAffinity && rating > 0)
-                    Positioned(
-                      right: 8,
-                      top: 8,
-                      child: _RatingBadge(rating: rating),
-                    ),
+                          ),
+                        if (!titleOverlay &&
+                            ratingAboveAffinity &&
+                            ((matchPercent != null && matchPercent! > 0) ||
+                                rating > 0))
+                          Positioned(
+                            left: 8,
+                            bottom: 8,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (rating > 0) _RatingBadge(rating: rating),
+                                if (rating > 0 &&
+                                    matchPercent != null &&
+                                    matchPercent! > 0)
+                                  const SizedBox(height: 4),
+                                if (matchPercent != null && matchPercent! > 0)
+                                  _AffinityBadge(percent: matchPercent!),
+                              ],
+                            ),
+                          ),
+                        if (!titleOverlay &&
+                            !ratingAboveAffinity &&
+                            matchPercent != null &&
+                            matchPercent! > 0)
+                          Positioned(
+                            left: 8,
+                            bottom: 8,
+                            child: _AffinityBadge(percent: matchPercent!),
+                          ),
+                        if (titleOverlay && rating > 0)
+                          Positioned(
+                            right: 0,
+                            top: 0,
+                            child: _CircleBadge(
+                              label: rating.toStringAsFixed(1),
+                              color: Colors.amber,
+                            ),
+                          ),
+                        if (!titleOverlay && !ratingAboveAffinity && rating > 0)
+                          Positioned(
+                            right: 8,
+                            top: 8,
+                            child: _RatingBadge(rating: rating),
+                          ),
                       ],
                     ),
                   ),
@@ -400,24 +421,23 @@ class MediaCard extends ConsumerWidget {
                                 ),
                                 child: ConstrainedBox(
                                   constraints: BoxConstraints(
-                                    minHeight:
-                                        (narrow ? 11.5 : 14) * 1.15 * 2,
+                                    minHeight: (narrow ? 11.5 : 14) * 1.15 * 2,
                                   ),
                                   child: Text(
-                                  title,
-                                  maxLines: 2,
-                                  textAlign: TextAlign.center,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: highlightTitle
-                                        ? scheme.error
-                                        : Colors.white,
-                                    fontWeight: highlightTitle
-                                        ? FontWeight.w900
-                                        : FontWeight.w700,
-                                    fontSize: narrow ? 11.5 : 14,
-                                    height: 1.15,
-                                  ),
+                                    title,
+                                    maxLines: 2,
+                                    textAlign: TextAlign.center,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: highlightTitle
+                                          ? scheme.error
+                                          : Colors.white,
+                                      fontWeight: highlightTitle
+                                          ? FontWeight.w900
+                                          : FontWeight.w700,
+                                      fontSize: narrow ? 11.5 : 14,
+                                      height: 1.15,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -430,54 +450,55 @@ class MediaCard extends ConsumerWidget {
               ),
             ),
             if (!titleOverlay)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: highlightTitle
-                              ? FontWeight.w900
-                              : FontWeight.w700,
-                          color: highlightTitle ? scheme.error : null,
-                          fontSize: titleFontSize ?? (compactLayout ? 13 : 15),
-                        ),
-                  ),
-                  const SizedBox(height: 4),
-                  if ((showYear && year > 0) ||
-                      genre.isNotEmpty ||
-                      _voteCountLabel != null)
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 6,
-                      runSpacing: 2,
-                      children: [
-                        if (showYear && year > 0)
-                          Text('$year', style: metaStyle),
-                        if (genre.isNotEmpty) Text(genre, style: metaStyle),
-                        if (_voteCountLabel != null)
-                          Text(_voteCountLabel!, style: metaStyle),
-                      ],
-                    ),
-                  if (overview != null && overview!.isNotEmpty) ...[
-                    const SizedBox(height: 4),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      overview!,
+                      title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                            fontSize: (compactLayout ? 9 : 11) * fontScale,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: highlightTitle
+                                ? FontWeight.w900
+                                : FontWeight.w700,
+                            color: highlightTitle ? scheme.error : null,
+                            fontSize:
+                                titleFontSize ?? (compactLayout ? 13 : 15),
                           ),
                     ),
+                    const SizedBox(height: 4),
+                    if ((showYear && year > 0) ||
+                        genre.isNotEmpty ||
+                        _voteCountLabel != null)
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 6,
+                        runSpacing: 2,
+                        children: [
+                          if (showYear && year > 0)
+                            Text('$year', style: metaStyle),
+                          if (genre.isNotEmpty) Text(genre, style: metaStyle),
+                          if (_voteCountLabel != null)
+                            Text(_voteCountLabel!, style: metaStyle),
+                        ],
+                      ),
+                    if (overview != null && overview!.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        overview!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                              fontSize: (compactLayout ? 9 : 11) * fontScale,
+                            ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
           ],
         ),
       ),
@@ -665,6 +686,39 @@ class _AffinityBadge extends StatelessWidget {
       ),
     );
   }
+}
+
+class _SlowPosterPlaceholder extends StatefulWidget {
+  const _SlowPosterPlaceholder({required this.base, required this.builder});
+
+  final Widget base;
+  final Widget Function(BuildContext context, Widget fallback) builder;
+
+  @override
+  State<_SlowPosterPlaceholder> createState() => _SlowPosterPlaceholderState();
+}
+
+class _SlowPosterPlaceholderState extends State<_SlowPosterPlaceholder> {
+  Timer? _timer;
+  bool _slow = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(MediaCard.slowPosterDelay, () {
+      if (mounted) setState(() => _slow = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _slow ? widget.builder(context, widget.base) : widget.base;
 }
 
 class _PosterFallback extends StatelessWidget {

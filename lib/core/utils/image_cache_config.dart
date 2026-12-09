@@ -77,7 +77,7 @@ class OrbitCacheManager extends CacheManager {
           Config(
             'orbit_image_cache',
             stalePeriod: const Duration(days: 30),
-            maxNrOfCacheObjects: 5000,
+            maxNrOfCacheObjects: 10000,
             fileService: OriginBoundImageFileService(),
           ),
         );

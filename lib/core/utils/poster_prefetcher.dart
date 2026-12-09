@@ -1,14 +1,38 @@
 import 'dart:async';
 import 'dart:collection';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:orbit_3d_flutter/core/utils/image_cache_config.dart';
+import 'package:orbit_3d_flutter/providers/providers.dart';
+
+/// En-têtes de session Cloudflare pour une jaquette hébergée sur l'origine du
+/// fournisseur (même logique que `SecureCachedImage`), sinon `null`.
+Map<String, String>? posterHeadersFor(WidgetRef ref, String url) {
+  try {
+    final session = ref.read(cloudflareSessionProvider);
+    final a = Uri.tryParse(url);
+    final b = Uri.tryParse(session.baseUrl);
+    if (a != null &&
+        b != null &&
+        a.hasAuthority &&
+        b.hasAuthority &&
+        a.userInfo.isEmpty &&
+        b.userInfo.isEmpty &&
+        a.scheme == b.scheme &&
+        a.host == b.host &&
+        a.port == b.port) {
+      return session.videoHeaders;
+    }
+  } catch (_) {}
+  return null;
+}
 
 /// Précharge des jaquettes dans le cache disque avec une concurrence bornée.
 ///
 /// Chaque [prefetch] remplace la file précédente : si le focus quitte une
 /// catégorie, les téléchargements non démarrés sont abandonnés.
 class PosterPrefetcher {
-  PosterPrefetcher({this.maxConcurrent = 4});
+  PosterPrefetcher({this.maxConcurrent = 8});
 
   final int maxConcurrent;
   final Queue<_Job> _queue = Queue<_Job>();
