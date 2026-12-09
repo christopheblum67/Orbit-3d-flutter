@@ -42,7 +42,12 @@ class ChannelBrowseView extends ConsumerWidget {
     this.previewActive = true,
     this.onPreviousCategory,
     this.onNextCategory,
+    this.focusChannelId,
   });
+
+  /// Chaîne à focaliser au montage de la liste (retour du lecteur plein
+  /// écran : dernière chaîne regardée).
+  final String? focusChannelId;
 
   /// Les chaînes de la catégorie courante.
   final List<Channel> channels;
@@ -133,6 +138,7 @@ class ChannelBrowseView extends ConsumerWidget {
             selected: selected,
             onSelect: onSelect,
             onWatch: onWatch,
+            focusChannelId: focusChannelId,
           ),
         ),
         const VerticalDivider(width: 1),
@@ -316,24 +322,52 @@ class _HeaderButton extends StatelessWidget {
 }
 
 /// Colonne des chaînes (écran large).
-class _ChannelList extends StatelessWidget {
+class _ChannelList extends StatefulWidget {
   const _ChannelList({
     required this.channels,
     required this.selected,
     required this.onSelect,
     required this.onWatch,
+    this.focusChannelId,
   });
 
   final List<Channel> channels;
   final Channel selected;
   final ValueChanged<Channel> onSelect;
   final VoidCallback onWatch;
+  final String? focusChannelId;
+
+  @override
+  State<_ChannelList> createState() => _ChannelListState();
+}
+
+class _ChannelListState extends State<_ChannelList> {
+  late final int _focusIndex = widget.focusChannelId == null
+      ? -1
+      : widget.channels.indexWhere((c) => c.id == widget.focusChannelId);
+  // Rangée ≈ 44 px : place la chaîne visée dans la zone construite pour que
+  // son focus automatique puisse s'appliquer.
+  late final ScrollController _controller = ScrollController(
+    initialScrollOffset: _focusIndex > 2 ? (_focusIndex - 2) * 44.0 : 0,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final channels = widget.channels;
+    final selected = widget.selected;
+    final onSelect = widget.onSelect;
+    final onWatch = widget.onWatch;
+    final focusIndex = _focusIndex;
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     return ListView.builder(
+      controller: _controller,
       padding: const EdgeInsets.symmetric(vertical: 8),
       itemCount: channels.length,
       itemBuilder: (context, index) {
@@ -354,6 +388,7 @@ class _ChannelList extends StatelessWidget {
           },
           child: TvFocus(
             key: ValueKey(channel.id),
+            autofocus: index == focusIndex,
             onActivate: () => isSelected ? onWatch() : onSelect(channel),
             onFocusChange: (focused) {
               // Le focus suit le mouvement D-pad : l'aperçu et l'EPG suivent la

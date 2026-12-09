@@ -173,38 +173,67 @@ class _MatchmakingTabState extends ConsumerState<MatchmakingTab> {
               ref.invalidate(flixPatrolAiringTodayTvProvider);
             },
           );
-          final mode = Expanded(
-            child: SegmentedButton<_TabMode>(
-              segments: [
-                ButtonSegment(
-                  value: _TabMode.single,
-                  label: Text(l.forYou),
-                  icon: compact ? null : const Icon(Icons.person_outline),
+          Widget segment(_TabMode value, String label, IconData icon) {
+            final selected = _mode == value;
+            return Expanded(
+              child: TextButton(
+                style: ButtonStyle(
+                  shape: WidgetStatePropertyAll(
+                    RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                  ),
+                  backgroundColor: WidgetStateProperty.resolveWith((states) {
+                    if (states.contains(WidgetState.focused)) {
+                      return const Color(0xFF1565C0);
+                    }
+                    return selected
+                        ? Theme.of(context).colorScheme.secondaryContainer
+                        : null;
+                  }),
+                  foregroundColor: WidgetStateProperty.resolveWith(
+                    (states) => states.contains(WidgetState.focused)
+                        ? Colors.white
+                        : null,
+                  ),
                 ),
-                ButtonSegment(
-                  value: _TabMode.group,
-                  label: Text(l.groupMode),
-                  icon: compact ? null : const Icon(Icons.groups_outlined),
-                ),
-              ],
-              selected: {_mode},
-              showSelectedIcon: false,
-              style: ButtonStyle(
-                backgroundColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.focused)
-                      ? const Color(0xFF1565C0)
-                      : null,
-                ),
-                foregroundColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.focused)
-                      ? Colors.white
-                      : null,
+                onPressed: () {
+                  if (_mode == value) return;
+                  setState(() => _mode = value);
+                  _reset();
+                },
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!compact) ...[
+                      Icon(icon, size: 18),
+                      const SizedBox(width: 6)
+                    ],
+                    Flexible(
+                      child: Text(label, overflow: TextOverflow.ellipsis),
+                    ),
+                  ],
                 ),
               ),
-              onSelectionChanged: (sel) {
-                setState(() => _mode = sel.first);
-                _reset();
-              },
+            );
+          }
+
+          // Onglets compacts, de même largeur, séparés par un petit cœur.
+          final mode = Expanded(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 280),
+                child: Row(
+                  children: [
+                    segment(_TabMode.single, l.forYou, Icons.person_outline),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 4),
+                      child: Icon(Icons.favorite, color: Colors.red, size: 14),
+                    ),
+                    segment(_TabMode.group, l.groupMode, Icons.groups_outlined),
+                  ],
+                ),
+              ),
             ),
           );
           final sort = _SortMenu(
@@ -388,7 +417,8 @@ class _MatchmakingTabState extends ConsumerState<MatchmakingTab> {
         return list;
       case _MatchSort.affinityAsc:
         return [...list]..sort((a, b) {
-            final affinity = (a.affinity * 100).round()
+            final affinity = (a.affinity * 100)
+                .round()
                 .compareTo((b.affinity * 100).round());
             if (affinity != 0) return affinity;
             final quality = b.quality.compareTo(a.quality);
@@ -416,7 +446,8 @@ class _MatchmakingTabState extends ConsumerState<MatchmakingTab> {
         return list;
       case _MatchSort.affinityAsc:
         return [...list]..sort((a, b) {
-            final affinity = (a.combined * 100).round()
+            final affinity = (a.combined * 100)
+                .round()
                 .compareTo((b.combined * 100).round());
             if (affinity != 0) return affinity;
             final quality = b.quality.compareTo(a.quality);
