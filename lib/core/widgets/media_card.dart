@@ -33,24 +33,17 @@ SliverGridDelegate mediaCardGridDelegate(
             mainAxisSpacing: 8,
           );
 
-/// Grille pleine largeur (sans rail de catégories) dont les affiches ont la
-/// taille de celles de la grille VOD/séries : jamais plus larges, donc aucune
-/// tuile coupée à l'horizontale, sur téléphone comme sur TV.
+/// Grille pleine largeur (matchmaking) : affiches compactes, 7 à 8 par ligne
+/// sur TV, nombre de colonnes entier donc aucune tuile coupée à l'horizontale.
 SliverGridDelegate mediaCardFullWidthGridDelegate(BuildContext context) {
   final width = MediaQuery.sizeOf(context).width;
   final tv = isTvMediaLayout(context);
-  final railWidth = width > 600 ? 208.0 : 140.0;
-  final spacing = tv ? 20.0 : 8.0;
-  final gridWidth = (width - railWidth - 32).clamp(1.0, double.infinity);
-  final columns = tv
-      ? 5
-      : (((gridWidth + spacing) / (125 + spacing)).ceil()).clamp(1, 100);
-  final tileWidth = (gridWidth - spacing * (columns - 1)) / columns;
-  final fullWidth = width - 32;
-  final fullColumns =
-      ((fullWidth + spacing) / (tileWidth + spacing)).round().clamp(1, 100);
+  final spacing = tv ? 10.0 : 6.0;
+  final tile = tv ? 112.0 : 92.0;
+  final raw = ((width - 32 + spacing) / (tile + spacing)).floor();
+  final columns = tv ? raw.clamp(7, 8) : raw.clamp(3, 10);
   return SliverGridDelegateWithFixedCrossAxisCount(
-    crossAxisCount: fullColumns,
+    crossAxisCount: columns,
     childAspectRatio: 0.67,
     crossAxisSpacing: spacing,
     mainAxisSpacing: spacing,
@@ -254,15 +247,21 @@ class MediaCard extends ConsumerWidget {
                                 posterFallbackBuilder?.call(
                                   context,
                                   _PosterFallback(
-                                      scheme: scheme, icon: fallbackIcon,),
+                                    scheme: scheme,
+                                    icon: fallbackIcon,
+                                  ),
                                 ) ??
                                 _PosterFallback(
-                                    scheme: scheme, icon: fallbackIcon,),
+                                  scheme: scheme,
+                                  icon: fallbackIcon,
+                                ),
                           )
                         : posterFallbackBuilder?.call(
                               context,
                               _PosterFallback(
-                                  scheme: scheme, icon: fallbackIcon,),
+                                scheme: scheme,
+                                icon: fallbackIcon,
+                              ),
                             ) ??
                             _PosterFallback(scheme: scheme, icon: fallbackIcon),
                   ),
@@ -431,7 +430,8 @@ class MediaCard extends ConsumerWidget {
                                           focusable
                                               ? favoriteOverlay!
                                               : ExcludeFocus(
-                                                  child: favoriteOverlay!,),
+                                                  child: favoriteOverlay!,
+                                                ),
                                       ],
                                     ),
                                   ),

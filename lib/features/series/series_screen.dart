@@ -92,6 +92,16 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
 
   /// Précharge les jaquettes de la catégorie focalisée, puis de la suivante et
   /// de la précédente.
+  List<String> _railIds = const [];
+  bool _initialWarmDone = false;
+
+  /// Au démarrage : précharge les premières catégories avant le 1er choix.
+  void _warmInitial() {
+    if (_initialWarmDone || _railIds.length < 4) return;
+    _initialWarmDone = true;
+    _onRailFocused(_railIds[3], _railIds);
+  }
+
   void _onRailFocused(String id, List<String> railIds) {
     _prefetchDebounce?.cancel();
     _prefetchDebounce = Timer(const Duration(milliseconds: 150), () async {
@@ -158,8 +168,10 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
     )];
     if (resolved != null) return resolved;
     return tmdb
-            .peekTvLight(series.title,
-                year: series.year > 0 ? series.year : null,)
+            .peekTvLight(
+              series.title,
+              year: series.year > 0 ? series.year : null,
+            )
             ?.genreNames ??
         '';
   }
@@ -257,6 +269,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
               _pageCache.remove(_pageCache.keys.first);
             }
           }
+          if (p != null && p.loaded) _warmInitial();
           if (mounted) setState(() {});
         },
       );
@@ -382,11 +395,20 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
         MediaCategory(id: '', name: l.catalogAll, count: _dbTotal),
         MediaCategory(id: 'fav', name: l.favorites, count: _dbFavCount),
         MediaCategory(
-            id: 'recent', name: l.recentlyWatched, count: _dbRecentCount,),
+          id: 'recent',
+          name: l.recentlyWatched,
+          count: _dbRecentCount,
+        ),
         ...serverCategories
             .where((c) => c.id.isNotEmpty && (_dbCounts[c.id] ?? 0) > 0)
             .map((c) => c.copyWith(count: _dbCounts[c.id] ?? 0)),
       ];
+      _railIds = [for (final c in rail) c.id];
+      if (!_initialWarmDone && (_pager?.loaded ?? false)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _warmInitial();
+        });
+      }
       return Scaffold(
         appBar: _buildAppBar(context, l),
         body: TvSafeArea(
@@ -531,7 +553,9 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                       },
                       quality: (s) => scorer.qualityFor(
                         Recommendation(
-                            kind: RecommendationKind.series, series: s,),
+                          kind: RecommendationKind.series,
+                          series: s,
+                        ),
                         cached: tmdb.peekTvLight(
                           s.title,
                           year: s.year > 0 ? s.year : null,
@@ -572,7 +596,12 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                   }).toList();
                 }
                 return _layout(
-                    context, l, railCategories, visibleSeries, affinity,);
+                  context,
+                  l,
+                  railCategories,
+                  visibleSeries,
+                  affinity,
+                );
               },
               loading: () => CatalogPreviewLoading(
                 kind: CatalogPreviewKind.series,
@@ -651,10 +680,14 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
     final changes = subscriptionId == null
         ? const CategoryChanges()
         : ref
-                .watch(categoryIncreasesProvider((
-                  subscriptionId: subscriptionId,
-                  catalog: CategoryCatalog.series,
-                ),),)
+                .watch(
+                  categoryIncreasesProvider(
+                    (
+                      subscriptionId: subscriptionId,
+                      catalog: CategoryCatalog.series,
+                    ),
+                  ),
+                )
                 .value ??
             const CategoryChanges();
     final tmdb = affinity == null || affinity.favoriteGenres.isEmpty
@@ -713,7 +746,8 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                         : DirectionalFocusBoundary(
                             lockedAxis: Axis.vertical,
                             child: CustomScrollView(
-                              cacheExtent: 900, controller: scrollController,
+                              cacheExtent: 900,
+                              controller: scrollController,
                               slivers: [
                                 SliverPadding(
                                   padding:
@@ -775,9 +809,11 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                                                 content: Text(
                                                   wasFavorite
                                                       ? l.removedFromFavorites(
-                                                          series.title,)
+                                                          series.title,
+                                                        )
                                                       : l.addedToFavorites(
-                                                          series.title,),
+                                                          series.title,
+                                                        ),
                                                 ),
                                                 duration: const Duration(
                                                   milliseconds: 1500,

@@ -124,6 +124,16 @@ class _VodScreenState extends ConsumerState<VodScreen> {
 
   /// Précharge les jaquettes de la catégorie focalisée, puis de la suivante et
   /// de la précédente (navigation dans les deux sens).
+  List<String> _railIds = const [];
+  bool _initialWarmDone = false;
+
+  /// Au démarrage : précharge les premières catégories avant le 1er choix.
+  void _warmInitial() {
+    if (_initialWarmDone || _railIds.length < 4) return;
+    _initialWarmDone = true;
+    _onRailFocused(_railIds[3], _railIds);
+  }
+
   void _onRailFocused(String id, List<String> railIds) {
     _prefetchDebounce?.cancel();
     final generation = ++_warmGeneration;
@@ -288,6 +298,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
               _pageCache.remove(_pageCache.keys.first);
             }
           }
+          if (p != null && p.loaded) _warmInitial();
           if (mounted) setState(() {});
         },
       );
@@ -575,9 +586,18 @@ class _VodScreenState extends ConsumerState<VodScreen> {
         MediaCategory(id: '', name: l.catalogAll, count: _dbTotal),
         MediaCategory(id: 'fav', name: l.favorites, count: _dbFavCount),
         MediaCategory(
-            id: 'recent', name: l.recentlyWatched, count: _dbRecentCount,),
+          id: 'recent',
+          name: l.recentlyWatched,
+          count: _dbRecentCount,
+        ),
         ..._withRealCounts(serverCategories, _dbCounts),
       ];
+      _railIds = [for (final c in rail) c.id];
+      if (!_initialWarmDone && (_pager?.loaded ?? false)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _warmInitial();
+        });
+      }
       return Scaffold(
         appBar: _buildAppBar(context, l),
         body: TvSafeArea(
@@ -648,7 +668,10 @@ class _VodScreenState extends ConsumerState<VodScreen> {
             );
             final railCategories = <MediaCategory>[
               MediaCategory(
-                  id: '', name: l.catalogAll, count: catalog.visibleCount,),
+                id: '',
+                name: l.catalogAll,
+                count: catalog.visibleCount,
+              ),
               MediaCategory(
                 id: 'fav',
                 name: l.favorites,
@@ -750,10 +773,14 @@ class _VodScreenState extends ConsumerState<VodScreen> {
     final changes = subscriptionId == null
         ? const CategoryChanges()
         : ref
-                .watch(categoryIncreasesProvider((
-                  subscriptionId: subscriptionId,
-                  catalog: CategoryCatalog.movies,
-                ),),)
+                .watch(
+                  categoryIncreasesProvider(
+                    (
+                      subscriptionId: subscriptionId,
+                      catalog: CategoryCatalog.movies,
+                    ),
+                  ),
+                )
                 .value ??
             const CategoryChanges();
     final tmdb = affinity == null || affinity.favoriteGenres.isEmpty
@@ -816,7 +843,8 @@ class _VodScreenState extends ConsumerState<VodScreen> {
                         : DirectionalFocusBoundary(
                             lockedAxis: Axis.vertical,
                             child: GridView.builder(
-                              cacheExtent: 900, controller: scrollController,
+                              cacheExtent: 900,
+                              controller: scrollController,
                               padding:
                                   const EdgeInsets.fromLTRB(16, 16, 16, 16),
                               gridDelegate: mediaCardGridDelegate(
