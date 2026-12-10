@@ -392,7 +392,11 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
         final recos =
             ref.watch(matchmakingTabProvider(forYouProfile.id)).value?.series;
         if (recos != null) {
-          forYouMemoryCache[cacheKey] = {for (final r in recos) r.reco.id};
+          storeForYouIds(cacheKey, {for (final r in recos) r.reco.id});
+        } else {
+          primeForYouCache(cacheKey, () {
+            if (mounted) setState(() {});
+          });
         }
         _forYouIds = forYouMemoryCache[cacheKey] ?? const {};
       } else {
