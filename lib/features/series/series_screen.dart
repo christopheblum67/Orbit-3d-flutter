@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -742,7 +743,11 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
       children: [
         CategoriesRail(
           categories: railCategories,
-          increasedCounts: changes.categories,
+          increasedCounts: {
+            ...changes.categories,
+            if (changes.newIds.isNotEmpty)
+              kCatNew: (total: 0, added: math.min(changes.newIds.length, 75)),
+          },
           selectedId: _selectedCategoryId,
           focusSelectedOnMount: ref.read(tvModeNotifierProvider).enabled,
           onSelected: (id) => setState(() => _selectedCategoryId = id),
