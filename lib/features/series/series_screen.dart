@@ -408,9 +408,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
           .toSet();
       final effectiveSort = _selectedCategoryId == kCatNew
           ? (_hasAddedDates ? CatalogSort.recentlyAdded : CatalogSort.year)
-          : _selectedCategoryId == kCatTop
-              ? CatalogSort.rating
-              : dbSort;
+          : dbSort;
       _syncDb(
         dbKey,
         effectiveSort,
@@ -432,7 +430,6 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
           count: _dbRecentCount,
         ),
         MediaCategory(id: kCatNew, name: l.catalogNewReleases),
-        MediaCategory(id: kCatTop, name: l.catalogTopRated, count: _dbTotal),
         MediaCategory(id: kCatForYou, name: l.forYou, count: _forYouIds.length),
         ...serverCategories
             .where((c) => c.id.isNotEmpty && (_dbCounts[c.id] ?? 0) > 0)
