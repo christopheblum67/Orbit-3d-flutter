@@ -430,9 +430,9 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
           name: l.recentlyWatched,
           count: _dbRecentCount,
         ),
-        MediaCategory(id: kCatNew, name: l.catalogNewReleases),
-        MediaCategory(id: kCatTop, name: l.catalogTopRated),
-        MediaCategory(id: kCatForYou, name: l.forYou),
+        MediaCategory(id: kCatNew, name: l.catalogNewReleases, count: _dbTotal),
+        MediaCategory(id: kCatTop, name: l.catalogTopRated, count: _dbTotal),
+        MediaCategory(id: kCatForYou, name: l.forYou, count: _forYouIds.length),
         ...serverCategories
             .where((c) => c.id.isNotEmpty && (_dbCounts[c.id] ?? 0) > 0)
             .map((c) => c.copyWith(count: _dbCounts[c.id] ?? 0)),

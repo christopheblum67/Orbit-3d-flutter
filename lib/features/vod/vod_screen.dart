@@ -621,9 +621,9 @@ class _VodScreenState extends ConsumerState<VodScreen> {
           name: l.recentlyWatched,
           count: _dbRecentCount,
         ),
-        MediaCategory(id: kCatNew, name: l.catalogNewReleases),
-        MediaCategory(id: kCatTop, name: l.catalogTopRated),
-        MediaCategory(id: kCatForYou, name: l.forYou),
+        MediaCategory(id: kCatNew, name: l.catalogNewReleases, count: _dbTotal),
+        MediaCategory(id: kCatTop, name: l.catalogTopRated, count: _dbTotal),
+        MediaCategory(id: kCatForYou, name: l.forYou, count: _forYouIds.length),
         ..._withRealCounts(serverCategories, _dbCounts),
       ];
       _railIds = [for (final c in rail) c.id];
