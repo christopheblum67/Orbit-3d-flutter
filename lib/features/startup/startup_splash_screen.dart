@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:orbit_3d_flutter/core/services/refresh_steps_controller.dart';
 import 'package:orbit_3d_flutter/core/services/refresh_freshness.dart';
@@ -172,13 +174,47 @@ class _StartupSplashScreenState extends ConsumerState<StartupSplashScreen> {
   void _armStallTimer() {
     _stallTimer?.cancel();
     if (_controller.isFinished) return;
-    _stallTimer = Timer(kRefreshStallTimeout, () {
+    _stallTimer = Timer(kRefreshStallTimeout, () async {
+      if (!mounted || _controller.isFinished) return;
+      if (await _restartAfterStall()) return;
       if (mounted && !_controller.isFinished) {
         setState(() => _refreshStalled = true);
       }
     });
   }
 
+  static const _restartChannel = MethodChannel('orbit/restart');
+  static const _stallRestartKey = 'startup_stall_restart_at';
+  static const _stallRestartCountKey = 'startup_stall_restart_count';
+  static const _maxStallRestarts = 2;
+
+  /// Sans réponse après le délai, relance l'application (la nouvelle requête
+  /// aboutit en général). Garde-fou : 2 relances consécutives au maximum ;
+  /// le compteur repart de zéro après un démarrage réussi ou 10 minutes.
+  Future<bool> _restartAfterStall() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final last = prefs.getInt(_stallRestartKey) ?? 0;
+      var count = prefs.getInt(_stallRestartCountKey) ?? 0;
+      if (now - last > const Duration(minutes: 10).inMilliseconds) count = 0;
+      if (count >= _maxStallRestarts) return false;
+      await prefs.setInt(_stallRestartCountKey, count + 1);
+      await prefs.setInt(_stallRestartKey, now);
+      logDiag('STARTUP stalled -> restartApp ${count + 1}/$_maxStallRestarts');
+      return await _restartChannel.invokeMethod<bool>('restartApp') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _resetStallRestarts() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_stallRestartCountKey);
+    } catch (_) {}
+  }
   Future<void> _finishInitialPhase() async {
     final invalid = await _configurationCheck;
     await _sessionPreparation;
@@ -189,6 +225,7 @@ class _StartupSplashScreenState extends ConsumerState<StartupSplashScreen> {
       return;
     }
     _navigated = true;
+    unawaited(_resetStallRestarts());
     // Le catalogue vient d'être chargé : horodater tout de suite évite qu'un
     // rafraîchissement « périmé » ne relance un second chargement complet.
     final subscription = ref.read(activeSubscriptionProvider);
