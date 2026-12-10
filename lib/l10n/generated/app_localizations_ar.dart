@@ -4139,6 +4139,9 @@ class AppLocalizationsAr extends AppLocalizations {
       'يعتمد الاختيار على الأنواع المحددة في ملف المستخدم.';
 
   @override
+  String get matchmakingAffinityGenresHintEmphasis => 'ملف المستخدم';
+
+  @override
   String get catalogNewReleases => 'الجديد';
 
   @override

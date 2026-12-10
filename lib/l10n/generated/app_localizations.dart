@@ -7516,6 +7516,12 @@ abstract class AppLocalizations {
   /// **'La sélection dépend des genres choisis dans le profil utilisateur.'**
   String get matchmakingAffinityGenresHint;
 
+  /// No description provided for @matchmakingAffinityGenresHintEmphasis.
+  ///
+  /// In fr, this message translates to:
+  /// **'profil utilisateur'**
+  String get matchmakingAffinityGenresHintEmphasis;
+
   /// No description provided for @catalogNewReleases.
   ///
   /// In fr, this message translates to:

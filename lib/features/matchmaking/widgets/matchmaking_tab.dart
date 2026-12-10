@@ -243,15 +243,35 @@ class _MatchmakingTabState extends ConsumerState<MatchmakingTab> {
               _reset();
             },
           );
-          final genresHint = Text(
-            l.matchmakingAffinityGenresHint,
+          final hintStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
+                fontStyle: FontStyle.italic,
+                fontSize: 11,
+              );
+          final hintText = l.matchmakingAffinityGenresHint;
+          final hintKey = l.matchmakingAffinityGenresHintEmphasis;
+          final hintAt = hintText.indexOf(hintKey);
+          final genresHint = Text.rich(
+            hintAt < 0
+                ? TextSpan(text: hintText)
+                : TextSpan(
+                    children: [
+                      TextSpan(text: hintText.substring(0, hintAt)),
+                      TextSpan(
+                        text: hintKey,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                      TextSpan(
+                        text: hintText.substring(hintAt + hintKey.length),
+                      ),
+                    ],
+                  ),
             textAlign: TextAlign.end,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontStyle: FontStyle.italic,
-                  fontSize: 11,
-                ),
+            style: hintStyle,
           );
           return compact
               ? Column(

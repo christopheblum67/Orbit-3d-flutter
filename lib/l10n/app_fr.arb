@@ -1917,6 +1917,7 @@
     "updateRollback":  "Revenir à la version précédente",
     "matchmakingLongPressHint":  "Un appui prolongé sur une jaquette ouvre son menu individuel.",
     "matchmakingAffinityGenresHint":  "La sélection dépend des genres choisis dans le profil utilisateur.",
+    "matchmakingAffinityGenresHintEmphasis":  "profil utilisateur",
     "catalogNewReleases":  "Nouveautés",
     "catalogTopRated":  "Mieux notés",
     "updateRollbackConfirm":  "Revenir à la version {version} ? Les données de l’application sont conservées.",

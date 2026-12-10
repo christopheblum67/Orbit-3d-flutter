@@ -4198,6 +4198,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'The selection depends on the genres chosen in the user profile.';
 
   @override
+  String get matchmakingAffinityGenresHintEmphasis => 'user profile';
+
+  @override
   String get catalogNewReleases => 'New releases';
 
   @override

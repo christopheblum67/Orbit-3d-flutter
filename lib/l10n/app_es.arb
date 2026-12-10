@@ -1258,6 +1258,7 @@
     "updateRollback":  "Volver a la versión anterior",
     "matchmakingLongPressHint":  "Mantén pulsado un póster para abrir su menú individual.",
     "matchmakingAffinityGenresHint":  "La selección depende de los géneros elegidos en el perfil de usuario.",
+    "matchmakingAffinityGenresHintEmphasis":  "perfil de usuario",
     "catalogNewReleases":  "Novedades",
     "catalogTopRated":  "Mejor valoradas",
     "updateRollbackConfirm":  "¿Volver a la versión {version}? Los datos de la aplicación se conservan.",
