@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:orbit_3d_flutter/core/utils/staged_load.dart';
@@ -27,6 +29,11 @@ const int kMatchmakingPageSize = 50;
 
 /// Plafond de recommandations conservées par onglet (plusieurs pages de 50).
 const int kMatchmakingTabLimit = 200;
+
+/// Départage aléatoire (stable pendant la session) des ex-aequo, pour ne pas
+/// toujours privilégier le début de l'alphabet quand le plafond coupe la liste.
+final int _tieSalt = math.Random().nextInt(1 << 30);
+int _tieKey(String id) => Object.hash(id, _tieSalt);
 
 /// Score unifié d'un film ou d'une série vis-à-vis des genres favoris.
 class ScoredReco {
@@ -835,8 +842,7 @@ class _AffinityRanker {
     if (c != 0) return c;
     final quality = b.quality.compareTo(a.quality);
     if (quality != 0) return quality;
-    final title = _normTitle(a.reco.title).compareTo(_normTitle(b.reco.title));
-    return title != 0 ? title : a.reco.id.compareTo(b.reco.id);
+    return _tieKey(a.reco.id).compareTo(_tieKey(b.reco.id));
   }
 
   Future<void> addAll(Iterable<Recommendation> recos) async {
@@ -1324,6 +1330,8 @@ final matchmakingTabProvider = FutureProvider.autoDispose
     await seriesRanker.addAll(series.map(seriesReco));
   }
   final scoredSeries = seriesRanker.finish();
+  _saveSnapshot(profileId, 'movies', scoredMovies);
+  _saveSnapshot(profileId, 'series', scoredSeries);
 
   return (movies: scoredMovies, series: scoredSeries);
 });
@@ -1379,8 +1387,7 @@ class _GroupRanker {
     if (c != 0) return c;
     final quality = b.quality.compareTo(a.quality);
     if (quality != 0) return quality;
-    final title = _normTitle(a.reco.title).compareTo(_normTitle(b.reco.title));
-    return title != 0 ? title : a.reco.id.compareTo(b.reco.id);
+    return _tieKey(a.reco.id).compareTo(_tieKey(b.reco.id));
   }
 
   void consider(Recommendation reco) {
@@ -1611,4 +1618,70 @@ final matchmakingGroupTabProvider = FutureProvider.autoDispose
     await ranker.addSeries(alignGenres ? series.map(alignSeries) : series);
   }
   return ranker.finish();
+});
+
+void _saveSnapshot(String profileId, String kind, List<ScoredReco> list) {
+  if (list.isEmpty) return;
+  final rows = [
+    for (final s in list)
+      '${s.reco.id}|${s.score}|${s.affinity.toStringAsFixed(4)}|${s.quality.toStringAsFixed(2)}',
+  ];
+  SharedPreferences.getInstance()
+      .then((p) => p.setString('mm_snap_${profileId}_$kind', jsonEncode(rows)))
+      .catchError((_) => false);
+}
+
+/// Dernier résultat du matchmaking (disque), relu depuis le catalogue pour un
+/// affichage immédiat pendant le recalcul complet. Clé : "profileId|movies"
+/// ou "profileId|series".
+final matchmakingSnapshotProvider = FutureProvider.autoDispose
+    .family<List<ScoredReco>, String>((ref, key) async {
+  final sep = key.lastIndexOf('|');
+  final profileId = key.substring(0, sep);
+  final isMovie = key.substring(sep + 1) == 'movies';
+  final prefs = await SharedPreferences.getInstance();
+  final raw = prefs.getString('mm_snap_${profileId}_${isMovie ? 'movies' : 'series'}');
+  if (raw == null) return const <ScoredReco>[];
+  final saved = <String, List<String>>{};
+  final order = <String>[];
+  for (final row in (jsonDecode(raw) as List).cast<String>()) {
+    final parts = row.split('|');
+    if (parts.length < 4) continue;
+    saved[parts[0]] = parts;
+    order.add(parts[0]);
+  }
+  if (order.isEmpty) return const <ScoredReco>[];
+  final dbKey = await ref.watch(
+    catalogDbKeyProvider(isMovie ? CatalogKind.vod : CatalogKind.series).future,
+  );
+  if (dbKey == null) return const <ScoredReco>[];
+  final filter = CatalogFilter(onlyIds: order.toSet());
+  final Map<String, Recommendation> byId;
+  if (isMovie) {
+    final rows = await CatalogDb.instance
+        .queryMovies(dbKey, filter: filter, limit: kMatchmakingTabLimit);
+    byId = {
+      for (final m in rows)
+        m.id: Recommendation(kind: RecommendationKind.movie, movie: m),
+    };
+  } else {
+    final rows = await CatalogDb.instance
+        .querySeries(dbKey, filter: filter, limit: kMatchmakingTabLimit);
+    byId = {
+      for (final s in rows)
+        s.id: Recommendation(kind: RecommendationKind.series, series: s),
+    };
+  }
+  return [
+    for (final id in order)
+      if (byId[id] != null)
+        ScoredReco(
+          byId[id]!,
+          int.tryParse(saved[id]![1]) ?? 0,
+          0,
+          byId[id]!.rating,
+          affinity: double.tryParse(saved[id]![2]) ?? 0,
+          quality: double.tryParse(saved[id]![3]) ?? 6,
+        ),
+  ];
 });

@@ -422,7 +422,19 @@ class _MatchmakingTabState extends ConsumerState<MatchmakingTab> {
         final shown = list.take(_visibleCount).toList();
         return _buildGrid(list: shown, hasMore: hasMore);
       },
-      loading: _loadingView,
+      loading: () {
+        final snap = ref
+            .watch(matchmakingSnapshotProvider(
+                '${profile.id}|${_isMovie ? 'movies' : 'series'}'))
+            .value;
+        if (snap == null || snap.isEmpty) return _loadingView();
+        final list = _sortScored(snap);
+        _totalCount = list.length;
+        return _buildGrid(
+          list: list.take(_visibleCount).toList(),
+          hasMore: _visibleCount < list.length,
+        );
+      },
       error: (e, _) => Center(child: Text(userFriendlyError(e))),
     );
   }
