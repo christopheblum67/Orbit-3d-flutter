@@ -250,6 +250,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
       }
       previous?.invalidate();
       final pager = CatalogPager<Series>(
+        maxItems: _selectedCategoryId == kCatNew ? 75 : null,
         diagnosticKind: 'series',
         fetch: (limit, offset) => CatalogDb.instance.querySeries(
           subKey,
@@ -430,7 +431,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
           name: l.recentlyWatched,
           count: _dbRecentCount,
         ),
-        MediaCategory(id: kCatNew, name: l.catalogNewReleases, count: _dbTotal),
+        MediaCategory(id: kCatNew, name: l.catalogNewReleases),
         MediaCategory(id: kCatTop, name: l.catalogTopRated, count: _dbTotal),
         MediaCategory(id: kCatForYou, name: l.forYou, count: _forYouIds.length),
         ...serverCategories

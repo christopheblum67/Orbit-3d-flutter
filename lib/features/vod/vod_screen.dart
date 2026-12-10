@@ -279,6 +279,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
       }
       previous?.invalidate();
       final pager = CatalogPager<Movie>(
+        maxItems: _selectedCategoryId == kCatNew ? 75 : null,
         diagnosticKind: 'vod',
         fetch: (limit, offset) => CatalogDb.instance.queryMovies(
           subKey,
@@ -621,7 +622,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
           name: l.recentlyWatched,
           count: _dbRecentCount,
         ),
-        MediaCategory(id: kCatNew, name: l.catalogNewReleases, count: _dbTotal),
+        MediaCategory(id: kCatNew, name: l.catalogNewReleases),
         MediaCategory(id: kCatTop, name: l.catalogTopRated, count: _dbTotal),
         MediaCategory(id: kCatForYou, name: l.forYou, count: _forYouIds.length),
         ..._withRealCounts(serverCategories, _dbCounts),

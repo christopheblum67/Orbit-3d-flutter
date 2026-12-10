@@ -61,6 +61,7 @@ class CatalogPager<T> {
     required this.onChange,
     this.fetchAfter,
     this.pageSize = 72,
+    this.maxItems,
     this.diagnosticKind,
   });
 
@@ -68,6 +69,9 @@ class CatalogPager<T> {
   final Future<List<T>> Function(int limit, T? after)? fetchAfter;
   final void Function() onChange;
   final int pageSize;
+
+  /// Plafond optionnel du nombre total d'éléments (ex. « Nouveautés »).
+  final int? maxItems;
   final String? diagnosticKind;
 
   final List<T> items = <T>[];
@@ -86,7 +90,7 @@ class CatalogPager<T> {
     items
       ..clear()
       ..addAll(page);
-    done = page.length < pageSize;
+    done = page.length < pageSize || (maxItems != null && page.length >= maxItems!);
     loading = false;
     loaded = true;
   }
@@ -107,15 +111,19 @@ class CatalogPager<T> {
     if (loading || done) return;
     loading = true;
     final gen = _generation;
+    final limit = maxItems == null
+        ? pageSize
+        : (maxItems! - items.length).clamp(1, pageSize);
     Future<List<T>> fetchPage() => fetchAfter != null
-        ? fetchAfter!(pageSize, items.isEmpty ? null : items.last)
-        : fetch(pageSize, items.length);
+        ? fetchAfter!(limit, items.isEmpty ? null : items.last)
+        : fetch(limit, items.length);
     final page = diagnosticKind != null && items.isEmpty
         ? await traceCatalogStep(diagnosticKind!, 'first_page', fetchPage)
         : await fetchPage();
     if (gen != _generation) return;
     items.addAll(page);
-    if (page.length < pageSize) done = true;
+    if (page.length < limit) done = true;
+    if (maxItems != null && items.length >= maxItems!) done = true;
     loading = false;
     loaded = true;
     onChange();
