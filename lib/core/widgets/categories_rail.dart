@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:orbit_3d_flutter/core/utils/xtream_taxonomy.dart';
@@ -51,11 +49,8 @@ class _CategoriesRailState extends State<CategoriesRail> {
     super.dispose();
   }
 
-  Widget tileFor(MediaCategory category, bool isWide, double arcShift) {
-    return _ArcTile(
-      railKey: _railKey,
-      scroll: _scroll,
-      maxShift: arcShift,
+  Widget tileFor(MediaCategory category, bool isWide) {
+    return Container(
       child: _FocusableCategoryTile(
         key: ValueKey(category.id),
         name: XtreamTaxonomy.cleanCategory(category.name),
@@ -79,7 +74,6 @@ class _CategoriesRailState extends State<CategoriesRail> {
   Widget build(BuildContext context) {
     final isWide = MediaQuery.sizeOf(context).width > 600;
     final scheme = Theme.of(context).colorScheme;
-    final arcShift = isWide ? 22.0 : 10.0;
     final categories = widget.categories;
     final title = widget.title;
     return Container(
@@ -93,13 +87,15 @@ class _CategoriesRailState extends State<CategoriesRail> {
           ),
         ),
       ),
-      child: EdgeLockedFocusGroup(
+      child: Stack(children: [
+        Positioned.fill(child: _ArcOverlay(color: scheme.primary)),
+        EdgeLockedFocusGroup(
         axis: Axis.vertical,
         child: SingleChildScrollView(
           controller: _scroll,
           // Toutes les tuiles restent construites : le focus D-pad doit pouvoir
           // atteindre les catégories hors écran.
-          padding: EdgeInsets.fromLTRB(0, 12, arcShift, 12),
+          padding: const EdgeInsets.symmetric(vertical: 12),
           child: Column(children: [
             for (var i = 0; i < categories.length; i++)
               if (i == 0 && isWide)
@@ -114,13 +110,14 @@ class _CategoriesRailState extends State<CategoriesRail> {
                             letterSpacing: 0.4,
                           ),
                     ),
-                    Expanded(child: tileFor(categories[i], isWide, arcShift)),
+                    Expanded(child: tileFor(categories[i], isWide)),
                   ]),
                 )
               else
-                tileFor(categories[i], isWide, arcShift),          ],),
+                tileFor(categories[i], isWide),          ],),
         ),
       ),
+      ],),
     );
   }
 }
@@ -283,71 +280,52 @@ class _FocusableCategoryTileState extends State<_FocusableCategoryTile> {
   }
 }
 
-/// Décale horizontalement chaque tuile selon sa hauteur dans le rail : le
-/// milieu avance, les extrémités reculent, ce qui dessine un arc de cercle
-/// sur le côté gauche (effet « roue »).
-class _ArcTile extends StatefulWidget {
-  const _ArcTile({
-    required this.railKey,
-    required this.scroll,
-    required this.maxShift,
-    required this.child,
-  });
+/// Calque décoratif superposé à la colonne : un quart de cercle dont l'arc
+/// épouse le bord droit du rail (dégradé + liseré), sans gêner le focus.
+class _ArcOverlay extends StatelessWidget {
+  const _ArcOverlay({required this.color});
 
-  final GlobalKey railKey;
-  final ScrollController scroll;
-  final double maxShift;
-  final Widget child;
+  final Color color;
 
   @override
-  State<_ArcTile> createState() => _ArcTileState();
+  Widget build(BuildContext context) => IgnorePointer(
+        child: CustomPaint(
+          painter: _ArcPainter(color),
+          size: Size.infinite,
+        ),
+      );
 }
 
-class _ArcTileState extends State<_ArcTile> {
-  double _dx = 0;
+class _ArcPainter extends CustomPainter {
+  _ArcPainter(this.color);
+
+  final Color color;
 
   @override
-  void initState() {
-    super.initState();
-    widget.scroll.addListener(_update);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _update());
+  void paint(Canvas canvas, Size size) {
+    final radius = size.height * 0.9;
+    // Centre hors écran à gauche : seul le quart de cercle droit est visible.
+    final center = Offset(size.width - radius * 0.18, size.height * 0.5);
+    final rect = Rect.fromCircle(center: center, radius: radius);
+    final fill = Paint()
+      ..shader = RadialGradient(
+        colors: [Colors.transparent, color.withValues(alpha: 0.10)],
+        stops: const [0.82, 1],
+      ).createShader(rect);
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    canvas.drawCircle(center, radius, fill);
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = color.withValues(alpha: 0.45),
+    );
+    canvas.restore();
   }
 
   @override
-  void didUpdateWidget(covariant _ArcTile oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _update());
-  }
-
-  @override
-  void dispose() {
-    widget.scroll.removeListener(_update);
-    super.dispose();
-  }
-
-  void _update() {
-    if (!mounted) return;
-    final tile = context.findRenderObject();
-    final rail = widget.railKey.currentContext?.findRenderObject();
-    if (tile is! RenderBox ||
-        rail is! RenderBox ||
-        !tile.attached ||
-        !rail.attached ||
-        !tile.hasSize ||
-        !rail.hasSize ||
-        rail.size.height <= 0) {
-      return;
-    }
-    final center =
-        tile.localToGlobal(tile.size.center(Offset.zero), ancestor: rail);
-    final half = rail.size.height / 2;
-    final y = ((center.dy - half) / half).clamp(-1.0, 1.0);
-    // Le milieu du rail reste en place, les bords reculent vers la droite.
-    final shift = widget.maxShift * (1 - math.sqrt(1 - y * y));
-    if ((shift - _dx).abs() > 0.5) setState(() => _dx = shift);
-  }
-
-  @override
-  Widget build(BuildContext context) =>
-      Transform.translate(offset: Offset(_dx, 0), child: widget.child);
+  bool shouldRepaint(_ArcPainter old) => old.color != color;
 }
