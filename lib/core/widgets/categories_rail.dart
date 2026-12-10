@@ -88,7 +88,7 @@ class _CategoriesRailState extends State<CategoriesRail> {
         ),
       ),
       child: Stack(children: [
-        Positioned.fill(child: _ArcOverlay(color: scheme.primary)),
+        Positioned.fill(child: _ArcOverlay()),
         EdgeLockedFocusGroup(
         axis: Axis.vertical,
         child: SingleChildScrollView(
@@ -281,51 +281,101 @@ class _FocusableCategoryTileState extends State<_FocusableCategoryTile> {
 }
 
 /// Calque décoratif superposé à la colonne : un quart de cercle dont l'arc
-/// épouse le bord droit du rail (dégradé + liseré), sans gêner le focus.
+/// épouse le bord droit du rail. Les couleurs viennent du `ColorScheme` et
+/// l'intensité s'adapte aux thèmes clair et sombre ; il ne capte aucun focus.
 class _ArcOverlay extends StatelessWidget {
-  const _ArcOverlay({required this.color});
-
-  final Color color;
+  const _ArcOverlay();
 
   @override
-  Widget build(BuildContext context) => IgnorePointer(
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return IgnorePointer(
+      child: RepaintBoundary(
         child: CustomPaint(
-          painter: _ArcPainter(color),
+          painter: _ArcPainter(
+            primary: scheme.primary,
+            accent: scheme.tertiary,
+            dark: scheme.brightness == Brightness.dark,
+          ),
           size: Size.infinite,
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _ArcPainter extends CustomPainter {
-  _ArcPainter(this.color);
+  _ArcPainter({
+    required this.primary,
+    required this.accent,
+    required this.dark,
+  });
 
-  final Color color;
+  final Color primary;
+  final Color accent;
+  final bool dark;
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
     final radius = size.height * 0.9;
-    // Centre hors écran à gauche : seul le quart de cercle droit est visible.
     final center = Offset(size.width - radius * 0.18, size.height * 0.5);
     final rect = Rect.fromCircle(center: center, radius: radius);
-    final fill = Paint()
-      ..shader = RadialGradient(
-        colors: [Colors.transparent, color.withValues(alpha: 0.10)],
-        stops: const [0.82, 1],
-      ).createShader(rect);
+    final glow = dark ? 0.16 : 0.10;
+    final line = dark ? 0.70 : 0.55;
+
     canvas.save();
     canvas.clipRect(Offset.zero & size);
-    canvas.drawCircle(center, radius, fill);
+
+    // Halo doux qui s'estompe vers l'intérieur du rail.
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            Colors.transparent,
+            primary.withValues(alpha: glow),
+          ],
+          stops: const [0.78, 1],
+        ).createShader(rect),
+    );
+
+    // Large bande translucide le long de l'arc.
+    canvas.drawCircle(
+      center,
+      radius - 5,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 10
+        ..color = primary.withValues(alpha: glow * 0.8)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+    );
+
+    // Liseré net en dégradé principal → accent, plus marqué au centre.
     canvas.drawCircle(
       center,
       radius,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
-        ..color = color.withValues(alpha: 0.45),
+        ..strokeCap = StrokeCap.round
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            primary.withValues(alpha: 0),
+            primary.withValues(alpha: line),
+            accent.withValues(alpha: line),
+            accent.withValues(alpha: 0),
+          ],
+          stops: const [0, 0.3, 0.7, 1],
+        ).createShader(Offset.zero & size),
     );
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_ArcPainter old) => old.color != color;
+  bool shouldRepaint(_ArcPainter old) =>
+      old.primary != primary || old.accent != accent || old.dark != dark;
 }
