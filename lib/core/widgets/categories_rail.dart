@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:orbit_3d_flutter/core/utils/xtream_taxonomy.dart';
@@ -12,7 +14,7 @@ import 'package:orbit_3d_flutter/models/category.dart';
 ///
 /// Compatible TV : chaque tuile est focusable au D-pad (haut/bas) avec un
 /// indicateur de focus visible, et activable via OK/Entrée ou au tap.
-class CategoriesRail extends StatelessWidget {
+class CategoriesRail extends StatefulWidget {
   const CategoriesRail({
     super.key,
     required this.categories,
@@ -36,10 +38,52 @@ class CategoriesRail extends StatelessWidget {
   final Map<String, ({int total, int added})> increasedCounts;
 
   @override
+  State<CategoriesRail> createState() => _CategoriesRailState();
+}
+
+class _CategoriesRailState extends State<CategoriesRail> {
+  final ScrollController _scroll = ScrollController();
+  final GlobalKey _railKey = GlobalKey();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Widget tileFor(MediaCategory category, bool isWide, double arcShift) {
+    return _ArcTile(
+      railKey: _railKey,
+      scroll: _scroll,
+      maxShift: arcShift,
+      child: _FocusableCategoryTile(
+        key: ValueKey(category.id),
+        name: XtreamTaxonomy.cleanCategory(category.name),
+        count: category.count,
+        addedCount:
+            widget.increasedCounts[category.id]?.total == category.count
+                ? widget.increasedCounts[category.id]!.added
+                : 0,
+        selected: category.id == widget.selectedId,
+        initialFocus:
+            widget.focusSelectedOnMount && category.id == widget.selectedId,
+        compact: !isWide,
+        onTap: () => widget.onSelected(category.id),
+        onFocused: widget.onFocused == null
+            ? null
+            : () => widget.onFocused!(category.id),
+      ),
+    );
+  }
+  @override
   Widget build(BuildContext context) {
     final isWide = MediaQuery.sizeOf(context).width > 600;
     final scheme = Theme.of(context).colorScheme;
+    final arcShift = isWide ? 22.0 : 10.0;
+    final categories = widget.categories;
+    final title = widget.title;
     return Container(
+      key: _railKey,
       width: isWide ? 208 : 140,
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLow,
@@ -52,40 +96,29 @@ class CategoriesRail extends StatelessWidget {
       child: EdgeLockedFocusGroup(
         axis: Axis.vertical,
         child: SingleChildScrollView(
+          controller: _scroll,
           // Toutes les tuiles restent construites : le focus D-pad doit pouvoir
           // atteindre les catégories hors écran.
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          padding: EdgeInsets.fromLTRB(0, 12, arcShift, 12),
           child: Column(children: [
-            if (isWide)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                child: Text(
-                  title,
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: scheme.primary,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.4,
-                      ),
-                ),
-              ),
-            for (final category in categories)
-              _FocusableCategoryTile(
-                key: ValueKey(category.id),
-                name: XtreamTaxonomy.cleanCategory(category.name),
-                count: category.count,
-                addedCount:
-                    increasedCounts[category.id]?.total == category.count
-                        ? increasedCounts[category.id]!.added
-                        : 0,
-                selected: category.id == selectedId,
-                initialFocus: focusSelectedOnMount && category.id == selectedId,
-                compact: !isWide,
-                onTap: () => onSelected(category.id),
-                onFocused: onFocused == null
-                    ? null
-                    : () => onFocused!(category.id),
-              ),
-          ],),
+            for (var i = 0; i < categories.length; i++)
+              if (i == 0 && isWide)
+                Padding(
+                  padding: const EdgeInsets.only(left: 12),
+                  child: Row(children: [
+                    Text(
+                      title,
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            color: scheme.primary,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.4,
+                          ),
+                    ),
+                    Expanded(child: tileFor(categories[i], isWide, arcShift)),
+                  ]),
+                )
+              else
+                tileFor(categories[i], isWide, arcShift),          ],),
         ),
       ),
     );
@@ -248,4 +281,73 @@ class _FocusableCategoryTileState extends State<_FocusableCategoryTile> {
       ),
     );
   }
+}
+
+/// Décale horizontalement chaque tuile selon sa hauteur dans le rail : le
+/// milieu avance, les extrémités reculent, ce qui dessine un arc de cercle
+/// sur le côté gauche (effet « roue »).
+class _ArcTile extends StatefulWidget {
+  const _ArcTile({
+    required this.railKey,
+    required this.scroll,
+    required this.maxShift,
+    required this.child,
+  });
+
+  final GlobalKey railKey;
+  final ScrollController scroll;
+  final double maxShift;
+  final Widget child;
+
+  @override
+  State<_ArcTile> createState() => _ArcTileState();
+}
+
+class _ArcTileState extends State<_ArcTile> {
+  double _dx = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.scroll.addListener(_update);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _update());
+  }
+
+  @override
+  void didUpdateWidget(covariant _ArcTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _update());
+  }
+
+  @override
+  void dispose() {
+    widget.scroll.removeListener(_update);
+    super.dispose();
+  }
+
+  void _update() {
+    if (!mounted) return;
+    final tile = context.findRenderObject();
+    final rail = widget.railKey.currentContext?.findRenderObject();
+    if (tile is! RenderBox ||
+        rail is! RenderBox ||
+        !tile.attached ||
+        !rail.attached ||
+        !tile.hasSize ||
+        !rail.hasSize ||
+        rail.size.height <= 0) {
+      return;
+    }
+    final center =
+        tile.localToGlobal(tile.size.center(Offset.zero), ancestor: rail);
+    final half = rail.size.height / 2;
+    final y = ((center.dy - half) / half).clamp(-1.0, 1.0);
+    // Le milieu du rail reste en place, les bords reculent vers la droite.
+    final shift = widget.maxShift * (1 - math.sqrt(1 - y * y));
+    if ((shift - _dx).abs() > 0.5) setState(() => _dx = shift);
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      Transform.translate(offset: Offset(_dx, 0), child: widget.child);
 }
