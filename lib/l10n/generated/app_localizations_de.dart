@@ -4269,6 +4269,12 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Auswahl hängt von den im Benutzerprofil gewählten Genres ab.';
 
   @override
+  String get catalogNewReleases => 'Neuheiten';
+
+  @override
+  String get catalogTopRated => 'Bestbewertet';
+
+  @override
   String updateRollbackConfirm(String version) {
     return 'Zu Version $version zurückkehren? Ihre App-Daten bleiben erhalten.';
   }

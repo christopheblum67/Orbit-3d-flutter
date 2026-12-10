@@ -4139,6 +4139,12 @@ class AppLocalizationsAr extends AppLocalizations {
       'يعتمد الاختيار على الأنواع المحددة في ملف المستخدم.';
 
   @override
+  String get catalogNewReleases => 'الجديد';
+
+  @override
+  String get catalogTopRated => 'الأعلى تقييماً';
+
+  @override
   String updateRollbackConfirm(String version) {
     return 'العودة إلى الإصدار $version؟ يتم الاحتفاظ ببيانات التطبيق.';
   }

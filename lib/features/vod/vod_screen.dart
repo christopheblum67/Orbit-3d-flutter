@@ -30,6 +30,7 @@ import 'package:orbit_3d_flutter/providers/category_change_provider.dart';
 import 'package:orbit_3d_flutter/services/catalog_db.dart';
 import 'package:orbit_3d_flutter/providers/vod_category_filter_provider.dart';
 import 'package:orbit_3d_flutter/providers/matchmaking_provider.dart';
+import 'package:orbit_3d_flutter/core/utils/virtual_categories.dart';
 import 'package:orbit_3d_flutter/providers/favorites_provider.dart';
 import 'package:orbit_3d_flutter/providers/recently_watched_provider.dart';
 import 'package:orbit_3d_flutter/features/favorites/widgets/favorite_toggle.dart';
@@ -125,13 +126,17 @@ class _VodScreenState extends ConsumerState<VodScreen> {
   /// Précharge les jaquettes de la catégorie focalisée, puis de la suivante et
   /// de la précédente (navigation dans les deux sens).
   List<String> _railIds = const [];
+  Set<String> _forYouIds = const {};
+  bool _hasAddedDates = true;
+  String? _addedDatesKey;
   bool _initialWarmDone = false;
 
   /// Au démarrage : précharge les premières catégories avant le 1er choix.
   void _warmInitial() {
-    if (_initialWarmDone || _railIds.length < 4) return;
+    final first = _railIds.indexWhere((c) => !isLocalCategory(c) && c.isNotEmpty);
+    if (_initialWarmDone || first < 0) return;
     _initialWarmDone = true;
-    _onRailFocused(_railIds[3], _railIds);
+    _onRailFocused(_railIds[first], _railIds);
   }
 
   void _onRailFocused(String id, List<String> railIds) {
@@ -145,7 +150,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
         id,
         if (index >= 0 && index + 1 < railIds.length) railIds[index + 1],
         if (index > 0) railIds[index - 1],
-      ].where((c) => c != 'fav' && c != 'recent' && c != _selectedCategoryId);
+      ].where((c) => !isLocalCategory(c) && c != _selectedCategoryId);
       var first = true;
       for (final category in targets) {
         try {
@@ -231,16 +236,15 @@ class _VodScreenState extends ConsumerState<VodScreen> {
     ContentFilter parental,
   ) {
     return CatalogFilter(
-      categoryId:
-          (_selectedCategoryId == 'fav' || _selectedCategoryId == 'recent')
-              ? ''
-              : _selectedCategoryId,
+      categoryId: isLocalCategory(_selectedCategoryId) ? '' : _selectedCategoryId,
       hiddenCategories: hidden,
       onlyIds: _selectedCategoryId == 'fav'
           ? favIds
           : _selectedCategoryId == 'recent'
               ? recentIds
-              : null,
+              : _selectedCategoryId == kCatForYou
+                  ? _forYouIds
+                  : null,
       query: _dbQuery,
       hiddenContentIds: parental.hiddenContentIds,
       hideAdultContent: parental.hideAdultContent,
@@ -263,6 +267,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
     _dbSyncArgs =
         (subKey: subKey, sort: sort, hidden: hidden, parental: parental);
     final signature = '$subKey|$revision|${sort.name}|${filter.categoryId}|'
+        '$_selectedCategoryId|'
         '${filter.query}|${catalogSetSignature(filter.onlyIds)}|'
         '${catalogSetSignature(hidden)}|${catalogSetSignature(parental.hiddenContentIds)}|'
         '${parental.hideAdultContent}|${parental.hideViolentContent}';
@@ -561,6 +566,27 @@ class _VodScreenState extends ConsumerState<VodScreen> {
       );
     }
     if (dbKey != null && dbSort != null) {
+      if (_addedDatesKey != dbKey) {
+        _addedDatesKey = dbKey;
+        CatalogDb.instance.hasAddedDates(CatalogKind.vod, dbKey).then((ok) {
+          if (mounted && _addedDatesKey == dbKey && ok != _hasAddedDates) {
+            setState(() => _hasAddedDates = ok);
+          }
+        });
+      }
+      if (_selectedCategoryId == kCatForYou) {
+        final profile = ref.watch(currentProfileProvider);
+        _forYouIds = profile == null
+            ? const {}
+            : {
+                for (final r in ref
+                        .watch(matchmakingTabProvider(profile.id))
+                        .value
+                        ?.movies ??
+                    const <ScoredReco>[])
+                  r.reco.id,
+              };
+      }
       final vodFavIds = favoriteEntries.values
           .where((e) => e.type == ContentType.vod)
           .map((e) => e.id)
@@ -569,9 +595,14 @@ class _VodScreenState extends ConsumerState<VodScreen> {
           .where((e) => e.type == ContentType.vod)
           .map((e) => e.id)
           .toSet();
+      final effectiveSort = _selectedCategoryId == kCatNew
+          ? (_hasAddedDates ? CatalogSort.recentlyAdded : CatalogSort.year)
+          : _selectedCategoryId == kCatTop
+              ? CatalogSort.rating
+              : dbSort;
       _syncDb(
         dbKey,
-        dbSort,
+        effectiveSort,
         _dbFilter(hiddenCategories, vodFavIds, vodRecentIds, parental),
         hiddenCategories,
         vodFavIds,
@@ -590,6 +621,9 @@ class _VodScreenState extends ConsumerState<VodScreen> {
           name: l.recentlyWatched,
           count: _dbRecentCount,
         ),
+        MediaCategory(id: kCatNew, name: l.catalogNewReleases),
+        MediaCategory(id: kCatTop, name: l.catalogTopRated),
+        MediaCategory(id: kCatForYou, name: l.forYou),
         ..._withRealCounts(serverCategories, _dbCounts),
       ];
       _railIds = [for (final c in rail) c.id];

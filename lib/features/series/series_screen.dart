@@ -24,6 +24,7 @@ import 'package:orbit_3d_flutter/providers/category_change_provider.dart';
 import 'package:orbit_3d_flutter/services/catalog_db.dart';
 import 'package:orbit_3d_flutter/providers/vod_category_filter_provider.dart';
 import 'package:orbit_3d_flutter/providers/matchmaking_provider.dart';
+import 'package:orbit_3d_flutter/core/utils/virtual_categories.dart';
 import 'package:orbit_3d_flutter/providers/favorites_provider.dart';
 import 'package:orbit_3d_flutter/providers/recently_watched_provider.dart';
 import 'package:orbit_3d_flutter/features/favorites/widgets/favorite_toggle.dart';
@@ -93,6 +94,9 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
   /// Précharge les jaquettes de la catégorie focalisée, puis de la suivante et
   /// de la précédente.
   List<String> _railIds = const [];
+  Set<String> _forYouIds = const {};
+  bool _hasAddedDates = true;
+  String? _addedDatesKey;
   bool _initialWarmDone = false;
 
   /// Au démarrage : précharge les premières catégories avant le 1er choix.
@@ -112,7 +116,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
         id,
         if (index >= 0 && index + 1 < railIds.length) railIds[index + 1],
         if (index > 0) railIds[index - 1],
-      ].where((c) => c != 'fav' && c != 'recent' && c != _selectedCategoryId);
+      ].where((c) => !isLocalCategory(c) && c != _selectedCategoryId);
       var first = true;
       for (final category in targets) {
         try {
@@ -218,8 +222,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
   ) {
     _dbSyncArgs =
         (subKey: subKey, sort: sort, hidden: hidden, parental: parental);
-    final special =
-        _selectedCategoryId == 'fav' || _selectedCategoryId == 'recent';
+    final special = isLocalCategory(_selectedCategoryId);
     final filter = CatalogFilter(
       categoryId: special ? '' : _selectedCategoryId,
       hiddenCategories: hidden,
@@ -227,7 +230,9 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
           ? favIds
           : _selectedCategoryId == 'recent'
               ? recentIds
-              : null,
+              : _selectedCategoryId == kCatForYou
+                  ? _forYouIds
+                  : null,
       query: _dbQuery,
       hiddenContentIds: parental.hiddenContentIds,
       hideAdultContent: parental.hideAdultContent,
@@ -371,6 +376,27 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
       );
     }
     if (dbKey != null && dbSort != null) {
+      if (_addedDatesKey != dbKey) {
+        _addedDatesKey = dbKey;
+        CatalogDb.instance.hasAddedDates(CatalogKind.series, dbKey).then((ok) {
+          if (mounted && _addedDatesKey == dbKey && ok != _hasAddedDates) {
+            setState(() => _hasAddedDates = ok);
+          }
+        });
+      }
+      if (_selectedCategoryId == kCatForYou) {
+        final profile = ref.watch(currentProfileProvider);
+        _forYouIds = profile == null
+            ? const {}
+            : {
+                for (final r in ref
+                        .watch(matchmakingTabProvider(profile.id))
+                        .value
+                        ?.series ??
+                    const <ScoredReco>[])
+                  r.reco.id,
+              };
+      }
       final favIds = favoriteEntries.values
           .where((e) => e.type == ContentType.series)
           .map((e) => e.id)
@@ -379,9 +405,14 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
           .where((e) => e.type == ContentType.series)
           .map((e) => e.id)
           .toSet();
+      final effectiveSort = _selectedCategoryId == kCatNew
+          ? (_hasAddedDates ? CatalogSort.recentlyAdded : CatalogSort.year)
+          : _selectedCategoryId == kCatTop
+              ? CatalogSort.rating
+              : dbSort;
       _syncDb(
         dbKey,
-        dbSort,
+        effectiveSort,
         hiddenCategories,
         favIds,
         recentIds,
@@ -399,6 +430,9 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
           name: l.recentlyWatched,
           count: _dbRecentCount,
         ),
+        MediaCategory(id: kCatNew, name: l.catalogNewReleases),
+        MediaCategory(id: kCatTop, name: l.catalogTopRated),
+        MediaCategory(id: kCatForYou, name: l.forYou),
         ...serverCategories
             .where((c) => c.id.isNotEmpty && (_dbCounts[c.id] ?? 0) > 0)
             .map((c) => c.copyWith(count: _dbCounts[c.id] ?? 0)),

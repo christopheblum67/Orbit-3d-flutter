@@ -734,6 +734,23 @@ class CatalogDb {
     }
   }
 
+  /// Vrai si au moins un élément porte une date d'ajout exploitable (sinon la
+  /// catégorie « Nouveautés » se rabat sur l'année de sortie).
+  Future<bool> hasAddedDates(CatalogKind kind, String subKey) async {
+    final db = await _db();
+    if (db == null) return false;
+    try {
+      final q = _where(kind, subKey, const CatalogFilter());
+      final rows = await db.rawQuery(
+        'SELECT 1 FROM items WHERE ${q.clause} AND sort_added > 0 LIMIT 1',
+        q.args,
+      );
+      return rows.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Effectifs par catégorie (hors catégories masquées).
   Future<Map<String, int>> categoryCounts(
     CatalogKind kind,

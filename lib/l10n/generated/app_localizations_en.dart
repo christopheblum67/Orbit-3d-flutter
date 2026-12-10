@@ -4198,6 +4198,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'The selection depends on the genres chosen in the user profile.';
 
   @override
+  String get catalogNewReleases => 'New releases';
+
+  @override
+  String get catalogTopRated => 'Top rated';
+
+  @override
   String updateRollbackConfirm(String version) {
     return 'Revert to version $version? Your app data is kept.';
   }
