@@ -575,18 +575,18 @@ class _VodScreenState extends ConsumerState<VodScreen> {
           }
         });
       }
-      if (_selectedCategoryId == kCatForYou) {
-        final profile = ref.watch(currentProfileProvider);
-        _forYouIds = profile == null
-            ? const {}
-            : {
-                for (final r in ref
-                        .watch(matchmakingTabProvider(profile.id))
-                        .value
-                        ?.movies ??
-                    const <ScoredReco>[])
-                  r.reco.id,
-              };
+      final forYouProfile = ref.watch(currentProfileProvider);
+      if (forYouProfile != null &&
+          (_selectedCategoryId == kCatForYou || _initialWarmDone)) {
+        final cacheKey = '${forYouProfile.id}|movies';
+        final recos =
+            ref.watch(matchmakingTabProvider(forYouProfile.id)).value?.movies;
+        if (recos != null) {
+          forYouMemoryCache[cacheKey] = {for (final r in recos) r.reco.id};
+        }
+        _forYouIds = forYouMemoryCache[cacheKey] ?? const {};
+      } else {
+        _forYouIds = const {};
       }
       final vodFavIds = favoriteEntries.values
           .where((e) => e.type == ContentType.vod)

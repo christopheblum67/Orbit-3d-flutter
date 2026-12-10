@@ -385,18 +385,18 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
           }
         });
       }
-      if (_selectedCategoryId == kCatForYou) {
-        final profile = ref.watch(currentProfileProvider);
-        _forYouIds = profile == null
-            ? const {}
-            : {
-                for (final r in ref
-                        .watch(matchmakingTabProvider(profile.id))
-                        .value
-                        ?.series ??
-                    const <ScoredReco>[])
-                  r.reco.id,
-              };
+      final forYouProfile = ref.watch(currentProfileProvider);
+      if (forYouProfile != null &&
+          (_selectedCategoryId == kCatForYou || _initialWarmDone)) {
+        final cacheKey = '${forYouProfile.id}|series';
+        final recos =
+            ref.watch(matchmakingTabProvider(forYouProfile.id)).value?.series;
+        if (recos != null) {
+          forYouMemoryCache[cacheKey] = {for (final r in recos) r.reco.id};
+        }
+        _forYouIds = forYouMemoryCache[cacheKey] ?? const {};
+      } else {
+        _forYouIds = const {};
       }
       final favIds = favoriteEntries.values
           .where((e) => e.type == ContentType.series)
