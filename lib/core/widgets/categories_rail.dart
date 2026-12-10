@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:orbit_3d_flutter/core/utils/xtream_taxonomy.dart';
@@ -83,7 +85,8 @@ class _CategoriesRailState extends State<CategoriesRail> {
         color: scheme.surfaceContainerLow,
         border: Border(
           right: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.5),
+            color: const Color(0xFF8B5CF6).withValues(alpha: 0.55),
+            width: 1.5,
           ),
         ),
       ),
@@ -104,7 +107,8 @@ class _CategoriesRailState extends State<CategoriesRail> {
                   child: Row(children: [
                     Text(
                       title,
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            fontSize: 11,
                             color: scheme.primary,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.4,
@@ -269,7 +273,7 @@ class _FocusableCategoryTileState extends State<_FocusableCategoryTile> {
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color:
                       selected || showRing ? scheme.primary : scheme.onSurface,
-                  fontSize: widget.compact ? 12 : null,
+                  fontSize: widget.compact ? 11 : 12.5,
                 ),
               ),
             ],
@@ -318,8 +322,9 @@ class _ArcPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    final radius = size.height * 0.9;
-    final center = Offset(size.width - radius * 0.18, size.height * 0.5);
+    // Sommet de l'arc côté ancrage (bord gauche), courbe ouverte vers la droite.
+    final radius = math.min(size.width * 0.92, size.height * 0.5);
+    final center = Offset(0, size.height * 0.5);
     final rect = Rect.fromCircle(center: center, radius: radius);
     final glow = dark ? 0.16 : 0.10;
     final line = dark ? 0.70 : 0.55;
