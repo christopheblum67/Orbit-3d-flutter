@@ -1919,7 +1919,6 @@
     "matchmakingAffinityGenresHint":  "La sélection dépend des genres choisis dans le profil utilisateur.",
     "matchmakingAffinityGenresHintEmphasis":  "profil utilisateur",
     "catalogNewReleases":  "Nouveautés",
-    "catalogTopRated":  "Mieux notés",
     "updateRollbackConfirm":  "Revenir à la version {version} ? Les données de l’application sont conservées.",
     "@updateRollbackConfirm": {
         "placeholders": {

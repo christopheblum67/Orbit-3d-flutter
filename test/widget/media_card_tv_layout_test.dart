@@ -3,33 +3,29 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_3d_flutter/core/widgets/media_card.dart';
 
 void main() {
-  Future<double> maxCardWidth(WidgetTester tester, Size screenSize) async {
-    late double maxExtent;
+  Future<int> columns(WidgetTester tester, Size screenSize) async {
+    late int count;
 
     await tester.pumpWidget(
       MediaQuery(
         data: MediaQueryData(size: screenSize),
         child: Builder(
           builder: (context) {
-            final delegate = mediaCardGridDelegate(
-              context,
-              childAspectRatio: 0.55,
-            );
-            maxExtent = delegate.maxCrossAxisExtent;
+            final delegate = mediaCardGridDelegate(context);
+            count = delegate is SliverGridDelegateWithFixedCrossAxisCount
+                ? delegate.crossAxisCount
+                : -1;
             return const SizedBox.shrink();
           },
         ),
       ),
     );
 
-    return maxExtent;
+    return count;
   }
 
-  testWidgets('uses smaller poster cards on wide TV layouts', (tester) async {
-    expect(
-      await maxCardWidth(tester, const Size(1280, 720)),
-      160,
-    );
-    expect(await maxCardWidth(tester, const Size(390, 844)), 200);
+  testWidgets('uses fixed five-column grid on TV, adaptive on phones', (tester) async {
+    expect(await columns(tester, const Size(1280, 720)), 5);
+    expect(await columns(tester, const Size(390, 844)), -1);
   });
 }

@@ -4275,9 +4275,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get catalogNewReleases => 'Nouveautés';
 
   @override
-  String get catalogTopRated => 'Mieux notés';
-
-  @override
   String updateRollbackConfirm(String version) {
     return 'Revenir à la version $version ? Les données de l’application sont conservées.';
   }

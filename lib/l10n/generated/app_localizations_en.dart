@@ -4204,9 +4204,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catalogNewReleases => 'New releases';
 
   @override
-  String get catalogTopRated => 'Top rated';
-
-  @override
   String updateRollbackConfirm(String version) {
     return 'Revert to version $version? Your app data is kept.';
   }

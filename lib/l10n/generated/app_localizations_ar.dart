@@ -4145,9 +4145,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get catalogNewReleases => 'الجديد';
 
   @override
-  String get catalogTopRated => 'الأعلى تقييماً';
-
-  @override
   String updateRollbackConfirm(String version) {
     return 'العودة إلى الإصدار $version؟ يتم الاحتفاظ ببيانات التطبيق.';
   }

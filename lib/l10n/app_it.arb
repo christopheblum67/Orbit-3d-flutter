@@ -1260,7 +1260,6 @@
     "matchmakingAffinityGenresHint":  "La selezione dipende dai generi scelti nel profilo utente.",
     "matchmakingAffinityGenresHintEmphasis":  "profilo utente",
     "catalogNewReleases":  "Novità",
-    "catalogTopRated":  "Più votati",
     "updateRollbackConfirm":  "Tornare alla versione {version}? I dati dell’app vengono conservati.",
     "updateRollbackNone":  "Nessuna versione precedente disponibile.",
     "updateRetry":  "Riprova",

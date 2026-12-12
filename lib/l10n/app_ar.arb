@@ -1260,7 +1260,6 @@
     "matchmakingAffinityGenresHint":  "يعتمد الاختيار على الأنواع المحددة في ملف المستخدم.",
     "matchmakingAffinityGenresHintEmphasis":  "ملف المستخدم",
     "catalogNewReleases":  "الجديد",
-    "catalogTopRated":  "الأعلى تقييماً",
     "updateRollbackConfirm":  "العودة إلى الإصدار {version}؟ يتم الاحتفاظ ببيانات التطبيق.",
     "updateRollbackNone":  "لا يوجد إصدار سابق متاح.",
     "updateRetry":  "إعادة المحاولة",

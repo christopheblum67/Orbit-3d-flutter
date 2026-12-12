@@ -7528,12 +7528,6 @@ abstract class AppLocalizations {
   /// **'Nouveautés'**
   String get catalogNewReleases;
 
-  /// No description provided for @catalogTopRated.
-  ///
-  /// In fr, this message translates to:
-  /// **'Mieux notés'**
-  String get catalogTopRated;
-
   /// No description provided for @updateRollbackConfirm.
   ///
   /// In fr, this message translates to:
