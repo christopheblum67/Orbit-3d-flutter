@@ -1,0 +1,91 @@
+Flutter crash report.
+Please report a bug at https://github.com/flutter/flutter/issues.
+
+## command
+
+flutter test C : \ U s e r s \ u t i l i s a t e u r \ f v m \ v e r s i o n s \ c o p i l o t - w o r k t r e e s \ O r b i t - 3 d - f l u t t e r \ c h r i s t o p h e b l u m 6 7 - s t u n n i n g - d i s c o \ t e s t \ w i d g e t s \ c l o u d _ p r o f i l e _ r e c o v e r y _ s c r e e n _ t e s t . d a r t
+
+## exception
+
+ArgumentError: Invalid argument(s): Illegal character in path
+
+```
+#0      _Uri._checkWindowsPathReservedCharacters (dart:core/uri.dart:2169:11)
+#1      _Uri._makeWindowsFileUrl (dart:core/uri.dart:2242:7)
+#2      new _Uri.file (dart:core/uri.dart:2132:11)
+#3      TestCommand._parseTestArgument (package:flutter_tools/src/commands/test.dart:791:16)
+#4      MappedListIterable.elementAt (dart:_internal/iterable.dart:443:31)
+#5      ListIterator.moveNext (dart:_internal/iterable.dart:372:26)
+#6      new _GrowableList._ofEfficientLengthIterable (dart:core-patch/growable_array.dart:194:27)
+#7      new _GrowableList.of (dart:core-patch/growable_array.dart:154:28)
+#8      new List.of (dart:core-patch/array_patch.dart:39:18)
+#9      ListIterable.toList (dart:_internal/iterable.dart:224:7)
+#10     TestCommand.verifyThenRunCommand (package:flutter_tools/src/commands/test.dart:362:73)
+#11     FlutterCommand.run.<anonymous closure> (package:flutter_tools/src/runner/flutter_command.dart:1663:33)
+<asynchronous suspension>
+#12     AppContext.run.<anonymous closure> (package:flutter_tools/src/base/context.dart:154:19)
+<asynchronous suspension>
+#13     CommandRunner.runCommand (package:args/command_runner.dart:212:13)
+<asynchronous suspension>
+#14     FlutterCommandRunner.runCommand.<anonymous closure> (package:flutter_tools/src/runner/flutter_command_runner.dart:496:9)
+<asynchronous suspension>
+#15     AppContext.run.<anonymous closure> (package:flutter_tools/src/base/context.dart:154:19)
+<asynchronous suspension>
+#16     FlutterCommandRunner.runCommand (package:flutter_tools/src/runner/flutter_command_runner.dart:431:5)
+<asynchronous suspension>
+#17     FlutterCommandRunner.run.<anonymous closure> (package:flutter_tools/src/runner/flutter_command_runner.dart:307:33)
+<asynchronous suspension>
+#18     run.<anonymous closure>.<anonymous closure> (package:flutter_tools/runner.dart:104:11)
+<asynchronous suspension>
+#19     AppContext.run.<anonymous closure> (package:flutter_tools/src/base/context.dart:154:19)
+<asynchronous suspension>
+#20     main (package:flutter_tools/executable.dart:103:3)
+<asynchronous suspension>
+```
+
+## flutter doctor
+
+```
+[!] Flutter (Channel stable, 3.47.9, on Microsoft Windows [version 10.0.19045.6466], locale fr-FR) [744ms]
+    • Flutter version 3.47.9 on channel stable at C:\Users\utilisateur\fvm\versions\3.47.9
+    ! Warning: `flutter` on your path resolves to C:\flutter\bin\flutter, which is not inside your current Flutter SDK checkout at C:\Users\utilisateur\fvm\versions\3.47.9. Consider adding C:\Users\utilisateur\fvm\versions\3.47.9\bin to the front of your path.
+    ! Warning: `dart` on your path resolves to C:\flutter\bin\dart, which is not inside your current Flutter SDK checkout at C:\Users\utilisateur\fvm\versions\3.47.9. Consider adding C:\Users\utilisateur\fvm\versions\3.47.9\bin to the front of your path.
+    • Upstream repository https://github.com/flutter/flutter.git
+    • Framework revision c197ca5199 (6 weeks ago), 2026-10-29 10:10:20 -0400
+    • Engine revision 89c39edfdf
+    • Dart version 3.13.7
+    • DevTools version 2.60.0
+    • Feature flags: enable-web, enable-linux-desktop, enable-macos-desktop, enable-windows-desktop, enable-android, enable-ios, cli-animations, enable-native-assets, enable-record-use, enable-swift-package-manager, omit-legacy-version-file, enable-lldb-debugging, enable-uiscene-migration
+    • If those were intentional, you can disregard the above warnings; however it is recommended to use "git" directly to perform update checks and upgrades.
+
+[✓] Windows Version (10 Professionnel N 64 bits, 22H2, 2009) [2,9s]
+
+[!] Android toolchain - develop for Android devices (Android SDK version 36.0.0) [7,5s]
+    • Android SDK at C:\Users\utilisateur\AppData\Local\Android\Sdk
+    • Emulator version unknown
+    • Platform android-37.0, build-tools 36.0.0
+    • ANDROID_HOME = C:\Users\utilisateur\AppData\Local\Android\Sdk
+    • Java binary at: C:\Program Files\Eclipse Adoptium\jdk-17.0.20.101-hotspot\bin\java
+      This JDK is specified in your Flutter configuration.
+      To change the current JDK, run: `flutter config --jdk-dir="path/to/jdk"`.
+    • Java version OpenJDK Runtime Environment Temurin-17.0.20.1+1 (build 17.0.20.1+1)
+    ! Some Android licenses not accepted. To resolve this, run: flutter doctor --android-licenses
+
+[✓] Chrome - develop for the web [22ms]
+    • Chrome at C:\Program Files (x86)\Google\Chrome\Application\chrome.exe
+
+[✗] Visual Studio - develop Windows apps [20ms]
+    ✗ Visual Studio not installed; this is necessary to develop Windows apps.
+      Download at https://visualstudio.microsoft.com/downloads/.
+      Please install the "Desktop development with C++" workload, including all of its default components
+
+[✓] Connected device (3 available) [1 175ms]
+    • Windows (desktop) • windows • windows-x64    • Microsoft Windows [version 10.0.19045.6466]
+    • Chrome (web)      • chrome  • web-javascript • Google Chrome 153.0.8010.36
+    • Edge (web)        • edge    • web-javascript • Microsoft Edge 158.0.4370.33
+
+[✓] Network resources [530ms]
+    • All expected network resources are available.
+
+! Doctor found issues in 3 categories.
+```

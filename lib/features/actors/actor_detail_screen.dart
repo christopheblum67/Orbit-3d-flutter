@@ -118,10 +118,14 @@ class _ActorDetailBodyState extends ConsumerState<_ActorDetailBody> {
   void didUpdateWidget(covariant _ActorDetailBody oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.person != widget.person) {
-      for (final node in _creditFocus) {
-        node.dispose();
-      }
+      final stale = _creditFocus;
       _creditFocus = List.generate(_credits.length, (_) => FocusNode());
+      // Les anciens noeuds sont encore attachés jusqu'au prochain build.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        for (final node in stale) {
+          node.dispose();
+        }
+      });
     }
   }
 
@@ -138,9 +142,11 @@ class _ActorDetailBodyState extends ConsumerState<_ActorDetailBody> {
 
   Future<void> _focusCredit(int index) async {
     if (index < 0 || index >= _creditFocus.length) return;
+    if (!_creditsScroll.hasClients) return;
     final focus = _creditFocus[index];
+    final maxExtent = _creditsScroll.position.maxScrollExtent;
     await _creditsScroll.animateTo(
-      (index * 142.0).clamp(0, _creditsScroll.position.maxScrollExtent),
+      (index * 142.0).clamp(0, maxExtent),
       duration: const Duration(milliseconds: 180),
       curve: Curves.easeOut,
     );
@@ -162,6 +168,7 @@ class _ActorDetailBodyState extends ConsumerState<_ActorDetailBody> {
   }
 
   void _scrollDetails(bool down) {
+    if (!_pageScroll.hasClients) return;
     final position = _pageScroll.position;
     if (down &&
         position.pixels >= position.maxScrollExtent &&

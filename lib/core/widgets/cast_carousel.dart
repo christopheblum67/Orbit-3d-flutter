@@ -151,9 +151,9 @@ class _ActorCard extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Photo circulaire avec Hero pour transitions
-                Hero(
-                  tag: 'actor-${actor.id}-${actor.source.name}',
+                // Photo circulaire
+                KeyedSubtree(
+                  key: ValueKey('actor-photo-${actor.id}-${actor.source.name}'),
                   child: Container(
                     width: imageSize,
                     height: imageSize,
@@ -355,8 +355,8 @@ class _CompactActorCard extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Hero(
-                  tag: 'actor-${actor.id}-compact',
+                KeyedSubtree(
+                  key: ValueKey('actor-photo-${actor.id}-compact'),
                   child: Container(
                     width: 60,
                     height: 60,
