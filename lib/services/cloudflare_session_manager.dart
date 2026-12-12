@@ -434,7 +434,9 @@ class CloudflareSessionManager extends ChangeNotifier {
             completer.complete(null);
             return;
           }
-        } catch (_) {}
+        } catch (e) {
+          debugPrint('[CF] ignored error: $e');
+        }
       }
     }
 

@@ -134,7 +134,8 @@ class _StartupSplashScreenState extends ConsumerState<StartupSplashScreen> {
       if (hasActiveSubscription &&
           (quickStart ||
               isSubscriptionRefreshFresh(
-                  ref.read(lastRefreshTimestampProvider),))) {
+                ref.read(lastRefreshTimestampProvider),
+              ))) {
         unawaited(_openFreshProfiles());
         return;
       }
@@ -213,8 +214,11 @@ class _StartupSplashScreenState extends ConsumerState<StartupSplashScreen> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_stallRestartCountKey);
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[StartupSplash] ignored error: $e');
+    }
   }
+
   Future<void> _finishInitialPhase() async {
     final invalid = await _configurationCheck;
     await _sessionPreparation;

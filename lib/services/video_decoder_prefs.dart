@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 enum VideoDecoderMode { auto, hardware, software }
@@ -46,7 +47,9 @@ class VideoDecoderPrefs {
         orElse: () => VideoDecoderMode.auto,
       );
       _recoveries = prefs.getInt(_recoveredKey) ?? 0;
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[VideoDecoderPrefs] ignored error: $e');
+    }
     _loaded = true;
   }
 
@@ -58,7 +61,9 @@ class VideoDecoderPrefs {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_modeKey, mode.name);
       await prefs.setInt(_recoveredKey, 0);
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[VideoDecoderPrefs] ignored error: $e');
+    }
   }
 
   /// Le décodeur logiciel a réussi là où le matériel venait d'échouer.
@@ -68,6 +73,8 @@ class VideoDecoderPrefs {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(_recoveredKey, _recoveries);
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[VideoDecoderPrefs] ignored error: $e');
+    }
   }
 }

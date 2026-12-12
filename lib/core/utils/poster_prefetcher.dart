@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'dart:collection';
 
@@ -23,7 +24,9 @@ Map<String, String>? posterHeadersFor(WidgetRef ref, String url) {
         a.port == b.port) {
       return session.videoHeaders;
     }
-  } catch (_) {}
+  } catch (e) {
+    debugPrint('[PosterPrefetcher] ignored error: $e');
+  }
   return null;
 }
 

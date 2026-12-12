@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Détecte une fin anormale du lecteur (plantage natif) lors de la session
@@ -26,13 +27,17 @@ class PlayerCrashGuard {
       _safeMode = now < (prefs.getInt(_safeUntilKey) ?? 0) ||
           (prefs.getBool(_activeKey) ?? false);
       await prefs.setBool(_activeKey, true);
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[PlayerCrashGuard] ignored error: $e');
+    }
   }
 
   static Future<void> end() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_activeKey, false);
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[PlayerCrashGuard] ignored error: $e');
+    }
   }
 }
