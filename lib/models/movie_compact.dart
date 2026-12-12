@@ -65,10 +65,7 @@ class MovieCompact {
       streamId: json['stream_id']?.toString() ?? json['id']?.toString() ?? '',
       containerExtension: json['container_extension']?.toString() ?? '',
       pegi: json['pegi']?.toString() ?? json['age']?.toString(),
-      addedDate: json['added'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(
-              int.parse(json['added'].toString()) * 1000,)
-          : null,
+      addedDate: _addedDate(json['added']),
     );
   }
 
@@ -90,4 +87,11 @@ class MovieCompact {
 
   @override
   String toString() => 'MovieCompact(id: $id, title: $title)';
+
+  static DateTime? _addedDate(Object? raw) {
+    final seconds = int.tryParse(raw?.toString() ?? '');
+    return seconds == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
+  }
 }

@@ -56,10 +56,7 @@ class SeriesCompact {
       rating: double.tryParse(json['rating']?.toString() ?? '') ?? 0.0,
       categoryId: json['category_id']?.toString() ?? '',
       pegi: json['pegi']?.toString() ?? json['age']?.toString(),
-      addedDate: json['added'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(
-              int.parse(json['added'].toString()) * 1000,)
-          : null,
+      addedDate: _addedDate(json['added']),
     );
   }
 
@@ -81,4 +78,11 @@ class SeriesCompact {
 
   @override
   String toString() => 'SeriesCompact(id: $id, title: $title)';
+
+  static DateTime? _addedDate(Object? raw) {
+    final seconds = int.tryParse(raw?.toString() ?? '');
+    return seconds == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
+  }
 }

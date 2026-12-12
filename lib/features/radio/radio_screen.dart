@@ -323,12 +323,14 @@ class _RadioScreenState extends ConsumerState<RadioScreen> {
     final radioService = ref.read(radioServiceProvider);
     if (_currentStationName == radio.name && radioService.isPlaying) {
       await radioService.stop();
+      if (!mounted) return;
       setState(() {
         _currentStationName = null;
         _unavailable.remove(radio.name);
       });
     } else {
       await radioService.play(radio.streamUrl);
+      if (!mounted) return;
       setState(() {
         if (radioService.error != null) {
           _unavailable.add(radio.name);
