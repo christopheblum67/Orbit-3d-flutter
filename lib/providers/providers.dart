@@ -14,8 +14,6 @@ import 'package:orbit_3d_flutter/providers/subscription_provider.dart';
 
 export 'package:orbit_3d_flutter/services/epg_data_cache.dart';
 export 'package:orbit_3d_flutter/services/replay_cache.dart';
-export 'package:orbit_3d_flutter/services/epg_resolver_service.dart'
-    show epgResolverServiceProvider;
 export 'metadata_providers.dart';
 export 'subtitle_providers.dart';
 export 'epg_fallback_budget_provider.dart';
