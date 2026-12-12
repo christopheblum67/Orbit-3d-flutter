@@ -32,7 +32,7 @@ void main() {
     await manager.setConfig(DownloadManagerConfig(
       maxConcurrentDownloads: 1,
       downloadDirectory: directory.path,
-    ));
+    ),);
   });
 
   tearDown(() async {
@@ -95,7 +95,7 @@ void main() {
     'range',
     'range ignoré',
     'sans validateur',
-    'range 416'
+    'range 416',
   ]) {
     test('pause et reprise : $mode', () async {
       final supportsRange = mode == 'range';
@@ -156,7 +156,7 @@ void main() {
       await _waitUntil(() => task.progress.bytesDownloaded > 0,
           details: () =>
               'première progression: ${task.status} ${task.errorMessage} '
-              '${task.localPath} ${task.isFileExists ? task.localFileSize : -1}');
+              '${task.localPath} ${task.isFileExists ? task.localFileSize : -1}',);
       await manager.pause(task.id).timeout(const Duration(seconds: 5));
       expect(task.status, DownloadStatus.paused);
       expect(manager.activeCount, 0);
@@ -167,7 +167,7 @@ void main() {
 
       await manager.resume(task.id);
       await _waitUntil(() => task.status == DownloadStatus.completed,
-          details: () => 'reprise: ${task.status} ${task.errorMessage}');
+          details: () => 'reprise: ${task.status} ${task.errorMessage}',);
       expect(ranges[1], hasValidator ? 'bytes=$partialLength-' : isNull);
       expect(ifRanges[1], hasValidator ? '"version-1"' : isNull);
       if (mode == 'range 416') expect(ranges.last, isNull);
@@ -221,15 +221,15 @@ void main() {
   test('un certificat HTTPS autosigné est refusé', () async {
     final context = SecurityContext()
       ..useCertificateChain(
-          path.join('test', 'fixtures', 'download_tls', 'test-only-cert.pem'))
+          path.join('test', 'fixtures', 'download_tls', 'test-only-cert.pem'),)
       ..usePrivateKey(
-          path.join('test', 'fixtures', 'download_tls', 'test-only-key.pem'));
+          path.join('test', 'fixtures', 'download_tls', 'test-only-key.pem'),);
     server =
         await HttpServer.bindSecure(InternetAddress.loopbackIPv4, 0, context);
     server!.listen((request) async {
       request.response.write('unexpected');
       await request.response.close();
-    }, onError: (Object _) {});
+    }, onError: (Object _) {},);
     final task = await manager.createTask(
       mediaItemId: 'tls',
       title: 'TLS',
@@ -389,7 +389,7 @@ void main() {
 }
 
 Future<void> _waitUntil(bool Function() condition,
-    {String Function()? details}) async {
+    {String Function()? details,}) async {
   final deadline = DateTime.now().add(const Duration(seconds: 8));
   while (!condition()) {
     if (DateTime.now().isAfter(deadline)) {

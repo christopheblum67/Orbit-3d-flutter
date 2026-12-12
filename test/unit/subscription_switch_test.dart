@@ -147,7 +147,7 @@ void main() {
     final container = ProviderContainer(overrides: [
       storageServiceProvider.overrideWithValue(storage),
       apiServiceProvider.overrideWithValue(api),
-    ]);
+    ],);
     addTearDown(container.dispose);
     final notifier = container.read(subscriptionsProvider.notifier);
     await notifier.reloadAfterCloudSync();
@@ -158,7 +158,7 @@ void main() {
     await validation;
     expect(container.read(activeSubscriptionProvider)?.id, 'new');
     expect(storage.subscriptions.where((sub) => sub.isActive).map((s) => s.id),
-        ['new']);
+        ['new'],);
     expect(storage.subscriptions.first.validUntil, isNull);
   });
 
@@ -171,7 +171,7 @@ void main() {
     final container = ProviderContainer(overrides: [
       storageServiceProvider.overrideWithValue(storage),
       apiServiceProvider.overrideWithValue(api),
-    ]);
+    ],);
     addTearDown(container.dispose);
     final notifier = container.read(subscriptionsProvider.notifier);
     await notifier.reloadAfterCloudSync();
@@ -186,7 +186,7 @@ void main() {
     await validation;
     expect(container.read(activeSubscriptionProvider)?.id, 'new');
     expect(storage.subscriptions.where((sub) => sub.isActive).map((s) => s.id),
-        ['new']);
+        ['new'],);
     expect(storage.subscriptions.first.validUntil, isNull);
   });
 
@@ -199,7 +199,7 @@ void main() {
     final container = ProviderContainer(overrides: [
       storageServiceProvider.overrideWithValue(storage),
       apiServiceProvider.overrideWithValue(api),
-    ]);
+    ],);
     addTearDown(container.dispose);
     final notifier = container.read(subscriptionsProvider.notifier);
     await notifier.reloadAfterCloudSync();

@@ -445,7 +445,7 @@ class _MatchmakingTabState extends ConsumerState<MatchmakingTab> {
       loading: () {
         final snap = ref
             .watch(matchmakingSnapshotProvider(
-                '${profile.id}|${_isMovie ? 'movies' : 'series'}'))
+                '${profile.id}|${_isMovie ? 'movies' : 'series'}',),)
             .value;
         if (snap == null || snap.isEmpty) return _loadingView();
         final list = _sortScored(snap);

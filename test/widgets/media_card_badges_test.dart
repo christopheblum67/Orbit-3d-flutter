@@ -111,7 +111,7 @@ void main() {
       final highlighted = tester.widget<Text>(find.text('Nouveauté'));
       final existing = tester.widget<Text>(find.text('Existant'));
       expect(highlighted.style!.color,
-          Theme.of(tester.element(find.text('Nouveauté'))).colorScheme.error);
+          Theme.of(tester.element(find.text('Nouveauté'))).colorScheme.error,);
       expect(highlighted.style!.fontWeight, FontWeight.w900);
       expect(existing.style!.color, isNot(highlighted.style!.color));
     });
@@ -185,9 +185,9 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 400));
     expect(tester.getRect(find.text('1')).bottom,
-        lessThan(tester.getRect(find.text('12+')).top));
+        lessThan(tester.getRect(find.text('12+')).top),);
     expect(tester.getRect(find.text('12+')).bottom,
-        lessThan(tester.getRect(find.text('NOUVEAU')).top));
+        lessThan(tester.getRect(find.text('NOUVEAU')).top),);
     expect(tester.takeException(), isNull);
   });
 
@@ -215,7 +215,7 @@ void main() {
           ),
         ),
       ),
-    ));
+    ),);
     expect(
       tester.widget<OrbitCachedImage>(find.byType(OrbitCachedImage)).httpHeaders,
       isNull,

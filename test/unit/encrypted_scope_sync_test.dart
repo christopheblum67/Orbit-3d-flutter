@@ -63,7 +63,7 @@ class _Baselines implements ScopeBaselineStore {
 
   @override
   Future<ScopeBaseline?> read(
-          String uid, String profileId, String scope) async =>
+          String uid, String profileId, String scope,) async =>
       values[key(uid, profileId, scope)];
 
   @override
@@ -139,7 +139,7 @@ void main() {
     expect(local.entries, {'a': 'local', 'c': 'remote'});
     expect(remote.snapshot!.entries, local.entries);
     expect(baselines.values.values.single.fingerprints.toString(),
-        isNot(contains('local')));
+        isNot(contains('local')),);
   });
 
   test('failed push never advances the mirror or changes local data', () async {

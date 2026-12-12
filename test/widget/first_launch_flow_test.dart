@@ -41,7 +41,7 @@ void main() {
           path: '/settings',
           builder: (_, __) => const Scaffold(body: Text('Settings')),
         ),
-      ]);
+      ],);
       addTearDown(router.dispose);
       await tester.pumpWidget(ProviderScope(
         child: MaterialApp.router(
@@ -50,7 +50,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           routerConfig: router,
         ),
-      ));
+      ),);
       await tester.pumpAndSettle();
       final document = find.byKey(const ValueKey('legal-document-scroll'));
       final scroll = tester.widget<SingleChildScrollView>(document).controller!;
@@ -93,14 +93,14 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: const LegalNoticeScreen(firstLaunch: true),
         ),
-      ));
+      ),);
       await tester.pumpAndSettle();
       final document = tester
           .widget<Container>(find.byKey(const ValueKey('legal-document')));
       final scheme =
           Theme.of(tester.element(find.byType(LegalNoticeScreen))).colorScheme;
       expect((document.decoration! as BoxDecoration).color,
-          scheme.surfaceContainerLowest);
+          scheme.surfaceContainerLowest,);
       final l = lookupAppLocalizations(const Locale('fr'));
       final body = tester.widget<Text>(find.text(l.legalServicePlayer));
       expect(body.style!.color, scheme.onSurface);
@@ -115,7 +115,7 @@ void main() {
         path: '/',
         builder: (_, __) => const LegalNoticeScreen(firstLaunch: true),
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       child: MaterialApp.router(
@@ -124,7 +124,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     expect(find.text('I have read and accept · Continue'), findsOneWidget);
     expect(find.textContaining('If you enable cloud sharing'), findsOneWidget);
     expect(find.text('Using the app'), findsOneWidget);
@@ -195,7 +195,7 @@ void main() {
         path: '/onboarding',
         builder: (_, __) => const Scaffold(body: Text('Onboarding')),
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [storageServiceProvider.overrideWithValue(storage)],
@@ -205,7 +205,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     final scroll = tester
         .widget<SingleChildScrollView>(

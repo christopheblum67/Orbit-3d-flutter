@@ -76,9 +76,9 @@ void main() {
           tester
               .widget<IconButton>(find.ancestor(
                   of: find.byIcon(Icons.play_arrow_rounded),
-                  matching: find.byType(IconButton)))
+                  matching: find.byType(IconButton),),)
               .focusNode,
-          same(playPauseFocus));
+          same(playPauseFocus),);
       expect(cast.isLive, type == PlaybackContentType.live);
       expect(cast.streamUrl, 'https://example.test/stream');
       if (type == PlaybackContentType.live ||

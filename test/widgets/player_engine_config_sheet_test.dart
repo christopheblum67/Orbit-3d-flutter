@@ -38,7 +38,7 @@ void main() {
               ),
             ),
           ),
-        ));
+        ),);
         await tester.tap(find.text('Open'));
         await tester.pumpAndSettle();
         final scroll = tester.widget<SingleChildScrollView>(
@@ -50,7 +50,7 @@ void main() {
             tester.getRect(find.byKey(const ValueKey('engine-side-options')));
         expect(scroll.controller!.position.maxScrollExtent, 0,
             reason: '$language $size viewport=$viewport grid=$grid '
-                'options=$options');
+                'options=$options',);
         for (final key in ['engine-grid', 'engine-side-options']) {
           final rect = tester.getRect(find.byKey(ValueKey(key)));
           expect(rect.top, greaterThanOrEqualTo(viewport.top));
@@ -83,14 +83,14 @@ void main() {
             ),
           ),
         ),
-      ));
+      ),);
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
       final grid = tester.getRect(find.byKey(const ValueKey('engine-grid')));
       final options =
           tester.getRect(find.byKey(const ValueKey('engine-side-options')));
       expect(options.bottom, lessThanOrEqualTo(grid.bottom),
-          reason: 'grid=$grid options=$options');
+          reason: 'grid=$grid options=$options',);
       expect(tester.takeException(), isNull);
     });
   }
@@ -117,11 +117,11 @@ void main() {
             ),
           ),
         ),
-      ));
+      ),);
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
       expect(tester.getSize(find.byType(PlayerEngineConfigSheet)).width,
-          lessThanOrEqualTo(1000));
+          lessThanOrEqualTo(1000),);
       final grid = tester.getRect(find.byKey(const ValueKey('engine-grid')));
       final options =
           tester.getRect(find.byKey(const ValueKey('engine-side-options')));
@@ -129,7 +129,7 @@ void main() {
           language == 'ar'
               ? options.right <= grid.left
               : grid.right <= options.left,
-          isTrue);
+          isTrue,);
       final dropdowns = find.byType(DropdownButton<PlayerEngine>);
       final live = tester.widget<DropdownButton<PlayerEngine>>(dropdowns.at(0));
       final vod = tester.widget<DropdownButton<PlayerEngine>>(dropdowns.at(2));
@@ -141,7 +141,7 @@ void main() {
         final halos = tester.widgetList<AnimatedContainer>(find.ancestor(
           of: child,
           matching: find.byType(AnimatedContainer),
-        ));
+        ),);
         return halos
             .map((halo) => halo.decoration)
             .whereType<BoxDecoration>()
@@ -151,12 +151,12 @@ void main() {
       expect(haloFor(dropdowns.first).boxShadow, isNotEmpty);
       await tester.sendKeyEvent(language == 'ar'
           ? LogicalKeyboardKey.arrowLeft
-          : LogicalKeyboardKey.arrowRight);
+          : LogicalKeyboardKey.arrowRight,);
       await tester.pumpAndSettle();
       expect(vod.focusNode!.hasFocus, isTrue);
       await tester.sendKeyEvent(language == 'ar'
           ? LogicalKeyboardKey.arrowLeft
-          : LogicalKeyboardKey.arrowRight);
+          : LogicalKeyboardKey.arrowRight,);
       await tester.pumpAndSettle();
       final checkbox = find.byType(CheckboxListTile).first;
       final checkboxFocus = Focus.of(tester.element(find
@@ -164,25 +164,25 @@ void main() {
             of: checkbox,
             matching: find.byType(Focus),
           )
-          .first));
+          .first,),);
       expect(checkboxFocus.hasFocus, isTrue);
       expect(haloFor(checkbox).boxShadow, isNotEmpty);
       await tester.sendKeyEvent(language == 'ar'
           ? LogicalKeyboardKey.arrowRight
-          : LogicalKeyboardKey.arrowLeft);
+          : LogicalKeyboardKey.arrowLeft,);
       await tester.pumpAndSettle();
       expect(
           tester
               .widget<DropdownButton<PlayerEngine>>(dropdowns.at(3))
               .focusNode!
               .hasFocus,
-          isTrue);
+          isTrue,);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
       await tester.pumpAndSettle();
       expect(vod.focusNode!.hasFocus, isTrue);
       await tester.sendKeyEvent(language == 'ar'
           ? LogicalKeyboardKey.arrowRight
-          : LogicalKeyboardKey.arrowLeft);
+          : LogicalKeyboardKey.arrowLeft,);
       await tester.pumpAndSettle();
       expect(live.focusNode!.hasFocus, isTrue);
 
@@ -200,7 +200,7 @@ void main() {
       }
       await tester.sendKeyEvent(language == 'ar'
           ? LogicalKeyboardKey.arrowLeft
-          : LogicalKeyboardKey.arrowRight);
+          : LogicalKeyboardKey.arrowRight,);
       await tester.pumpAndSettle();
       expect(
         tester
@@ -245,7 +245,7 @@ void main() {
           ),
         ),
       ),
-    ));
+    ),);
     await tester.tap(find.text('Ouvrir'));
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
@@ -298,7 +298,7 @@ void main() {
             ),
           ),
         ),
-      ));
+      ),);
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
       final l = lookupAppLocalizations(Locale(language));
@@ -317,7 +317,7 @@ void main() {
       expect(series.top, replay.top);
       expect(series.top, greaterThan(live.top));
       expect(language == 'ar' ? vod.right <= live.left : live.right <= vod.left,
-          isTrue);
+          isTrue,);
       expect(find.text(l.engineSubtitleDefault), findsOneWidget);
       expect(find.text(l.engineSubtitleForced), findsOneWidget);
       expect(find.text(l.engineSubtitleDisabled), findsOneWidget);
@@ -358,7 +358,7 @@ void main() {
           ),
         ),
       ),
-    ));
+    ),);
     await tester.tap(find.text('Ouvrir'));
     await tester.pumpAndSettle();
     final disabled = find.widgetWithText(CheckboxListTile, 'Sans sous-titres');
@@ -394,7 +394,7 @@ void main() {
           ),
         ),
       ),
-    ));
+    ),);
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
     expect(find.text('Playback engines'), findsOneWidget);
@@ -429,7 +429,7 @@ void main() {
           ),
         ),
       ),
-    ));
+    ),);
     await tester.tap(find.text('Ouvrir'));
     await tester.pumpAndSettle();
     final info = find.byTooltip('Limites des lecteurs externes');
@@ -443,7 +443,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
     expect(find.textContaining('préférences audio et sous-titres'),
-        findsOneWidget);
+        findsOneWidget,);
     expect(find.textContaining('lecteur de secours'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
@@ -475,7 +475,7 @@ void main() {
           ),
         ),
       ),
-    ));
+    ),);
     await tester.tap(find.text('Ouvrir'));
     await tester.pumpAndSettle();
     final sheetHeight =
@@ -490,7 +490,7 @@ void main() {
               of: find.byWidget(checkbox),
               matching: find.byType(Focus),
             )
-            .first)),
+            .first,),),
     ];
     final nodes = [
       for (final i in [0, 1, 4, 5])
@@ -533,7 +533,7 @@ void main() {
               of: find.byType(CheckboxListTile).last,
               matching: find.byType(Focus),
             )
-            .first))
+            .first,),)
         .requestFocus();
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
@@ -586,7 +586,7 @@ void main() {
           ),
         ),
       ),
-    ));
+    ),);
 
     Future<void> open() async {
       await tester.tap(find.text('Open'));
@@ -597,7 +597,7 @@ void main() {
     final forced = find.widgetWithText(CheckboxListTile, 'Forced subtitles');
     final defaultMode = find.widgetWithText(CheckboxListTile, 'Default');
     final zapping = find.widgetWithText(CheckboxListTile,
-        lookupAppLocalizations(const Locale('en')).instantZapping);
+        lookupAppLocalizations(const Locale('en')).instantZapping,);
     await open();
     await tester.ensureVisible(disabled);
     await tester.tap(disabled);
@@ -620,7 +620,7 @@ void main() {
     expect(container.read(advancedSettingsProvider).subtitlesDisabled, isTrue);
     expect(container.read(advancedSettingsProvider).zeroLagPrefetch, isFalse);
     expect(container.read(advancedSettingsProvider).vodSubtitleMode,
-        VodSubtitleMode.disabled);
+        VodSubtitleMode.disabled,);
 
     await open();
     await tester.ensureVisible(defaultMode);

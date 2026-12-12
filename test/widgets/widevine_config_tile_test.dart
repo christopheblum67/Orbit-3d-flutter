@@ -38,7 +38,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: WidevineConfigTile()),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Widevine DRM'));
     await tester.pumpAndSettle();
@@ -78,7 +78,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: WidevineConfigTile()),
       ),
-    ));
+    ),);
     expect(find.text('Select an active subscription'), findsOneWidget);
     await tester.tap(find.text('Widevine DRM'));
     await tester.pumpAndSettle();

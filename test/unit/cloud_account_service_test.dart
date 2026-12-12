@@ -127,7 +127,7 @@ void main() {
     final service =
         CloudAccountService(auth: auth, googleIdToken: () async => 'token');
     await expectLater(
-        service.signInWithGoogle(), throwsA(isA<FirebaseAuthException>()));
+        service.signInWithGoogle(), throwsA(isA<FirebaseAuthException>()),);
     expect(user.linkCalls, 1);
     expect(auth.googleSignInCalls, 0);
     expect(auth.currentUser!.uid, 'existing-uid');
@@ -141,14 +141,14 @@ void main() {
         googleIdToken: () async {
           started = true;
           return 'token';
-        });
+        },);
     await expectLater(
       service.signInWithGoogle(),
       throwsA(isA<FirebaseAuthException>().having(
         (error) => error.code,
         'code',
         'provider-already-linked',
-      )),
+      ),),
     );
     expect(started, isFalse);
     expect(auth.googleSignInCalls, 0);
@@ -163,7 +163,7 @@ void main() {
         googleIdToken: () async {
           auth.user = _FakeUser('other');
           return 'token';
-        });
+        },);
     await expectLater(service.signInWithGoogle(), throwsStateError);
     expect(original.linkCalls, 0);
     expect(auth.googleSignInCalls, 0);

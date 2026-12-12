@@ -45,7 +45,7 @@ void main() {
         request.response.headers.contentType =
             ContentType('application', 'vnd.apple.mpegurl');
         request.response.write(
-            '#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI="key"\nsegment.ts\n');
+            '#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI="key"\nsegment.ts\n',);
       } else if (request.uri.path == '/bad.m3u8') {
         request.response.headers.contentType =
             ContentType('application', 'vnd.apple.mpegurl');
@@ -66,11 +66,13 @@ void main() {
             'cache-control',
             request.uri.path == '/private.ts'
                 ? 'private, max-age=60'
-                : 'public, max-age=60');
-        if (request.uri.path == '/vary.ts')
+                : 'public, max-age=60',);
+        if (request.uri.path == '/vary.ts') {
           request.response.headers.set('vary', 'Accept');
-        if (request.uri.path == '/old.ts')
+        }
+        if (request.uri.path == '/old.ts') {
           request.response.headers.set('age', '60');
+        }
         request.response.headers.contentType = ContentType('video', 'mp2t');
         if (range == 'bytes=3-5') {
           request.response.statusCode = 206;
@@ -115,11 +117,12 @@ void main() {
   Uri target(String path) =>
       Uri.parse('http://127.0.0.1:${upstream.port}$path');
   Future<(int, HttpHeaders, String)> get(Uri url,
-      {String? range, String? cacheControl}) async {
+      {String? range, String? cacheControl,}) async {
     final request = await client.getUrl(url);
     if (range != null) request.headers.set('range', range);
-    if (cacheControl != null)
+    if (cacheControl != null) {
       request.headers.set('cache-control', cacheControl);
+    }
     final response = await request.close();
     return (
       response.statusCode,
@@ -175,7 +178,7 @@ void main() {
           'Content-Type: video/mp2t\r\n'
           'Content-Length: 10\r\n'
           'Connection: close\r\n\r\n123',
-        ));
+        ),);
         socket.close();
       });
     });
@@ -328,19 +331,19 @@ void main() {
       await get(session.url);
       await get(session.url);
       expect(requests.where((request) => request.startsWith('$path|')),
-          hasLength(2));
+          hasLength(2),);
     }
     final partial = proxy.openSession(target('/partial.ts'));
     expect((await get(partial.url, range: 'bytes=3-5')).$1, 206);
     expect((await get(partial.url)).$3, '0123456789');
     expect(requests.where((request) => request.startsWith('/partial.ts|')),
-        hasLength(2));
+        hasLength(2),);
     final auth = proxy
         .openSession(target('/auth.ts'), headers: {'Authorization': 'private'});
     await get(auth.url);
     await get(auth.url);
     expect(requests.where((request) => request.startsWith('/auth.ts|')),
-        hasLength(2));
+        hasLength(2),);
   });
 
   test('transmet les plages 206 et 416 et révoque la session', () async {
@@ -374,7 +377,7 @@ void main() {
     expect((await get(session.url)).$1, 502);
     expect((await get(session.url.replace(path: '/not-a-token'))).$1, 404);
     expect(() => proxy.openSession(Uri.parse('file:///secret')),
-        throwsArgumentError);
+        throwsArgumentError,);
     final dash = proxy.openSession(target('/dash'));
     expect((await get(dash.url)).$1, 502);
     expect(
@@ -462,7 +465,7 @@ void main() {
             scheme: 'http',
             host: '127.0.0.1',
             port: server.port,
-            path: '/start'),
+            path: '/start',),
         headers: {'X-Session-Data': 'private'},
       );
       expect((await get(session.url)).$3, 'ok');
@@ -581,7 +584,7 @@ void main() {
             scheme: 'http',
             host: '127.0.0.1',
             port: server.port,
-            path: '/a.m3u8'),
+            path: '/a.m3u8',),
         headers: {'X-Session-Data': 'private'},
       );
       final manifest = (await get(session.url)).$3;

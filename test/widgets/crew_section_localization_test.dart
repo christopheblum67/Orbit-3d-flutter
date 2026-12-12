@@ -14,13 +14,13 @@ void main() {
           name: 'Alex',
           job: 'Director',
           department: 'Directing',
-          profilePath: ''),
+          profilePath: '',),
       CrewMember(
           id: '2',
           name: 'Sam',
           job: 'Other',
           department: 'Special department',
-          profilePath: ''),
+          profilePath: '',),
     ];
 
     await tester.pumpWidget(MaterialApp(
@@ -28,7 +28,7 @@ void main() {
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(body: CrewSection(crew: crew)),
-    ));
+    ),);
 
     expect(find.text('Crew'), findsOneWidget);
     expect(find.text('Directing'), findsOneWidget);

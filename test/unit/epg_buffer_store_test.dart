@@ -229,7 +229,7 @@ void main() {
             'e': 1767357000000,
           },
         ],
-      }));
+      }),);
 
       final read = await EpgBufferStore.instance.read('k');
       expect(read!.single.description, '${'a' * 160}…');

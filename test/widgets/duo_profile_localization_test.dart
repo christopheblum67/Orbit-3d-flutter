@@ -24,7 +24,7 @@ void main() {
         path: '/',
         builder: (_, __) => const DuoProfileSelectionScreen(),
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -37,7 +37,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Duo mode'), findsOneWidget);

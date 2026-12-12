@@ -11,13 +11,13 @@ void main() {
             'id': 5,
             'media_type': 'movie',
             'title': 'Film',
-            'release_date': '2020-01-01'
+            'release_date': '2020-01-01',
           },
           {
             'id': 5,
             'media_type': 'tv',
             'name': 'Série',
-            'first_air_date': '2021-01-01'
+            'first_air_date': '2021-01-01',
           },
         ],
         'crew': [

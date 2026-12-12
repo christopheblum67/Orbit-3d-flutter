@@ -9,22 +9,22 @@ void main() {
     final checkpoint = PlaybackCheckpoint(12000);
     const duration = Duration(minutes: 10);
     checkpoint.observe(
-        const VideoPlayerValue(duration: duration, position: Duration.zero));
+        const VideoPlayerValue(duration: duration, position: Duration.zero),);
     expect(checkpoint.position, const Duration(seconds: 12));
     checkpoint.restoring = false;
     checkpoint.observe(const VideoPlayerValue(
         duration: duration,
         position: Duration(seconds: 90),
-        isInitialized: true));
-    checkpoint.observe(VideoPlayerValue.erroneous('decoder error'));
+        isInitialized: true,),);
+    checkpoint.observe(const VideoPlayerValue.erroneous('decoder error'));
     expect(checkpoint.position, const Duration(seconds: 90));
     checkpoint.restoring = true;
     checkpoint.observe(
-        const VideoPlayerValue(duration: duration, isInitialized: true));
+        const VideoPlayerValue(duration: duration, isInitialized: true),);
     expect(checkpoint.position, const Duration(seconds: 90));
     checkpoint.restoring = false;
     checkpoint.observe(
-        const VideoPlayerValue(duration: duration, isInitialized: true));
+        const VideoPlayerValue(duration: duration, isInitialized: true),);
     expect(checkpoint.position, Duration.zero);
     expect(checkpoint.hasPosition, isTrue);
     checkpoint.reset();

@@ -28,7 +28,7 @@ void main() {
     final detail = MovieDetail.fromMovie(movie).copyWith(
       description: 'Synopsis enrichi',
       cast: [
-        Actor(id: 'a', name: 'Acteur', character: 'Rôle', profilePath: '')
+        Actor(id: 'a', name: 'Acteur', character: 'Rôle', profilePath: ''),
       ],
       keywords: ['mot'],
       tagline: 'Accroche',
@@ -76,7 +76,7 @@ void main() {
           networks: ['Chaîne'],
           guestStarsPerSeason: {
             2: [
-              Actor(id: 'a', name: 'Invité', character: 'Rôle', profilePath: '')
+              Actor(id: 'a', name: 'Invité', character: 'Rôle', profilePath: ''),
             ],
           },
         ),

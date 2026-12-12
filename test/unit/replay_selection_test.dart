@@ -12,7 +12,7 @@ Channel channel(String id, String group) => Channel(
     );
 
 ReplayItem replay(String id, String channelId, DateTime start,
-        {bool useStartDate = false}) =>
+        {bool useStartDate = false,}) =>
     ReplayItem(
       id: id,
       title: id,

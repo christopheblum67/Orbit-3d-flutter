@@ -12,7 +12,7 @@ void main() {
     ]) {
       final range = parseHttpByteRange(header, 10) as HttpByteRange;
       expect((range.start, range.end, range.length),
-          (expectedStart, expectedEnd, expectedEnd - expectedStart + 1));
+          (expectedStart, expectedEnd, expectedEnd - expectedStart + 1),);
     }
   });
 

@@ -86,14 +86,14 @@ class _Recovery extends CloudProfileRecovery {
 
   @override
   Future<void> publish(
-      String uid, String passphrase, UserProfile profile) async {
+      String uid, String passphrase, UserProfile profile,) async {
     published++;
   }
 
   @override
   Future<ProfileCatalogSnapshot> publishMissing(
       String uid, String passphrase, List<UserProfile> profiles,
-      {void Function()? checkProfiles}) async {
+      {void Function()? checkProfiles,}) async {
     publishedSelection = profiles;
     return ProfileCatalogSnapshot(
       revision: 1,
@@ -110,7 +110,7 @@ class _Recovery extends CloudProfileRecovery {
 
   @override
   Future<void> deleteCloudProfile(
-      String uid, String passphrase, String profileId) async {
+      String uid, String passphrase, String profileId,) async {
     deletedCloudProfile = profileId;
     cloudProfiles.remove(profileId);
   }
@@ -212,7 +212,7 @@ void main() {
           initialPhrase: '123456',
         ),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Options for an adult'),
@@ -269,23 +269,23 @@ void main() {
           initialPhrase: '123456',
         ),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     activity.showProgress();
     await tester.pump();
     expect(
         tester
             .widget<LinearProgressIndicator>(
-                find.byType(LinearProgressIndicator))
+                find.byType(LinearProgressIndicator),)
             .value,
-        0.25);
+        0.25,);
     expect(find.text('Fait : 25 %'), findsOneWidget);
     expect(find.text('En ce moment : favoris — Alex.'), findsOneWidget);
     activity.showCompleted();
     await tester.pumpAndSettle();
     expect(find.text('Synchronisation terminée'), findsNothing);
     expect(find.text('Les changements sont partagés automatiquement.'),
-        findsOneWidget);
+        findsOneWidget,);
     expect(recovery.loads, 2);
     await tester.pumpWidget(const SizedBox());
     await auth.changes.close();
@@ -315,7 +315,7 @@ void main() {
           initialPhrase: '123456',
         ),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.tap(find.byType(TextField));
     await tester.pumpAndSettle();
@@ -375,7 +375,7 @@ void main() {
           initialPhrase: '123456',
         ),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(find.byType(Checkbox), findsNWidgets(3));
     expect(find.byType(ProfileAvatar), findsNWidgets(3));
@@ -403,7 +403,7 @@ void main() {
         tester
             .widgetList<Checkbox>(find.byType(Checkbox))
             .every((c) => c.value == true),
-        isTrue);
+        isTrue,);
     await tester.tap(find.text('Partager les profils cochés'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Annuler'));
@@ -418,7 +418,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(recovery.restoredIds, ['cloud']);
     expect(
-        recovery.publishedSelection!.map((p) => p.id), ['p1', 'p2', 'cloud']);
+        recovery.publishedSelection!.map((p) => p.id), ['p1', 'p2', 'cloud'],);
     expect(activity.selectedProfiles, {'p1', 'p2', 'cloud'});
     expect(activity.initialConflictChoice, ScopeConflictChoice.cloud);
     await tester.tap(find.text('Tout décocher'));
@@ -460,7 +460,7 @@ void main() {
           dateOfBirth: DateTime.utc(1990),
           gender: '',
           favoriteGenres: const [],
-        ));
+        ),);
     await tester.pumpWidget(ProviderScope(
       overrides: [
         profilesProvider.overrideWith((ref) async => profiles),
@@ -481,7 +481,7 @@ void main() {
           initialPhrase: '123456',
         ),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Partager tous les profils'));
     await tester.pumpAndSettle();
@@ -543,7 +543,7 @@ void main() {
           initialProfileIds: {profile.id},
         ),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Le Cloud est la source'));
     await tester.pumpAndSettle();
@@ -556,9 +556,9 @@ void main() {
         tester
             .widget<Checkbox>(find.byKey(
               ValueKey('local-profile-${profile.id}'),
-            ))
+            ),)
             .value,
-        isTrue);
+        isTrue,);
 
     await tester.pumpWidget(const SizedBox());
     await auth.changes.close();
@@ -588,7 +588,7 @@ void main() {
         dateOfBirth: DateTime.utc(1990),
         gender: '',
         favoriteGenres: const [],
-      ));
+      ),);
     };
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -610,7 +610,7 @@ void main() {
           initialPhrase: '123456',
         ),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tout cocher'));
     await tester.pumpAndSettle();
@@ -623,7 +623,7 @@ void main() {
     expect(recovery.restoredIds, ['cloud1']);
     expect(activity.unlocks, 0);
     expect(find.textContaining('Certaines fiches ont peut-être été récupérées'),
-        findsOneWidget);
+        findsOneWidget,);
     fail = false;
     await tester.tap(find.text('Partager les profils cochés'));
     await tester.pumpAndSettle();
@@ -673,7 +673,7 @@ void main() {
           initialPhrase: '123456',
         ),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.tap(find.byType(Checkbox));
     await tester.pumpAndSettle();
@@ -717,13 +717,13 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: CloudProfileRecoveryScreen(auth: auth, recovery: recovery),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '12');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(
-        find.text('Le code doit contenir de 3 à 10 chiffres.'), findsOneWidget);
+        find.text('Le code doit contenir de 3 à 10 chiffres.'), findsOneWidget,);
     expect(recovery.loads, 0);
     await tester.enterText(find.byType(TextField), '123');
     await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -738,7 +738,7 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(
-        find.text('Le code doit contenir de 3 à 10 chiffres.'), findsOneWidget);
+        find.text('Le code doit contenir de 3 à 10 chiffres.'), findsOneWidget,);
     expect(recovery.loads, 2);
     await tester.pumpWidget(const SizedBox());
     await auth.changes.close();
@@ -760,16 +760,16 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: CloudProfileRecoveryScreen(auth: auth, recovery: recovery),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(
       find.text(
-          'Un adulte prépare le code. Ensuite, choisis les profils à partager.'),
+          'Un adulte prépare le code. Ensuite, choisis les profils à partager.',),
       findsOneWidget,
     );
     expect(find.text('Code donné par l’adulte'), findsOneWidget);
     expect(find.text('Saisir le même code sur les deux appareils.'),
-        findsOneWidget);
+        findsOneWidget,);
     expect(find.textContaining('plus de 10 minutes'), findsOneWidget);
     expect(find.text('Utiliser une ancienne phrase secrète'), findsNothing);
     await tester.tap(find.text('Options pour un adulte'));
@@ -809,7 +809,7 @@ void main() {
           initialPhrase: '123456',
         ),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(recovery.loads, 1);
     expect(find.textContaining('Accès confirmé.'), findsOneWidget);
@@ -837,7 +837,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: CloudProfileRecoveryScreen(auth: auth, recovery: recovery),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '123456');
     await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -868,7 +868,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: CloudProfileRecoveryScreen(auth: auth, recovery: _Recovery()),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '123456');
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
@@ -903,7 +903,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: CloudProfileRecoveryScreen(auth: auth, recovery: recovery),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '123456');
     await tester.tap(find.text('Voir mes profils'));
@@ -923,7 +923,7 @@ void main() {
     await tester.tap(find.text('Voir mes profils'));
     await tester.pumpAndSettle();
     expect(find.textContaining('votre code ne peut pas encore être vérifié'),
-        findsOneWidget);
+        findsOneWidget,);
     expect(find.textContaining('Accès confirmé.'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await auth.changes.close();
@@ -949,10 +949,10 @@ void main() {
           initialPhrase: 'phrase secrète',
         ),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(
-        tester.widget<TextField>(find.byType(TextField)).obscureText, isTrue);
+        tester.widget<TextField>(find.byType(TextField)).obscureText, isTrue,);
     await tester.tap(find.byTooltip('Afficher la phrase secrète'));
     await tester.pumpAndSettle();
     final field = tester.widget<TextField>(find.byType(TextField));
@@ -961,7 +961,7 @@ void main() {
     await tester.tap(find.byTooltip('Masquer la phrase secrète'));
     await tester.pumpAndSettle();
     expect(
-        tester.widget<TextField>(find.byType(TextField)).obscureText, isTrue);
+        tester.widget<TextField>(find.byType(TextField)).obscureText, isTrue,);
     await tester.pumpWidget(const SizedBox());
     await auth.changes.close();
   });
@@ -982,7 +982,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: CloudProfileRecoveryScreen(auth: auth, recovery: _Recovery()),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Options pour un adulte'));
     await tester.pumpAndSettle();
@@ -1019,7 +1019,7 @@ void main() {
               dateOfBirth: DateTime.utc(1990),
               gender: '',
               favoriteGenres: const [],
-            )),
+            ),),
         encryptedActivitySyncProvider.overrideWith(() => activity),
       ],
       child: MaterialApp(
@@ -1033,13 +1033,13 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: CloudProfileRecoveryScreen(auth: auth, recovery: _Recovery()),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '123456');
     await tester.tap(find.text('Voir mes profils'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Autres options (adulte)'), 200,
-        scrollable: find.byType(Scrollable).first);
+        scrollable: find.byType(Scrollable).first,);
     await tester.ensureVisible(find.text('Autres options (adulte)'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Autres options (adulte)'));
@@ -1074,19 +1074,19 @@ void main() {
     await tester.tap(find.text('Garder les données de l’autre appareil'));
     await tester.pumpAndSettle();
     expect(Focus.of(tester.element(find.text('Confirmer'))).hasPrimaryFocus,
-        isTrue);
+        isTrue,);
     await tester.tap(find.text('Annuler'));
     await tester.pumpAndSettle();
     expect(activity.choice, isNull);
     await tester.tap(find.text('Garder les données de l’autre appareil'));
     await tester.pumpAndSettle();
     expect(Focus.of(tester.element(find.text('Confirmer'))).hasPrimaryFocus,
-        isTrue);
+        isTrue,);
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
     expect(activity.choice, ScopeConflictChoice.cloud);
     await tester.scrollUntilVisible(find.byType(TextField), -200,
-        scrollable: find.byType(Scrollable).first);
+        scrollable: find.byType(Scrollable).first,);
     await tester.enterText(find.byType(TextField), '987654');
     await tester.pumpAndSettle();
     expect(find.text('Profils à ajouter'), findsNothing);
@@ -1108,7 +1108,7 @@ void main() {
     );
     await tester.pumpWidget(ProviderScope(
       overrides: [
-        profilesProvider.overrideWith((ref) async => [local])
+        profilesProvider.overrideWith((ref) async => [local]),
       ],
       child: MaterialApp(
         locale: const Locale('fr'),
@@ -1121,7 +1121,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: CloudProfileRecoveryScreen(auth: auth, recovery: recovery),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '123456');
     await tester.tap(find.text('Voir mes profils'));
@@ -1129,23 +1129,23 @@ void main() {
     expect(recovery.published, 0);
     expect(recovery.restored, 0);
     await tester.scrollUntilVisible(find.text('Autres options (adulte)'), 200,
-        scrollable: find.byType(Scrollable).first);
+        scrollable: find.byType(Scrollable).first,);
     await tester.ensureVisible(find.text('Autres options (adulte)'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Autres options (adulte)'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Sauvegarder'), 200,
-        scrollable: find.byType(Scrollable).first);
+        scrollable: find.byType(Scrollable).first,);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sauvegarder'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, '654321');
     expect(tester.widget<TextField>(find.byType(TextField).last).obscureText,
-        isTrue);
+        isTrue,);
     await tester.tap(find.byTooltip('Afficher la confirmation'));
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(find.byType(TextField).last).obscureText,
-        isFalse);
+        isFalse,);
     await tester.tap(find.text('Confirmer'));
     await tester.pumpAndSettle();
     expect(recovery.published, 0);
@@ -1156,20 +1156,20 @@ void main() {
     await tester.pumpAndSettle();
     if (!Focus.of(tester.element(find.text('Confirmer'))).hasPrimaryFocus) {
       expect(Focus.of(tester.element(find.text('Annuler'))).hasPrimaryFocus,
-          isTrue);
+          isTrue,);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pumpAndSettle();
     }
     expect(Focus.of(tester.element(find.text('Confirmer'))).hasPrimaryFocus,
-        isTrue);
+        isTrue,);
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
     expect(recovery.published, 1);
     await tester.scrollUntilVisible(
         find.text('Fiche sauvegardée. Catalogue actualisé.'), -200,
-        scrollable: find.byType(Scrollable).first);
+        scrollable: find.byType(Scrollable).first,);
     expect(
-        find.text('Fiche sauvegardée. Catalogue actualisé.'), findsOneWidget);
+        find.text('Fiche sauvegardée. Catalogue actualisé.'), findsOneWidget,);
     await tester.pumpWidget(const SizedBox());
     await auth.changes.close();
   });
@@ -1201,7 +1201,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: CloudProfileRecoveryScreen(auth: auth, recovery: recovery),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '123456');
     await tester.tap(find.text('Voir mes profils'));
@@ -1213,9 +1213,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Quels profils veux-tu retrouver sur tes appareils ?'),
-        findsOneWidget);
+        findsOneWidget,);
     await tester.scrollUntilVisible(find.text('Autres options (adulte)'), 200,
-        scrollable: find.byType(Scrollable).first);
+        scrollable: find.byType(Scrollable).first,);
     await tester.ensureVisible(find.text('Autres options (adulte)'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Autres options (adulte)'));
@@ -1225,12 +1225,12 @@ void main() {
           .widget<TextButton>(find.widgetWithText(
             TextButton,
             'Partager seulement le profil utilisé',
-          ))
+          ),)
           .onPressed,
       isNull,
     );
     await tester.scrollUntilVisible(find.text('Sauvegarder'), 200,
-        scrollable: find.byType(Scrollable).first);
+        scrollable: find.byType(Scrollable).first,);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sauvegarder'));
     await tester.pumpAndSettle();
@@ -1239,7 +1239,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(recovery.published, 1);
     expect(find.textContaining('Fiche sauvegardée, mais le catalogue'),
-        findsOneWidget);
+        findsOneWidget,);
     await tester.pumpWidget(const SizedBox());
     await auth.changes.close();
   });
@@ -1278,7 +1278,7 @@ void main() {
           initialPhrase: '123456',
         ),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Autres options (adulte)'),
@@ -1338,7 +1338,7 @@ void main() {
           initialPhrase: '123456',
         ),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Options pour un adulte'),
@@ -1355,9 +1355,9 @@ void main() {
     await tester.tap(find.text('Supprimer tout le Cloud et repartir de zéro'));
     await tester.pumpAndSettle();
     await tester.enterText(
-        find.byKey(const ValueKey('cloud-reset-code')), '987654');
+        find.byKey(const ValueKey('cloud-reset-code')), '987654',);
     await tester.enterText(
-        find.byKey(const ValueKey('cloud-reset-confirmation')), '987654');
+        find.byKey(const ValueKey('cloud-reset-confirmation')), '987654',);
     await tester.tap(find.text('Réinitialiser'));
     await tester.pumpAndSettle();
 
@@ -1386,22 +1386,22 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: CloudProfileRecoveryScreen(auth: auth, recovery: recovery),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '123456');
     await tester.tap(find.text('Voir mes profils'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Profils à ajouter'), 200,
-        scrollable: find.byType(Scrollable).first);
+        scrollable: find.byType(Scrollable).first,);
     expect(find.text('Profils à ajouter'), findsOneWidget);
     auth.user = _User('another-account');
     auth.changes.add(auth.user);
     await tester.pumpAndSettle();
     expect(find.text('Profils à ajouter'), findsNothing);
     await tester.scrollUntilVisible(find.byType(TextField), -200,
-        scrollable: find.byType(Scrollable).first);
+        scrollable: find.byType(Scrollable).first,);
     expect(
-        tester.widget<TextField>(find.byType(TextField)).controller!.text, '');
+        tester.widget<TextField>(find.byType(TextField)).controller!.text, '',);
     await tester.pumpWidget(const SizedBox());
     await auth.changes.close();
   });
@@ -1422,19 +1422,19 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: CloudProfileRecoveryScreen(auth: auth, recovery: recovery),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '123456');
     await tester.tap(find.text('Voir mes profils'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Autres options (adulte)'), 200,
-        scrollable: find.byType(Scrollable).first);
+        scrollable: find.byType(Scrollable).first,);
     await tester.ensureVisible(find.text('Autres options (adulte)'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Autres options (adulte)'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Récupérer'), 200,
-        scrollable: find.byType(Scrollable).first);
+        scrollable: find.byType(Scrollable).first,);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Récupérer'));
     await tester.pumpAndSettle();

@@ -79,7 +79,7 @@ void main() {
       syncSeries: (key, bytes, items) async {},
     );
     expect(await service.movies('https://example.test', 'user', 'pass'),
-        hasLength(1));
+        hasLength(1),);
     var finished = false;
     final pending = service.waitForPendingSyncs().then((_) => finished = true);
     await Future<void>.delayed(Duration.zero);
@@ -95,7 +95,7 @@ void main() {
     final bytes = Uint8List.fromList(utf8.encode(
       r'[{"stream_id":5,"name":"A, \"[B]\"","nested":{"x":[1,2]}},'
       r'{"stream_id":6,"name":"Second"}]',
-    ));
+    ),);
     final movies = parseMoviesPayload(MoviesParseInput(bytes, {})).items;
     expect(movies.map((movie) => movie.title), ['A, "[B]"', 'Second']);
     for (final invalid in ['[{},]', '[{}', '[{}] trailing']) {

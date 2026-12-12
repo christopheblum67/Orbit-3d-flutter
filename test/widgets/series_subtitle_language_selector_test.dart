@@ -9,7 +9,7 @@ import 'package:orbit_3d_flutter/services/player_track_prefs.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _TestApp extends MaterialApp {
-  _TestApp({required super.home, Locale locale = const Locale('fr')})
+  const _TestApp({required super.home, Locale locale = const Locale('fr')})
       : super(
           locale: locale,
           localizationsDelegates: appLocalizationsDelegates,
@@ -32,7 +32,7 @@ void main() {
           ),
         ),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(find.text('Default subtitle language'), findsOneWidget);
     expect(find.textContaining('No tracks detected'), findsOneWidget);
@@ -64,7 +64,7 @@ void main() {
                   ),
           ),
         ),
-      ));
+      ),);
       await tester.pumpAndSettle();
       final field = tester.widget<DropdownButtonFormField<String>>(
         find.byType(DropdownButtonFormField<String>),
@@ -91,7 +91,7 @@ void main() {
                   ),
           ),
         ),
-      ));
+      ),);
       await tester.pumpAndSettle();
       await tester.tap(find.byType(DropdownButtonFormField<String>));
       await tester.pumpAndSettle();
@@ -272,7 +272,7 @@ void main() {
                     ),
             ),
           ),
-        ));
+        ),);
         await tester.pumpAndSettle();
         final dropdown =
             tester.getRect(find.byType(DropdownButtonFormField<String>));
@@ -306,7 +306,7 @@ void main() {
           ),
         ),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });

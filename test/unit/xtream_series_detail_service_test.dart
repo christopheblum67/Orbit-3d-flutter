@@ -27,11 +27,11 @@ void main() {
                   'id': '123',
                   'title': 'Épisode',
                   'episode_num': 1,
-                  'container_extension': 'mkv'
+                  'container_extension': 'mkv',
                 },
               ],
             },
-          })),
+          }),),
         );
       },
     );
@@ -45,7 +45,7 @@ void main() {
     expect(series.episodes.single.season, 2);
     expect(series.episodes.single.title, 'Épisode');
     expect(series.episodes.single.streamUrl,
-        'https://example.test/series/u/p/123.mkv');
+        'https://example.test/series/u/p/123.mkv',);
   });
 
   test('decodes Latin-1 and accepts a list response', () async {
@@ -55,9 +55,9 @@ void main() {
         requestOptions: RequestOptions(path: url),
         data: latin1.encode(jsonEncode([
           {
-            'info': {'name': 'Été'}
+            'info': {'name': 'Été'},
           }
-        ])),
+        ]),),
       ),
     );
     final series = await service.fetch('1', 'https://example.test', 'u', 'p');
@@ -80,7 +80,7 @@ void main() {
               {'id': '456', 'title': 'Épisode', 'episode_num': 1},
             ],
           ],
-        })),
+        }),),
       ),
     );
 
@@ -88,7 +88,7 @@ void main() {
     expect(series.episodes.map((episode) => episode.season), [0, 1]);
     expect(series.episodes.map((episode) => episode.id), ['123', '456']);
     expect(series.episodes.every((episode) => episode.streamUrl.isNotEmpty),
-        isTrue);
+        isTrue,);
   });
 
   test('preserves explicit failures for empty and invalid responses', () async {

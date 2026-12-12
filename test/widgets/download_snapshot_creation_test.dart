@@ -99,7 +99,7 @@ void main() {
           ),
         ),
       ),
-    ));
+    ),);
     await tester.tap(find.byType(IconButton));
     await tester.pumpAndSettle();
     final snapshot = DownloadSnapshot.decode(manager.created!.metadataSnapshot!)
@@ -152,7 +152,7 @@ void main() {
           ),
         ),
       ),
-    ));
+    ),);
     await tester.tap(find.byType(IconButton));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -206,7 +206,7 @@ void main() {
           ),
         ),
       ),
-    ));
+    ),);
     final container = ProviderScope.containerOf(
       tester.element(find.byType(DownloadButton)),
     );
@@ -258,7 +258,7 @@ void main() {
               radios: const [],
               movies: const [],
               series: [series],
-            )),
+            ),),
         seriesDetailProvider(series).overrideWith(
           (ref) async =>
               SeriesDetail.fromSeries(series).copyWith(description: 'Enrichi'),
@@ -278,7 +278,7 @@ void main() {
           ),
         ),
       ),
-    ));
+    ),);
     // Load the playlist before opening the episode, as in the actual flow.
     final container = ProviderScope.containerOf(
       tester.element(find.byType(DownloadButton)),

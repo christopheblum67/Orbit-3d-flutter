@@ -31,7 +31,7 @@ void main() {
           'title': 'Emission',
         },
       ],
-    }, channel);
+    }, channel,);
     expect(programs, hasLength(2));
     expect(programs.first.channelId, 'guide-42');
     expect(programs.first.title, 'Journal du soir');
@@ -53,7 +53,7 @@ void main() {
       {'start_timestamp': 10, 'stop_timestamp': 10, 'title': 'Invalid'},
       {'start': 'not a date', 'end': '2024-01-01', 'title': 'Invalid'},
       {'start_timestamp': 10, 'stop_timestamp': 20, 'title': ''},
-    ], bare);
+    ], bare,);
     expect(result, hasLength(1));
     expect(result.single.channelId, '42');
     expect(parser.parseShortGuide(null, bare), isEmpty);

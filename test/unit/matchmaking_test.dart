@@ -297,7 +297,7 @@ void main() {
       );
       for (final favorites in [
         <String>[],
-        [' ', '']
+        [' ', ''],
       ]) {
         expect(
           profileAffinityWithSignals(

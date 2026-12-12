@@ -92,8 +92,8 @@ void main() {
               dateOfBirth: DateTime(2000),
               gender: 'male',
               favoriteGenres: const [],
-            )),
-      ]);
+            ),),
+      ],);
       addTearDown(container.dispose);
       final notifier = container.read(recentlyWatchedProvider.notifier);
       await Future<void>.delayed(Duration.zero);
@@ -103,7 +103,7 @@ void main() {
       expect(notifier.forType(ContentType.vod), isEmpty);
       expect(notifier.forType(ContentType.series), hasLength(1));
       expect((await service.loadForProfile('test_profile')).single.type,
-          ContentType.series);
+          ContentType.series,);
       expect(await service.loadForProfile('other_profile'), [otherProfile]);
     });
 

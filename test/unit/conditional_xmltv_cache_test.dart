@@ -7,9 +7,6 @@ import 'package:orbit_3d_flutter/services/api_service.dart';
 import 'package:orbit_3d_flutter/services/conditional_xmltv_cache.dart';
 
 class _RealHttpOverrides extends HttpOverrides {
-  @override
-  HttpClient createHttpClient(SecurityContext? context) =>
-      super.createHttpClient(context);
 }
 
 void main() {
@@ -31,12 +28,12 @@ void main() {
       if (headers.length == 1) {
         request.response.headers.set(HttpHeaders.etagHeader, '"guide-v1"');
         request.response.headers.set(
-            HttpHeaders.contentTypeHeader, 'text/xml; charset=iso-8859-1');
+            HttpHeaders.contentTypeHeader, 'text/xml; charset=iso-8859-1',);
         request.response.add(latin1.encode(
           '<tv><programme channel="fr" start="20261109070000 +0100" '
           'stop="20261109080000 +0100"><title>Émission</title>'
           '</programme></tv>',
-        ));
+        ),);
       } else {
         request.response.statusCode = HttpStatus.notModified;
       }
@@ -49,7 +46,7 @@ void main() {
       final second = await api.fetchXmltvForTest(url);
       expect(first.single.title, 'Émission');
       expect(second.single.title, 'Émission');
-    }, _RealHttpOverrides());
+    }, _RealHttpOverrides(),);
     expect(headers, [null, '"guide-v1"']);
     await cache.clear();
     expect(dir.listSync(), isEmpty);
@@ -131,7 +128,7 @@ void main() {
     expect(await fetch('a', (headers) async {
       expect(headers, {'If-Modified-Since': 'Wed, 21 Oct 2015 07:28:00 GMT'});
       return const XmltvResponse(statusCode: 304, vary: 'Accept');
-    }), '<tv/>');
+    }), '<tv/>',);
     expect(dir.listSync(), isEmpty);
   });
 
@@ -149,6 +146,6 @@ void main() {
     await HttpOverrides.runWithHttpOverrides(() async {
       expect(await api.fetchXmltvForTest(url), isEmpty);
       await expectLater(api.fetchXmltvForTest(url), throwsFormatException);
-    }, _RealHttpOverrides());
+    }, _RealHttpOverrides(),);
   });
 }

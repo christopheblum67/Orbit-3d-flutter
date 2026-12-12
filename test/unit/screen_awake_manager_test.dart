@@ -48,7 +48,7 @@ void main() {
       calls.add(enabled);
       if (calls.length == 1) await first.future;
       return true;
-    });
+    },);
     final video = Object();
     final radio = Object();
     manager.setActive(video, true);
@@ -68,7 +68,7 @@ void main() {
     final manager = ScreenAwakeManager(setScreenOn: (enabled) async {
       calls.add(enabled);
       return true;
-    });
+    },);
     final player = _AudioPlayer();
     final radio = RadioService(player: player, screenAwake: manager);
     await radio.play('https://example.test/radio');
@@ -96,7 +96,7 @@ void main() {
     final manager = ScreenAwakeManager(setScreenOn: (enabled) async {
       calls.add(enabled);
       return true;
-    });
+    },);
     final player = _AudioPlayer()..loadGate = Completer<Duration?>();
     final radio = RadioService(player: player, screenAwake: manager);
     final starting = radio.play('https://example.test/radio');

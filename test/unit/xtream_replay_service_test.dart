@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -73,11 +72,11 @@ void main() {
         data: {
           'epg_listings': [
             program(
-                DateTime(2026, 1, 1, 10), DateTime(2026, 1, 1, 11), 'Journal'),
+                DateTime(2026, 1, 1, 10), DateTime(2026, 1, 1, 11), 'Journal',),
           ],
         },
       );
-    });
+    },);
     final programs = await api.fetchChannelEpgPrograms(channel('123'));
     expect(requests, hasLength(1));
     expect(requests.single.queryParameters['action'], 'get_short_epg');
@@ -101,13 +100,13 @@ void main() {
             entry,
             entry,
             program(now.add(const Duration(hours: 1)),
-                now.add(const Duration(hours: 2)), 'Future'),
+                now.add(const Duration(hours: 2)), 'Future',),
             program(now.subtract(const Duration(days: 8)),
-                now.subtract(const Duration(days: 8, hours: -1)), 'Old'),
+                now.subtract(const Duration(days: 8, hours: -1)), 'Old',),
           ],
         },
       );
-    });
+    },);
     final result = await api.fetchChannelReplays(channel('123'));
     expect(actions, ['get_simple_data_table']);
     expect(result, hasLength(1));
@@ -132,28 +131,28 @@ void main() {
                     program(
                         now.subtract(const Duration(days: 16)),
                         now.subtract(const Duration(days: 16, hours: -1)),
-                        'Tres ancien programme'),
+                        'Tres ancien programme',),
                     program(now.subtract(const Duration(days: 6)),
                         now.subtract(const Duration(days: 6, hours: -1)),
-                        'Ancien programme'),
+                        'Ancien programme',),
                     program(now.subtract(const Duration(hours: 3)),
-                        now.subtract(const Duration(hours: 2)), 'Recent'),
+                        now.subtract(const Duration(hours: 2)), 'Recent',),
                     program(now.add(const Duration(hours: 1)),
-                        now.add(const Duration(hours: 2)), 'Future'),
+                        now.add(const Duration(hours: 2)), 'Future',),
                   ],
                 },
         );
-      });
+      },);
 
       final unknown = await api.fetchChannelReplays(channel('1', days: 0));
       expect(unknown.map((item) => item.title),
-          containsAll(['Tres ancien programme', 'Ancien programme', 'Recent']));
+          containsAll(['Tres ancien programme', 'Ancien programme', 'Recent']),);
       expect(unknown.map((item) => item.title), isNot(contains('Future')));
       final twoDays = await api.fetchChannelReplays(channel('1', days: 2));
       expect(twoDays.map((item) => item.title), ['Recent']);
       final sevenDays = await api.fetchChannelReplays(channel('1', days: 7));
       expect(sevenDays.map((item) => item.title),
-          containsAll(['Ancien programme', 'Recent']));
+          containsAll(['Ancien programme', 'Recent']),);
     });
   }
 
@@ -182,7 +181,7 @@ void main() {
               }
             : <dynamic>[],
       );
-    });
+    },);
     final result = await api.fetchChannelReplays(channel('1'));
     expect(actions, ['get_simple_data_table', 'get_short_epg']);
     expect(result.map((item) => item.title), ['Past', 'Past']);

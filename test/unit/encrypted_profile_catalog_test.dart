@@ -43,8 +43,8 @@ void main() {
     );
     expect(
         await catalog.save(
-            uid: 'account', passphrase: secret, snapshot: snapshot),
-        1);
+            uid: 'account', passphrase: secret, snapshot: snapshot,),
+        1,);
     expect(jsonEncode(backing.documents), isNot(contains('Alex')));
     final loaded = await catalog.load(uid: 'account', passphrase: secret);
     expect(loaded.profiles.keys, containsAll(['one', 'two']));

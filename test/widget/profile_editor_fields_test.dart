@@ -43,7 +43,7 @@ void main() {
       app.router.configuration.routes
           .whereType<GoRoute>()
           .firstWhere((route) => route.path == '/profile/edit/:id'),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -57,7 +57,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.tap(find.text('OPEN'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
@@ -182,7 +182,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.scrollUntilVisible(find.text('Aventure'), 250,
-          scrollable: scrollable);
+          scrollable: scrollable,);
       expect(find.text('Homme'), findsNothing);
       expect(find.text('Femme'), findsNothing);
       expect(find.text('Autre'), findsNothing);

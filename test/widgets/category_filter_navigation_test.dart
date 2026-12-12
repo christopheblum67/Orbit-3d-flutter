@@ -35,7 +35,7 @@ void main() {
           activeSubscriptionProvider.overrideWithValue(subscription),
           vodCategoryFilterProvider.overrideWith(_Filters.new),
           vodCategoriesProvider.overrideWith((ref) async =>
-              const [MediaCategory(id: 'films', name: 'Action')]),
+              const [MediaCategory(id: 'films', name: 'Action')],),
           seriesCategoriesProvider.overrideWith((ref) async => []),
           liveChannelsAllProvider.overrideWith((ref) async => []),
         ],
@@ -87,7 +87,7 @@ void main() {
           activeSubscriptionProvider.overrideWithValue(subscription),
           vodCategoryFilterProvider.overrideWith(_Filters.new),
           vodCategoriesProvider.overrideWith((ref) async =>
-              const [MediaCategory(id: 'films', name: 'Action')]),
+              const [MediaCategory(id: 'films', name: 'Action')],),
           seriesCategoriesProvider.overrideWith((ref) async => []),
           liveChannelsAllProvider.overrideWith((ref) async => []),
         ],
@@ -103,7 +103,7 @@ void main() {
     expect(find.text('Categories'), findsOneWidget);
     expect(find.text('Rescan categories'), findsOneWidget);
     expect(find.text('Settings for this subscription — Never scanned'),
-        findsOneWidget);
+        findsOneWidget,);
     final focus = tester.widget<Focus>(
       find.byWidgetPredicate(
         (widget) =>

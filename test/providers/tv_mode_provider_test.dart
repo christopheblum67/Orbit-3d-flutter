@@ -88,7 +88,7 @@ void main() {
         deviceType: DeviceType.tv,
         isTv: true,
         confidence: 1,
-      ));
+      ),);
       expect(changes, [false, true]);
       expect(container.read(tvModeProvider), isTrue);
       controller.reset();

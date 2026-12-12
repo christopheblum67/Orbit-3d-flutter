@@ -20,7 +20,7 @@ import 'package:orbit_3d_flutter/services/api_service.dart';
 class _Cache extends EPGDataCache {
   @override
   Future<List<EPGProgram>> loadFull(ApiService api,
-          {bool forceRefresh = false}) async =>
+          {bool forceRefresh = false,}) async =>
       [];
 }
 
@@ -78,12 +78,12 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: CatchUpScreen(channel: channel),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
-        theme.scaffoldBackgroundColor);
+        theme.scaffoldBackgroundColor,);
     expect(tester.widget<Text>(find.text(program.title)).style!.color,
-        theme.colorScheme.onSurface);
+        theme.colorScheme.onSurface,);
     expect(tester.takeException(), isNull);
   });
 
@@ -99,10 +99,10 @@ void main() {
         builder: (_, state) {
           final data = state.extra as PlayerRouteData;
           return Text('${data.contentType.name}:${data.streamUrl}',
-              textDirection: TextDirection.ltr);
+              textDirection: TextDirection.ltr,);
         },
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -120,13 +120,13 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
   }
 
   Future<void> selectProgram(WidgetTester tester) async {
     tester.widget<EpgGrid2DView>(find.byType(EpgGrid2DView)).onProgramTap!(
-        program, channel.name);
+        program, channel.name,);
     await tester.pumpAndSettle();
   }
 
@@ -140,7 +140,7 @@ void main() {
     );
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => CatchUpScreen(channel: channel)),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -153,7 +153,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(find.widgetWithText(ChoiceChip, 'Jan 2'), findsOneWidget);
   });
@@ -163,11 +163,11 @@ void main() {
     await open(tester);
     await selectProgram(tester);
     await tester.tap(find.text(
-        AppLocalizations.of(tester.element(find.byType(EpgScreen))).watchLive));
+        AppLocalizations.of(tester.element(find.byType(EpgScreen))).watchLive,),);
     await tester.pumpAndSettle();
     expect(
         find.text('${PlaybackContentType.live.name}:http://example.test/live'),
-        findsOneWidget);
+        findsOneWidget,);
   });
 
   testWidgets('program sheet opens replay player', (tester) async {
@@ -177,8 +177,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(
         find.text(
-            '${PlaybackContentType.replay.name}:http://example.test/replay'),
-        findsOneWidget);
+            '${PlaybackContentType.replay.name}:http://example.test/replay',),
+        findsOneWidget,);
   });
 
   testWidgets('program sheet opens catch-up and starts its replay',
@@ -192,7 +192,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
         find.text(
-            '${PlaybackContentType.replay.name}:http://example.test/replay'),
-        findsOneWidget);
+            '${PlaybackContentType.replay.name}:http://example.test/replay',),
+        findsOneWidget,);
   });
 }

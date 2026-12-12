@@ -13,12 +13,11 @@ import 'package:orbit_3d_flutter/models/epg_program.dart';
 import 'package:orbit_3d_flutter/providers/favorites_provider.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
 import 'package:orbit_3d_flutter/services/api_service.dart';
-import 'package:orbit_3d_flutter/services/epg_data_cache.dart';
 
 class _EmptyEpgCache extends EPGDataCache {
   @override
   Future<List<EPGProgram>> loadFull(ApiService api,
-          {bool forceRefresh = false}) async =>
+          {bool forceRefresh = false,}) async =>
       [];
 }
 
@@ -54,7 +53,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pump();
     unawaited(router.push('/player'));
     await tester.pumpAndSettle();
@@ -86,8 +85,8 @@ void main() {
         lastRefreshTimestampProvider.overrideWithBuild((ref, notifier) => null),
         liveChannelsProvider.overrideWith((ref) async => [
               Channel(
-                  id: '1', name: 'Test', logoUrl: '', streamUrl: '', group: ''),
-            ]),
+                  id: '1', name: 'Test', logoUrl: '', streamUrl: '', group: '',),
+            ],),
         moviesProvider.overrideWith((ref) async => []),
         seriesProvider.overrideWith((ref) async => []),
         radioChannelsProvider.overrideWith((ref) async => []),
@@ -100,7 +99,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 300));
     }
@@ -112,7 +111,7 @@ void main() {
       (tester) async {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     addTearDown(() => tester.binding
-        .handleAppLifecycleStateChanged(AppLifecycleState.resumed));
+        .handleAppLifecycleStateChanged(AppLifecycleState.resumed),);
     final pending = Completer<List<Channel>>();
     var loads = 0;
     final router = GoRouter(
@@ -140,7 +139,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pump();
     expect(find.byType(RefreshProgressScreen), findsNothing);
     expect(loads, 0);
@@ -159,7 +158,7 @@ void main() {
   testWidgets('does not open refresh over a player and retries after return',
       (tester) async {
     addTearDown(() => tester.binding
-        .handleAppLifecycleStateChanged(AppLifecycleState.resumed));
+        .handleAppLifecycleStateChanged(AppLifecycleState.resumed),);
     final pending = Completer<List<Channel>>();
     var loads = 0;
     DateTime? lastRefresh = DateTime.now();
@@ -194,7 +193,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     unawaited(router.push('/player'));
     await tester.pumpAndSettle();

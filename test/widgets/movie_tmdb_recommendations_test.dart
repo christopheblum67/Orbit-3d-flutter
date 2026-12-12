@@ -87,7 +87,7 @@ void main() {
           return const Scaffold(body: Text('Player'));
         },
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -104,7 +104,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(find.text('Film retrouvé'), findsWidgets);
     await tester.tap(find.text('Démarrer'));
@@ -129,7 +129,7 @@ void main() {
         tmdbId: 42,
         trailerUrl: 'https://example.test/trailer',
         cast: [
-          Actor(id: '1', name: 'Acteur test', character: '', profilePath: '')
+          Actor(id: '1', name: 'Acteur test', character: '', profilePath: ''),
         ],
       );
       final router = GoRouter(routes: [
@@ -140,12 +140,12 @@ void main() {
             autofocus: true,
             onPressed: () => context.push('/movie'),
             child: const Text('Open'),
-          )),
+          ),),
         ),
         GoRoute(
             path: '/movie',
-            builder: (_, __) => MovieDetailScreen(movie: movie)),
-      ]);
+            builder: (_, __) => MovieDetailScreen(movie: movie),),
+      ],);
       addTearDown(router.dispose);
       await tester.pumpWidget(ProviderScope(
         overrides: [
@@ -167,19 +167,19 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           routerConfig: router,
         ),
-      ));
+      ),);
       await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.select);
       await tester.pumpAndSettle();
       final playback = find.text(hasProgress ? 'Reprendre' : 'Démarrer');
       expect(Focus.of(tester.element(playback)).hasPrimaryFocus, isTrue,
-          reason: 'playback button is focused automatically on opening');
+          reason: 'playback button is focused automatically on opening',);
       expect(tester.getRect(playback).bottom, lessThanOrEqualTo(540));
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pumpAndSettle();
       expect(
           Focus.of(tester.element(find.text('Bande-annonce'))).hasPrimaryFocus,
-          isTrue);
+          isTrue,);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.pumpAndSettle();
       expect(Focus.of(tester.element(playback)).hasPrimaryFocus, isFalse);
@@ -197,11 +197,11 @@ void main() {
           autofocus: true,
           onPressed: () => context.push('/movie'),
           child: const Text('Open'),
-        )),
+        ),),
       ),
       GoRoute(
-          path: '/movie', builder: (_, __) => MovieDetailScreen(movie: movie)),
-    ]);
+          path: '/movie', builder: (_, __) => MovieDetailScreen(movie: movie),),
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -217,16 +217,16 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pump(const Duration(milliseconds: 300));
     loaded.complete(MovieDetail.fromMovie(movie).copyWith(cast: [
       Actor(id: '1', name: 'Acteur test', character: '', profilePath: ''),
-    ]));
+    ],),);
     await tester.pumpAndSettle();
     expect(Focus.of(tester.element(find.text('Démarrer'))).hasPrimaryFocus,
-        isTrue);
+        isTrue,);
   });
 
   for (final timing in ['existing', 'before', 'after']) {
@@ -242,8 +242,8 @@ void main() {
         GoRoute(path: '/', builder: (_, __) => MovieDetailScreen(movie: movie)),
         GoRoute(
             path: '/player',
-            builder: (_, __) => const Scaffold(body: Text('Player'))),
-      ]);
+            builder: (_, __) => const Scaffold(body: Text('Player')),),
+      ],);
       addTearDown(router.dispose);
       await tester.pumpWidget(ProviderScope(
         overrides: [
@@ -261,7 +261,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           routerConfig: router,
         ),
-      ));
+      ),);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Démarrer'));
       await tester.pumpAndSettle();
@@ -273,7 +273,7 @@ void main() {
         expect(
           tester
               .widget<MediaActionButton>(
-                  find.widgetWithText(MediaActionButton, 'Reprendre'))
+                  find.widgetWithText(MediaActionButton, 'Reprendre'),)
               .onPressed,
           isNull,
         );
@@ -281,7 +281,7 @@ void main() {
         await tester.pumpAndSettle();
       }
       expect(Focus.of(tester.element(find.text('Reprendre'))).hasPrimaryFocus,
-          isTrue);
+          isTrue,);
     });
   }
 
@@ -297,7 +297,7 @@ void main() {
       if (hasProgress) progress.updateProgress();
       final detail = MovieDetail.fromMovie(movie).copyWith(cast: [
         Actor(id: '1', name: 'Acteur test', character: '', profilePath: ''),
-      ]);
+      ],);
       final router = GoRouter(routes: [
         GoRoute(
           path: '/',
@@ -305,12 +305,12 @@ void main() {
               body: TextButton(
             onPressed: () => context.push('/movie'),
             child: const Text('Open'),
-          )),
+          ),),
         ),
         GoRoute(
             path: '/movie',
-            builder: (_, __) => MovieDetailScreen(movie: movie)),
-      ]);
+            builder: (_, __) => MovieDetailScreen(movie: movie),),
+      ],);
       addTearDown(router.dispose);
       await tester.pumpWidget(ProviderScope(
         overrides: [
@@ -327,7 +327,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           routerConfig: router,
         ),
-      ));
+      ),);
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
       final headerButtons = find.descendant(
@@ -347,13 +347,13 @@ void main() {
         await tester.pumpAndSettle();
         final target = find.text(hasProgress ? 'Reprendre' : 'Démarrer');
         expect(Focus.of(tester.element(target)).hasPrimaryFocus, isTrue,
-            reason: 'header icon ${button.icon}');
+            reason: 'header icon ${button.icon}',);
         expect(tester.getRect(target).bottom, lessThanOrEqualTo(360));
       }
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.pumpAndSettle();
       expect(
-          Focus.of(tester.element(find.text('Acteur test'))).hasFocus, isTrue);
+          Focus.of(tester.element(find.text('Acteur test'))).hasFocus, isTrue,);
     });
   }
 
@@ -368,7 +368,7 @@ void main() {
       tmdbId: tmdbId,
       genre: genre,
       cast: [
-        Actor(id: '1', name: 'Acteur test', character: '', profilePath: '')
+        Actor(id: '1', name: 'Acteur test', character: '', profilePath: ''),
       ],
     );
     final router = GoRouter(routes: [
@@ -378,7 +378,7 @@ void main() {
         builder: (_, state) =>
             Text('Catalogue ${state.uri.queryParameters['id']}'),
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -401,10 +401,10 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.drag(
-        find.byType(SingleChildScrollView).first, const Offset(0, -600));
+        find.byType(SingleChildScrollView).first, const Offset(0, -600),);
     await tester.pumpAndSettle();
   }
 
@@ -412,7 +412,7 @@ void main() {
       (tester) async {
     await pumpPage(tester, tmdbId: 42, load: () async => [recommendation]);
     expect(tester.getTopLeft(find.text('Recommandations TMDB')).dy,
-        greaterThan(tester.getTopLeft(find.text('Distribution')).dy));
+        greaterThan(tester.getTopLeft(find.text('Distribution')).dy),);
     final card = find.text('Film recommandé');
     Focus.of(tester.element(card)).requestFocus();
     await tester.pump();
@@ -426,11 +426,11 @@ void main() {
       (tester) async {
     await pumpPage(tester, tmdbId: 42, load: () async => []);
     expect(
-        find.text('Aucune recommandation TMDB pour ce film.'), findsOneWidget);
+        find.text('Aucune recommandation TMDB pour ce film.'), findsOneWidget,);
     await tester.pumpWidget(const SizedBox());
     await pumpPage(tester, tmdbId: 0, load: () async => [recommendation]);
     expect(find.text('Recommandations TMDB indisponibles pour ce film.'),
-        findsOneWidget);
+        findsOneWidget,);
   });
 
   testWidgets('recommendation opens by touch', (tester) async {
@@ -453,7 +453,7 @@ void main() {
             year: 2020,
             genre: '',
             rating: 0,
-            categoryId: ''),
+            categoryId: '',),
       ],
     );
     await tester.tap(find.text('Film recommandé'));
@@ -493,23 +493,23 @@ void main() {
         load: () async => [
               recommendation,
               secondRecommendation,
-            ]);
+            ],);
     Focus.of(tester.element(find.text('Film recommandé'))).requestFocus();
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
     expect(
-        Focus.of(tester.element(find.text('Deuxième film'))).hasFocus, isTrue);
+        Focus.of(tester.element(find.text('Deuxième film'))).hasFocus, isTrue,);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
     expect(Focus.of(tester.element(find.text('Deuxième film'))).hasPrimaryFocus,
-        isTrue);
+        isTrue,);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pumpAndSettle();
     expect(
         Focus.of(tester.element(find.text('Film recommandé'))).hasPrimaryFocus,
-        isTrue);
+        isTrue,);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
@@ -523,9 +523,9 @@ void main() {
     await pumpPage(tester, tmdbId: 42, load: () async {
       if (++attempts == 1) throw StateError('offline');
       return [recommendation];
-    });
+    },);
     expect(find.text('Impossible de charger les recommandations TMDB.'),
-        findsOneWidget);
+        findsOneWidget,);
     await tester.tap(find.text('Réessayer'));
     await tester.pumpAndSettle();
     expect(find.text('Film recommandé'), findsOneWidget);

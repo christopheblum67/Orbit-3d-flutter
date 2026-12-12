@@ -85,7 +85,7 @@ FocusNode _trackFocus(WidgetTester tester, String label) {
 }
 
 Future<void> _expectTranslucentPanel(
-    WidgetTester tester, GlobalKey key, Rect panel) async {
+    WidgetTester tester, GlobalKey key, Rect panel,) async {
   await tester.runAsync(() async {
     final boundary =
         key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -127,7 +127,7 @@ void main() {
         eventType: VideoEventType.initialized,
         duration: Duration.zero,
         size: const Size(16, 9),
-      ));
+      ),);
       await initialized;
       final screenKey = GlobalKey();
       await tester.pumpWidget(ProviderScope(
@@ -153,7 +153,7 @@ void main() {
             ),
           ),
         ),
-      ));
+      ),);
       await tester.sendKeyEvent(LogicalKeyboardKey.select);
       await tester.pumpAndSettle();
       final sheet = find.byType(StreamDetailsSheet);
@@ -161,7 +161,7 @@ void main() {
       final lists = find.descendant(of: sheet, matching: find.byType(ListView));
       expect(lists, findsNWidgets(3));
       expect(tester.getRect(lists.last).right,
-          lessThanOrEqualTo(sheetRect.right + 0.1));
+          lessThanOrEqualTo(sheetRect.right + 0.1),);
       expect(sheetRect.height, lessThanOrEqualTo(540 * 0.55 + 0.1));
       if (!manyTracks) expect(sheetRect.height, lessThan(540 * 0.55));
       final material = tester.widget<Material>(
@@ -209,7 +209,7 @@ void main() {
       eventType: VideoEventType.initialized,
       duration: Duration.zero,
       size: const Size(16, 9),
-    ));
+    ),);
     await initialized;
 
     final container = ProviderContainer();
@@ -241,7 +241,7 @@ void main() {
           ),
         ),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(find.text('Embedded subtitles'), findsOneWidget);
     expect(find.text('EN · Forced · Embedded'), findsOneWidget);
@@ -274,7 +274,7 @@ void main() {
         eventType: VideoEventType.initialized,
         duration: Duration.zero,
         size: const Size(16, 9),
-      ));
+      ),);
       await initialized;
 
       final screenKey = GlobalKey();
@@ -301,7 +301,7 @@ void main() {
             ),
           ),
         ),
-      ));
+      ),);
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
 
@@ -318,7 +318,7 @@ void main() {
       expect(dialogWidget.surfaceTintColor, Colors.transparent);
       expect(dialogWidget.elevation, 0);
       final tiles = find.descendant(
-          of: find.byType(StreamDetailsSheet), matching: find.byType(ListTile));
+          of: find.byType(StreamDetailsSheet), matching: find.byType(ListTile),);
       for (final tile in tester.widgetList<ListTile>(tiles)) {
         expect(tile.tileColor, Colors.transparent);
         expect(tile.selectedTileColor, Colors.transparent);
@@ -341,7 +341,7 @@ void main() {
         expect(rects[1].right, lessThanOrEqualTo(rects[2].left));
       } else {
         expect(find.byKey(const ValueKey('stream-details-portrait')),
-            findsOneWidget);
+            findsOneWidget,);
       }
       _trackFocus(tester, 'Piste 0').requestFocus();
       await tester.pump();
@@ -400,7 +400,7 @@ void main() {
       eventType: VideoEventType.initialized,
       duration: Duration.zero,
       size: const Size(16, 9),
-    ));
+    ),);
     await initialized;
     final container = ProviderContainer();
     addTearDown(container.dispose);
@@ -438,7 +438,7 @@ void main() {
           ),
         ),
       ),
-    ));
+    ),);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     _trackFocus(tester, 'Piste 0').requestFocus();
@@ -458,7 +458,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(container.read(subtitleControllerProvider).activeEmbeddedTrackId,
-        'sub');
+        'sub',);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pumpAndSettle();
     expect(_trackFocus(tester, 'HD').hasPrimaryFocus, isTrue);
@@ -499,7 +499,7 @@ void main() {
         eventType: VideoEventType.initialized,
         duration: Duration.zero,
         size: const Size(16, 9),
-      ));
+      ),);
       await initialized;
       await tester.pumpWidget(ProviderScope(
         child: MaterialApp(
@@ -524,7 +524,7 @@ void main() {
             ),
           ),
         ),
-      ));
+      ),);
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
       final wideLandscape = size.width > size.height;

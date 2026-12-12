@@ -16,10 +16,10 @@ void main() {
         home:
             Scaffold(body: SingleChildScrollView(child: MemorySettingsPanel())),
       ),
-    ));
+    ),);
     expect(find.text('Memory and cache'), findsOneWidget);
     expect(find.textContaining('global history'), findsOneWidget);
     expect(
-        find.textContaining('cached files on disk are kept'), findsOneWidget);
+        find.textContaining('cached files on disk are kept'), findsOneWidget,);
   });
 }

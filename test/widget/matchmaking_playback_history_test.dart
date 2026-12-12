@@ -77,7 +77,7 @@ void main() {
               ),
               child: const Text('series'),
             ),
-          ]),
+          ],),
         ),
       ),
       GoRoute(
@@ -98,7 +98,7 @@ void main() {
           return const Text('series detail');
         },
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -116,7 +116,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.tap(find.text('movie'));
     await tester.pumpAndSettle();
     expect(find.byType(MovieDetailScreen), findsOneWidget);

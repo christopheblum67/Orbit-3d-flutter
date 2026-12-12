@@ -99,7 +99,7 @@ void main() {
             return const Scaffold(body: Text('Player'));
           },
         ),
-      ]);
+      ],);
       addTearDown(router.dispose);
       await tester.pumpWidget(ProviderScope(
         overrides: [
@@ -114,11 +114,11 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           routerConfig: router,
         ),
-      ));
+      ),);
       await tester.pumpAndSettle();
       if (timing == 'existing') {
         expect(Focus.of(tester.element(find.text('Reprendre'))).hasPrimaryFocus,
-            isTrue);
+            isTrue,);
       }
       await tester.tap(find.text('Démarrer'));
       await tester.pumpAndSettle();
@@ -133,12 +133,12 @@ void main() {
       expect(
         tester
             .widget<MediaActionButton>(
-                find.widgetWithText(MediaActionButton, 'Reprendre'))
+                find.widgetWithText(MediaActionButton, 'Reprendre'),)
             .onPressed,
         isNotNull,
       );
       expect(Focus.of(tester.element(find.text('Reprendre'))).hasPrimaryFocus,
-          isTrue);
+          isTrue,);
       await tester.sendKeyEvent(LogicalKeyboardKey.select);
       await tester.pumpAndSettle();
       expect(opened?.initialPositionMs, 120000);
@@ -246,7 +246,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
     expect(
-        Focus.of(tester.element(find.text('Réinitialiser'))).hasFocus, isTrue);
+        Focus.of(tester.element(find.text('Réinitialiser'))).hasFocus, isTrue,);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pumpAndSettle();
     expect(Focus.of(tester.element(find.text('Annuler'))).hasFocus, isTrue);

@@ -65,13 +65,13 @@ void main() {
     expect(promptText.textAlign, TextAlign.center);
     expect(promptText.style?.color, Colors.redAccent);
     expect(promptText.style!.fontSize!,
-        greaterThan(Theme.of(tester.element(prompt)).textTheme.bodyMedium!.fontSize!));
+        greaterThan(Theme.of(tester.element(prompt)).textTheme.bodyMedium!.fontSize!),);
     expect(
       tester.getCenter(prompt).dx,
       closeTo(tester.getSize(find.byType(Scaffold).first).width / 2, 1),
     );
     expect(tester.getBottomLeft(prompt).dy,
-        lessThan(tester.getTopLeft(find.byType(ProfileAvatar).first).dy));
+        lessThan(tester.getTopLeft(find.byType(ProfileAvatar).first).dy),);
     expect(
       find.text('Arrows + OK to navigate · Tap a card to select'),
       findsOneWidget,

@@ -53,7 +53,7 @@ void main() {
             ),
           ),
         ),
-      ));
+      ),);
 
       Color? textColor(Finder finder) =>
           tester.widget<Text>(finder).style?.color;
@@ -65,14 +65,14 @@ void main() {
       expect(textColor(clockTexts.at(1)), theme.colorScheme.onSurfaceVariant);
       expect(textColor(find.text('Actor name')), theme.colorScheme.onSurface);
       expect(textColor(find.text('Character name')),
-          theme.colorScheme.onSurfaceVariant);
+          theme.colorScheme.onSurfaceVariant,);
       expect(textColor(find.text('Crew name')), theme.colorScheme.onSurface);
       expect(
-          textColor(find.text('Director')), theme.colorScheme.onSurfaceVariant);
+          textColor(find.text('Director')), theme.colorScheme.onSurfaceVariant,);
       expect(textColor(find.textContaining('global history')),
-          theme.colorScheme.onSurfaceVariant);
+          theme.colorScheme.onSurfaceVariant,);
       expect(textColor(find.textContaining('cached files on disk are kept')),
-          theme.colorScheme.onSurfaceVariant);
+          theme.colorScheme.onSurfaceVariant,);
     });
   }
 }

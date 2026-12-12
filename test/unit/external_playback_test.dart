@@ -54,7 +54,7 @@ void main() {
       isTrue,
     );
     expect(calls.last.arguments,
-        {'url': 'url', 'engine': 'vlc', 'session': 7, 'positionMs': 12000});
+        {'url': 'url', 'engine': 'vlc', 'session': 7, 'positionMs': 12000},);
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     expect(
       await launchExternalPlayback(engine: PlayerEngine.mxPlayer, url: 'url'),

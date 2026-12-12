@@ -100,21 +100,21 @@ void main() {
     final other = Uint8List.fromList(utf8.encode('[{"id":"a"},{"id":"c"}]'));
     final items = [_movie('a', 'A'), _movie('b', 'B')];
     await db.replaceMovies(
-        sub, CatalogDb.signatureOf(bytes, items.length), items);
+        sub, CatalogDb.signatureOf(bytes, items.length), items,);
     expect(await db.matchesCompleteSource(CatalogKind.vod, sub, bytes), isTrue);
     final digest = sha256.convert(bytes).toString();
     expect(
-        await db.matchesCompleteDigest(CatalogKind.vod, sub, digest), isTrue);
+        await db.matchesCompleteDigest(CatalogKind.vod, sub, digest), isTrue,);
     expect(
         await db.matchesCompleteDigest(
-            CatalogKind.vod, sub, sha256.convert(other).toString()),
-        isFalse);
+            CatalogKind.vod, sub, sha256.convert(other).toString(),),
+        isFalse,);
     expect(
-        await db.matchesCompleteSource(CatalogKind.vod, sub, other), isFalse);
+        await db.matchesCompleteSource(CatalogKind.vod, sub, other), isFalse,);
     expect(await db.matchesCompleteSource(CatalogKind.series, sub, bytes),
-        isFalse);
+        isFalse,);
     expect(await db.matchesCompleteSource(CatalogKind.vod, 'another', bytes),
-        isFalse);
+        isFalse,);
     final duplicates = [_movie('a', 'A'), _movie('a', 'A2')];
     await db.replaceMovies(
       sub,
@@ -122,9 +122,9 @@ void main() {
       duplicates,
     );
     expect(
-        await db.matchesCompleteSource(CatalogKind.vod, sub, bytes), isFalse);
+        await db.matchesCompleteSource(CatalogKind.vod, sub, bytes), isFalse,);
     expect(
-        await db.matchesCompleteDigest(CatalogKind.vod, sub, digest), isFalse);
+        await db.matchesCompleteDigest(CatalogKind.vod, sub, digest), isFalse,);
   });
 
   test('full catalog batches retain descriptions, order and filters', () async {
@@ -166,7 +166,7 @@ void main() {
           changed = true;
           final replacement = [_movie('new', 'New')];
           await db.replaceMovies(
-              sub, signature('new', replacement.length), replacement);
+              sub, signature('new', replacement.length), replacement,);
         }
       },
     );
@@ -197,7 +197,7 @@ void main() {
       for (var i = 0; i < 1002; i++)
         _movie('$i', 'Film $i',
             category: i == 500 ? 'blocked' : 'visible',
-            description: i == 700 ? 'Scène gore' : 'description'),
+            description: i == 700 ? 'Scène gore' : 'description',),
     ];
     final bytes = Uint8List.fromList(utf8.encode('compact test'));
     await db.replaceMovies(
@@ -220,20 +220,20 @@ void main() {
     expect(compact.first.containerExtension, 'mkv');
     expect(compact.last.id, '1001');
     expect(compact.any((item) => {'500', '700', '800'}.contains(item.id)),
-        isFalse);
+        isFalse,);
     expect(
         compact.map((item) => item.id),
         orderedEquals([
           for (var i = 0; i < 1002; i++)
             if (i != 500 && i != 700 && i != 800) '$i',
-        ]));
+        ]),);
   });
 
   test('compact catalog rejects an incomplete generation', () async {
     final bytes = Uint8List.fromList(utf8.encode('duplicate test'));
     final items = [_movie('a', 'First'), _movie('a', 'Second')];
     await db.replaceMovies(
-        sub, CatalogDb.signatureOf(bytes, items.length), items);
+        sub, CatalogDb.signatureOf(bytes, items.length), items,);
     expect(await db.compactMovies(sub, filter: const CatalogFilter()), isNull);
   });
 
@@ -268,7 +268,7 @@ void main() {
     ];
     final bytes = Uint8List.fromList(utf8.encode('catalog'));
     await db.replaceMovies(
-        sub, CatalogDb.signatureOf(bytes, items.length), items);
+        sub, CatalogDb.signatureOf(bytes, items.length), items,);
     final candidates = await db.moviesNeedingEnrichment(
       sub,
       filter: const CatalogFilter(
@@ -332,18 +332,18 @@ void main() {
             (await db.queryMovies(sub, filter: filter))
                 .map((m) => m.id)
                 .toSet(),
-            expectedMovies);
+            expectedMovies,);
         expect(
             (await db.querySeries(sub, filter: filter))
                 .map((s) => s.id)
                 .toSet(),
-            expectedSeries);
+            expectedSeries,);
         expect(await db.count(CatalogKind.vod, sub, filter: filter),
-            expectedMovies.length);
+            expectedMovies.length,);
         final counts =
             await db.categoryCounts(CatalogKind.vod, sub, filter: filter);
         expect(
-            counts.values.fold<int>(0, (a, b) => a + b), expectedMovies.length);
+            counts.values.fold<int>(0, (a, b) => a + b), expectedMovies.length,);
       }
     }
   });
@@ -361,7 +361,7 @@ void main() {
             profilePath: '/actor',
             order: 2,
             isGuestStar: true,
-            source: ActorSource.tmdb),
+            source: ActorSource.tmdb,),
       ],
       crew: [
         CrewMember(
@@ -370,7 +370,7 @@ void main() {
             job: 'Director',
             department: 'Directing',
             profilePath: '/crew',
-            order: 1),
+            order: 1,),
       ],
       keywords: ['mot'],
       runtime: 120,
@@ -399,7 +399,7 @@ void main() {
             title: 'Épisode',
             season: 1,
             episodeNumber: 2,
-            streamId: 'raw-reference'),
+            streamId: 'raw-reference',),
       ],
       lastModifiedDate: DateTime.utc(2024),
     );
@@ -669,7 +669,7 @@ void main() {
       [CatalogKind.vod.index, 'key', 72],
     );
     expect(
-        plan.map((row) => row['detail']).join(), contains('idx_items_title'));
+        plan.map((row) => row['detail']).join(), contains('idx_items_title'),);
   });
 
   test('suppression après remplacement retire le catalogue actif', () async {
@@ -824,7 +824,7 @@ void main() {
     expect(CatalogDb.signatureOf(a, 3), CatalogDb.signatureOf(a, 3));
     expect(CatalogDb.signatureOf(a, 3), isNot(CatalogDb.signatureOf(b, 3)));
     expect(
-        CatalogDb.signatureOf(a, 3), isNot(CatalogDb.signatureOf(middle, 3)));
+        CatalogDb.signatureOf(a, 3), isNot(CatalogDb.signatureOf(middle, 3)),);
     expect(CatalogDb.signatureOf(a, 3), isNot(CatalogDb.signatureOf(a, 4)));
   });
 
@@ -843,14 +843,14 @@ void main() {
       sub,
       oldSignature,
       [
-        Series.fromMap({'series_id': 'old', 'name': 'Ancienne'})
+        Series.fromMap({'series_id': 'old', 'name': 'Ancienne'}),
       ],
     );
     await db.syncSeries(
       sub,
       newSignature,
       [
-        Series.fromMap({'series_id': 'new', 'name': 'Nouvelle'})
+        Series.fromMap({'series_id': 'new', 'name': 'Nouvelle'}),
       ],
     );
     expect((await db.querySeries(sub)).single.id, 'new');
@@ -881,6 +881,6 @@ void main() {
     );
     expect(next.single.id, 'added');
     expect(next.single.catalogSortDate!.millisecondsSinceEpoch,
-        added.addedDate!.millisecondsSinceEpoch);
+        added.addedDate!.millisecondsSinceEpoch,);
   });
 }

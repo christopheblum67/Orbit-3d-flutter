@@ -84,7 +84,7 @@ void main() {
     );
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const BrowseScreen()),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -104,7 +104,7 @@ void main() {
                   year: 2024,
                   genre: '',
                   rating: 2,
-                  categoryId: ''),
+                  categoryId: '',),
               MovieCompact(
                   id: 'b',
                   title: 'B',
@@ -112,7 +112,7 @@ void main() {
                   year: 2024,
                   genre: '',
                   rating: 9,
-                  categoryId: ''),
+                  categoryId: '',),
               MovieCompact(
                   id: 'c',
                   title: 'C',
@@ -120,8 +120,8 @@ void main() {
                   year: 2024,
                   genre: '',
                   rating: 9,
-                  categoryId: ''),
-            ]),
+                  categoryId: '',),
+            ],),
         seriesCompactProvider.overrideWith((ref) async => const [
               SeriesCompact(
                   id: 'a',
@@ -130,7 +130,7 @@ void main() {
                   year: 2024,
                   genre: '',
                   rating: 2,
-                  categoryId: ''),
+                  categoryId: '',),
               SeriesCompact(
                   id: 'b',
                   title: 'B',
@@ -138,7 +138,7 @@ void main() {
                   year: 2024,
                   genre: '',
                   rating: 9,
-                  categoryId: ''),
+                  categoryId: '',),
               SeriesCompact(
                   id: 'c',
                   title: 'C',
@@ -146,8 +146,8 @@ void main() {
                   year: 2024,
                   genre: '',
                   rating: 9,
-                  categoryId: ''),
-            ]),
+                  categoryId: '',),
+            ],),
       ],
       child: MaterialApp.router(
         routerConfig: router,
@@ -155,7 +155,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Sort'));
     await tester.pumpAndSettle();
@@ -170,7 +170,7 @@ void main() {
       }
       expect(cards().map((c) => c.title), ['C', 'B', 'A']);
       expect(
-          cards().first.matchPercent, greaterThan(cards().last.matchPercent!));
+          cards().first.matchPercent, greaterThan(cards().last.matchPercent!),);
       await tester.tap(find.byTooltip('Descending order'));
       await tester.pumpAndSettle();
       expect(cards().map((c) => c.title), ['A', 'C', 'B']);
@@ -196,7 +196,7 @@ void main() {
                 posterPath: '',
                 overview: 'A sample synopsis.',
               ),
-            ]),
+            ],),
         flixPatrolTvProvider.overrideWith((ref) async => []),
         moviesCompactProvider.overrideWith((ref) async => const []),
         activeSubscriptionProvider.overrideWithValue(null),
@@ -209,16 +209,16 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: RankingsView()),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Unmatched title'));
     await tester.pumpAndSettle();
     final sheet = find.byType(BottomSheet);
     expect(find.descendant(of: sheet, matching: find.text('Unmatched title')),
-        findsOneWidget);
+        findsOneWidget,);
     expect(
         find.descendant(of: sheet, matching: find.text('A sample synopsis.')),
-        findsOneWidget);
+        findsOneWidget,);
     expect(find.textContaining('active subscription'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -232,20 +232,20 @@ void main() {
     final opened = <String>[];
     final router = GoRouter(routes: [
       GoRoute(
-          path: '/', builder: (_, __) => const Scaffold(body: RankingsView())),
+          path: '/', builder: (_, __) => const Scaffold(body: RankingsView()),),
       GoRoute(
           path: '/vod/detail',
           builder: (_, state) {
             opened.add('movie:${state.uri.queryParameters['id']}');
             return const Scaffold();
-          }),
+          },),
       GoRoute(
           path: '/series/detail',
           builder: (_, state) {
             opened.add('series:${state.uri.queryParameters['id']}');
             return const Scaffold();
-          }),
-    ]);
+          },),
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -265,8 +265,8 @@ void main() {
                   year: 2020,
                   genre: '',
                   rating: 0,
-                  categoryId: ''),
-            ]),
+                  categoryId: '',),
+            ],),
         seriesCompactProvider.overrideWith((ref) async => const [
               SeriesCompact(
                   id: 'series/1',
@@ -275,15 +275,15 @@ void main() {
                   year: 2020,
                   genre: '',
                   rating: 0,
-                  categoryId: ''),
-            ]),
+                  categoryId: '',),
+            ],),
         flixPatrolMoviesProvider.overrideWith((ref) async => const [
               TmdbRankEntry(tmdbId: 1, title: 'Movie match', posterPath: ''),
-            ]),
+            ],),
         flixPatrolTvProvider.overrideWith((ref) async => const [
               TmdbRankEntry(
-                  tmdbId: 2, title: 'Series match', posterPath: '', isTv: true),
-            ]),
+                  tmdbId: 2, title: 'Series match', posterPath: '', isTv: true,),
+            ],),
       ],
       child: MaterialApp.router(
         routerConfig: router,
@@ -291,7 +291,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Movie match'));
     await tester.pumpAndSettle();
@@ -310,14 +310,14 @@ void main() {
     var navigated = false;
     final router = GoRouter(routes: [
       GoRoute(
-          path: '/', builder: (_, __) => const Scaffold(body: RankingsView())),
+          path: '/', builder: (_, __) => const Scaffold(body: RankingsView()),),
       GoRoute(
           path: '/vod/detail',
           builder: (_, __) {
             navigated = true;
             return const Scaffold();
-          }),
-    ]);
+          },),
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -328,7 +328,7 @@ void main() {
         moviesCompactProvider.overrideWith((ref) => pending.future),
         flixPatrolMoviesProvider.overrideWith((ref) async => const [
               TmdbRankEntry(tmdbId: 1, title: 'Pending', posterPath: ''),
-            ]),
+            ],),
         flixPatrolTvProvider.overrideWith((ref) async => []),
       ],
       child: MaterialApp.router(
@@ -337,7 +337,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Pending'));
     await tester.pump();
@@ -353,7 +353,7 @@ void main() {
           year: 2020,
           genre: '',
           rating: 0,
-          categoryId: 'hidden'),
+          categoryId: 'hidden',),
     ]);
     await tester.pumpAndSettle();
     expect(navigated, isFalse);
@@ -365,7 +365,7 @@ void main() {
     final now = DateTime.now();
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const BrowseScreen()),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -388,7 +388,7 @@ void main() {
                 pegi: '12',
                 addedDate: now,
               ),
-            ]),
+            ],),
         seriesCompactProvider.overrideWith((ref) async => [
               SeriesCompact(
                 id: 's',
@@ -401,7 +401,7 @@ void main() {
                 pegi: '16',
                 addedDate: now,
               ),
-            ]),
+            ],),
       ],
       child: MaterialApp.router(
         routerConfig: router,
@@ -409,7 +409,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     var card = tester.widget<MediaCard>(find.byType(MediaCard));
     expect(card.ageLabel, isNotEmpty);

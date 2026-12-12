@@ -144,7 +144,7 @@ void main() {
       encryptedScopeSynchronizerProvider.overrideWithValue(sync),
       currentProfileProvider
           .overrideWithBuild((ref, notifier) => profile('p1')),
-    ]);
+    ],);
     addTearDown(() async {
       container.dispose();
       await auth.changes.close();
@@ -166,7 +166,7 @@ void main() {
       catalog: ProfileCatalogSnapshot(
         revision: 1,
         profiles: {
-          'p1': {'id': 'p1', 'firstName': 'Alex'}
+          'p1': {'id': 'p1', 'firstName': 'Alex'},
         },
       ),
     );
@@ -195,7 +195,7 @@ void main() {
       encryptedScopeSynchronizerProvider.overrideWithValue(sync),
       currentProfileProvider
           .overrideWithBuild((ref, notifier) => profile('p1')),
-    ]);
+    ],);
     addTearDown(() async {
       container.dispose();
       await auth.changes.close();
@@ -208,7 +208,7 @@ void main() {
               catalog: ProfileCatalogSnapshot(
                 revision: 1,
                 profiles: {
-                  'p1': {'id': 'p1', 'firstName': 'Alex'}
+                  'p1': {'id': 'p1', 'firstName': 'Alex'},
                 },
               ),
             );
@@ -237,7 +237,7 @@ void main() {
       encryptedScopeSynchronizerProvider.overrideWithValue(sync),
       currentProfileProvider
           .overrideWithBuild((ref, notifier) => profile('p1')),
-    ]);
+    ],);
     addTearDown(() async {
       container.dispose();
       await auth.changes.close();
@@ -249,7 +249,7 @@ void main() {
       phrase: 'phrase',
       catalog: ProfileCatalogSnapshot(revision: 1, profiles: {
         'p1': {'id': 'p1', 'firstName': 'Alex'},
-      }),
+      },),
       profileIds: {'p1'},
     );
     await sync.started.future;
@@ -268,7 +268,7 @@ void main() {
       encryptedScopeSynchronizerProvider.overrideWithValue(sync),
       currentProfileProvider
           .overrideWithBuild((ref, notifier) => profile('p1')),
-    ]);
+    ],);
     addTearDown(() async {
       container.dispose();
       await auth.changes.close();
@@ -281,7 +281,7 @@ void main() {
               catalog: ProfileCatalogSnapshot(
                 revision: 1,
                 profiles: {
-                  'p1': {'id': 'p1', 'firstName': 'Alex'}
+                  'p1': {'id': 'p1', 'firstName': 'Alex'},
                 },
               ),
             );
@@ -307,7 +307,7 @@ void main() {
       encryptedScopeSynchronizerProvider.overrideWithValue(sync),
       currentProfileProvider
           .overrideWithBuild((ref, notifier) => profile('p1')),
-    ]);
+    ],);
     addTearDown(() async {
       container.dispose();
       await changes.controller.close();
@@ -320,7 +320,7 @@ void main() {
       phrase: 'phrase',
       catalog: ProfileCatalogSnapshot(revision: 1, profiles: {
         'p1': {'id': 'p1', 'firstName': 'Alex'},
-      }),
+      },),
     );
     sync.calls.clear();
     changes.controller.add(EncryptedScopeStore.documentId('p2', 'favorites'));
@@ -346,7 +346,7 @@ void main() {
       encryptedScopeSynchronizerProvider.overrideWithValue(sync),
       currentProfileProvider
           .overrideWithBuild((ref, notifier) => profile('p1')),
-    ]);
+    ],);
     addTearDown(() async {
       container.dispose();
       await auth.changes.close();
@@ -358,7 +358,7 @@ void main() {
           phrase: 'phrase',
           catalog: ProfileCatalogSnapshot(revision: 1, profiles: {
             'p1': {'id': 'p1', 'firstName': 'Alex'},
-          }),
+          },),
           initialConflictChoice: ScopeConflictChoice.cloud,
         );
 
@@ -380,7 +380,7 @@ void main() {
       encryptedScopeSynchronizerProvider.overrideWithValue(sync),
       currentProfileProvider
           .overrideWithBuild((ref, notifier) => profile('p1')),
-    ]);
+    ],);
     addTearDown(() async {
       container.dispose();
       await changes.controller.close();
@@ -393,7 +393,7 @@ void main() {
       phrase: 'phrase',
       catalog: ProfileCatalogSnapshot(revision: 1, profiles: {
         'p1': {'id': 'p1', 'firstName': 'Alex'},
-      }),
+      },),
     );
 
     changes.controller.add(EncryptedCloudStore.controlDocumentId);
@@ -413,7 +413,7 @@ void main() {
       encryptedScopeSynchronizerProvider.overrideWithValue(sync),
       currentProfileProvider
           .overrideWithBuild((ref, notifier) => profile('p1')),
-    ]);
+    ],);
     addTearDown(() async {
       container.dispose();
       await changes.controller.close();
@@ -426,7 +426,7 @@ void main() {
               phrase: 'phrase',
               catalog: ProfileCatalogSnapshot(revision: 1, profiles: {
                 'p1': {'id': 'p1', 'firstName': 'Alex'},
-              }),
+              },),
             );
     await tester.pump();
     changes.controller.add(EncryptedScopeStore.documentId('p1', 'favorites'));
@@ -449,7 +449,7 @@ void main() {
       encryptedScopeSynchronizerProvider.overrideWithValue(sync),
       currentProfileProvider
           .overrideWithBuild((ref, notifier) => profile('p1')),
-    ]);
+    ],);
     addTearDown(() async {
       container.dispose();
       await changes.controller.close();
@@ -462,17 +462,17 @@ void main() {
       phrase: 'phrase',
       catalog: ProfileCatalogSnapshot(revision: 1, profiles: {
         'p1': {'id': 'p1', 'firstName': 'Alex'},
-      }),
+      },),
     );
     sync.calls.clear();
     changes.controller.addError(StateError('network'));
     expect(container.read(encryptedActivitySyncProvider).realtimeError,
-        contains('vérification périodique'));
+        contains('vérification périodique'),);
     await tester.pump(const Duration(minutes: 5));
     await tester.pump();
     expect(sync.calls, hasLength(8));
     expect(
-        container.read(encryptedActivitySyncProvider).realtimeError, isNotNull);
+        container.read(encryptedActivitySyncProvider).realtimeError, isNotNull,);
     notifier.lock();
   });
 
@@ -486,7 +486,7 @@ void main() {
       encryptedScopeSynchronizerProvider.overrideWithValue(sync),
       currentProfileProvider
           .overrideWithBuild((ref, notifier) => profile('p1')),
-    ]);
+    ],);
     addTearDown(() async {
       container.dispose();
       await auth.changes.close();
@@ -497,7 +497,7 @@ void main() {
           phrase: 'phrase',
           catalog: ProfileCatalogSnapshot(revision: 1, profiles: {
             'p1': {'id': 'p1', 'firstName': 'Alex'},
-          }),
+          },),
         );
     expect(sync.calls.where((call) => call.$2 == 'favorites'), hasLength(3));
     expect(container.read(encryptedActivitySyncProvider).error, isNull);
@@ -511,7 +511,7 @@ void main() {
       encryptedScopeSynchronizerProvider.overrideWithValue(sync),
       currentProfileProvider
           .overrideWithBuild((ref, notifier) => profile('p1')),
-    ]);
+    ],);
     addTearDown(() async {
       container.dispose();
       await auth.changes.close();
@@ -532,7 +532,7 @@ void main() {
       catalog: ProfileCatalogSnapshot(revision: 1, profiles: {
         'p1': {'id': 'p1', 'firstName': 'Alex'},
         'p2': {'id': 'p2', 'firstName': 'Alex'},
-      }),
+      },),
       profileIds: {'p1', 'p2'},
     );
     final calls = sync.calls.map((call) => (call.$1, call.$2)).toSet();
@@ -555,7 +555,7 @@ void main() {
       encryptedScopeSynchronizerProvider.overrideWithValue(sync),
       currentProfileProvider
           .overrideWithBuild((ref, notifier) => profile('p1')),
-    ]);
+    ],);
     addTearDown(() async {
       container.dispose();
       await auth.changes.close();
@@ -568,16 +568,16 @@ void main() {
       catalog: ProfileCatalogSnapshot(revision: 1, profiles: {
         'p1': {'id': 'p1', 'firstName': 'Alex'},
         'p2': {'id': 'p2', 'firstName': 'Alex'},
-      }),
+      },),
       profileIds: {'p1', 'p2'},
     );
     expect(
-        container.read(encryptedActivitySyncProvider).conflictProfileId, 'p2');
+        container.read(encryptedActivitySyncProvider).conflictProfileId, 'p2',);
     await notifier.resolveConflict(ScopeConflictChoice.local);
     expect(
-        sync.calls, contains(('p2', 'favorites', ScopeConflictChoice.local)));
+        sync.calls, contains(('p2', 'favorites', ScopeConflictChoice.local)),);
     expect(sync.calls,
-        isNot(contains(('p1', 'favorites', ScopeConflictChoice.local))));
+        isNot(contains(('p1', 'favorites', ScopeConflictChoice.local))),);
     expect(container.read(encryptedActivitySyncProvider).error, isNull);
   });
 }

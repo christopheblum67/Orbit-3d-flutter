@@ -20,7 +20,7 @@ void main() {
             .setMockMethodCallHandler(channel, (call) async => false);
         addTearDown(() => TestDefaultBinaryMessengerBinding
             .instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(channel, null));
+            .setMockMethodCallHandler(channel, null),);
         await tester.pumpWidget(MaterialApp(
           locale: Locale(language),
           localizationsDelegates: appLocalizationsDelegates,
@@ -33,9 +33,9 @@ void main() {
                         builder: (_) => ReadmeContactDialog(onLegal: () {}),
                       ),
                       child: const Text('Open'),
-                    )),
+                    ),),
           ),
-        ));
+        ),);
         await tester.tap(find.text('Open'));
         await tester.pumpAndSettle();
         final l = lookupAppLocalizations(Locale(language));
@@ -67,7 +67,7 @@ void main() {
     });
     addTearDown(() => TestDefaultBinaryMessengerBinding
         .instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, null));
+        .setMockMethodCallHandler(channel, null),);
     var legalOpened = false;
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('fr'),
@@ -83,16 +83,16 @@ void main() {
                     ),
                   ),
                   child: const Text('Open'),
-                )),
+                ),),
       ),
-    ));
+    ),);
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
     expect(Focus.of(tester.element(find.text('Fermer'))).hasFocus, isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pumpAndSettle();
     expect(Focus.of(tester.element(find.text('Écrire un e-mail'))).hasFocus,
-        isTrue);
+        isTrue,);
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
     expect(calls.where((call) => call.method == 'launch'), hasLength(1));
@@ -101,7 +101,7 @@ void main() {
     await tester.tap(find.text('Écrire un e-mail'));
     await tester.pumpAndSettle();
     expect(find.text('Aucune application de messagerie disponible.'),
-        findsOneWidget);
+        findsOneWidget,);
     await tester.tap(find.text('Mentions légales'));
     expect(legalOpened, isTrue);
   });

@@ -113,7 +113,7 @@ void main() {
               child: Builder(builder: (context) {
                 registerTvLongPress(context, () => cardLongPresses++);
                 return const SizedBox(width: 100, height: 100);
-              }),
+              },),
             ),
           ),
         ),
@@ -141,7 +141,7 @@ void main() {
                 registerTvLongPress(context, () => cardLongPresses++);
                 registerTvFavoriteToggle(context, () => favToggles++);
                 return const SizedBox(width: 100, height: 100);
-              }),
+              },),
             ),
           ),
         ),

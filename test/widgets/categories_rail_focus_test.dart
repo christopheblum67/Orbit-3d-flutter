@@ -207,9 +207,9 @@ void main() {
               .getBoxesForSelection(TextSelection(
                 baseOffset: 0,
                 extentOffset: paragraph.text.toPlainText().length,
-              ))
+              ),)
               .length,
-          greaterThan(1));
+          greaterThan(1),);
       final color =
           (tester.widget<Container>(background).decoration! as BoxDecoration)
               .color;
@@ -276,7 +276,7 @@ void main() {
     final lines = paragraph.getBoxesForSelection(TextSelection(
       baseOffset: 0,
       extentOffset: paragraph.text.toPlainText().length,
-    ));
+    ),);
     expect(lines.length, greaterThan(1));
     final boundary = tester.renderObject<RenderRepaintBoundary>(
       find.byKey(boundaryKey),
@@ -298,7 +298,7 @@ void main() {
         final result = [
           for (final y in yValues)
             data.sublist(
-                (y * image.width + x) * 4, (y * image.width + x) * 4 + 3),
+                (y * image.width + x) * 4, (y * image.width + x) * 4 + 3,),
         ];
         image.dispose();
         return result;
@@ -368,7 +368,7 @@ void main() {
       final boxes = paragraph.getBoxesForSelection(TextSelection(
         baseOffset: 0,
         extentOffset: paragraph.text.toPlainText().length,
-      ));
+      ),);
       final rows = <double>[];
       for (final box in boxes) {
         final center = box.toRect().center.dy;

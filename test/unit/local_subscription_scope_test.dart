@@ -86,12 +86,12 @@ void main() {
     expect((box.get('other') as Subscription).isActive, isFalse);
     expect((box.get('other') as Subscription).password, isEmpty);
     expect(
-        await secretStore.read(subscriptionPasswordSecretKey('active')), 'new');
+        await secretStore.read(subscriptionPasswordSecretKey('active')), 'new',);
     expect(await secretStore.read(subscriptionPasswordSecretKey('other')),
-        'private');
+        'private',);
     expect(await scope.read(), merged);
     await expectLater(
-        scope.applyIfUnchanged(before, {}, () {}), throwsStateError);
+        scope.applyIfUnchanged(before, {}, () {}), throwsStateError,);
     await expectLater(
       scope.applyIfUnchanged(merged, {'other': merged['other']!}, () {}),
       throwsA(isA<ActiveSubscriptionSyncRemoval>()),
@@ -121,7 +121,7 @@ void main() {
     expect(await secretStore.read(subscriptionPasswordSecretKey('a')), 'old');
     expect(await secretStore.read('cloud_subscription_journal_v1'), isNull);
     expect(Hive.box('settings').get('cloud_subscription_journal_pending_v1'),
-        isNull);
+        isNull,);
   });
 
   test('rolls back when a secure write fails or the account changes', () async {
@@ -167,7 +167,7 @@ void main() {
       jsonDecode(before['a']!) as Map,
     )..remove('password');
     expect(() => scope.validate({'a': jsonEncode(incomplete)}),
-        throwsFormatException);
+        throwsFormatException,);
 
     await Hive.box('settings')
         .put('cloud_subscription_journal_pending_v1', true);

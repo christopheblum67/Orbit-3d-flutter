@@ -50,7 +50,7 @@ void main() {
           path: '/edit',
           builder: (context, state) => const ProfileEditScreen(),
         ),
-      ]);
+      ],);
       addTearDown(router.dispose);
       await tester.pumpWidget(ProviderScope(
         child: MaterialApp.router(
@@ -59,7 +59,7 @@ void main() {
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
         ),
-      ));
+      ),);
       await tester.tap(find.text('OPEN'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
@@ -70,7 +70,7 @@ void main() {
       await tester.enterText(find.byType(TextFormField), 'Camille');
       await tester.tap(find.byTooltip(
         lookupAppLocalizations(locale).profileBack,
-      ));
+      ),);
       await tester.pumpAndSettle();
       final l = lookupAppLocalizations(locale);
       final dialog = find.byType(AlertDialog);
@@ -124,7 +124,7 @@ void main() {
         scrollable: scrollable,
       );
       expect(find.text(l.menuContinue), findsNothing,
-          reason: locale.languageCode);
+          reason: locale.languageCode,);
       await tester.scrollUntilVisible(
         find.text(l.genreAdventure),
         300,
@@ -160,13 +160,13 @@ void main() {
         )
         .first;
     await tester.scrollUntilVisible(find.text('Adventure'), 300,
-        scrollable: scrollable);
+        scrollable: scrollable,);
     await tester.pumpAndSettle();
     expect(find.text('Adventure'), findsOneWidget);
     expect(find.text('Comedy'), findsOneWidget);
     expect(find.text('Aventure'), findsNothing);
     await tester.scrollUntilVisible(find.byType(TextFormField), -300,
-        scrollable: scrollable);
+        scrollable: scrollable,);
     expect(find.text('Continue'), findsNothing);
     await tester.enterText(find.byType(TextFormField), 'Camille');
     await tester.scrollUntilVisible(
@@ -179,7 +179,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Unsaved changes will be lost. Leave anyway?'),
-        findsOneWidget);
+        findsOneWidget,);
     expect(find.text('Leave'), findsOneWidget);
   });
 
@@ -283,7 +283,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-        FocusManager.instance.primaryFocus?.debugLabel, 'profile.firstGenre');
+        FocusManager.instance.primaryFocus?.debugLabel, 'profile.firstGenre',);
   });
 
   testWidgets('TV navigation validates the name and keeps D-pad editing',
@@ -330,7 +330,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
     expect(
-        FocusManager.instance.primaryFocus?.debugLabel, 'profile.firstGenre');
+        FocusManager.instance.primaryFocus?.debugLabel, 'profile.firstGenre',);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
     await tester.pumpAndSettle();
@@ -338,7 +338,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
     expect(
-        FocusManager.instance.primaryFocus?.debugLabel, 'profile.firstGenre');
+        FocusManager.instance.primaryFocus?.debugLabel, 'profile.firstGenre',);
     expect(name.controller.text, 'Zoë 李');
   });
 
@@ -375,6 +375,6 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pumpAndSettle();
     expect(
-        FocusManager.instance.primaryFocus?.debugLabel, 'profile.firstGenre');
+        FocusManager.instance.primaryFocus?.debugLabel, 'profile.firstGenre',);
   });
 }

@@ -108,7 +108,7 @@ void main() {
               dateOfBirth: DateTime(2000),
               gender: 'male',
               favoriteGenres: const [],
-            )),
+            ),),
         downloadTasksStreamProvider.overrideWith((ref) => const AsyncData([])),
       ],
       child: const MaterialApp(
@@ -117,10 +117,10 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: LibraryScreen(),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(find.textContaining('leur abonnement d’origine est inconnu'),
-        findsOneWidget);
+        findsOneWidget,);
   });
 
   testWidgets('« tout supprimer » n’apparaît que sur les favoris',

@@ -26,7 +26,7 @@ void main() {
                 {'stream_id': 30, 'name': 'TV', 'category_id': '3'},
               ];
         return Response<dynamic>(
-            requestOptions: RequestOptions(path: url), data: data);
+            requestOptions: RequestOptions(path: url), data: data,);
       },
     );
     final channels =

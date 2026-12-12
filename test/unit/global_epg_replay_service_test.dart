@@ -47,10 +47,10 @@ void main() {
         program('42', now.subtract(const Duration(days: 8)), end),
         program('50', start, end),
         program('fr', now.subtract(const Duration(minutes: 5)),
-            now.add(const Duration(minutes: 5))),
+            now.add(const Duration(minutes: 5)),),
         program('fr', start.add(const Duration(hours: 2)),
             end.add(const Duration(hours: 2)),
-            title: '  '),
+            title: '  ',),
       ],
       channels: [channel, unsupported],
       now: now,
@@ -68,7 +68,7 @@ void main() {
     expect(item.endAt, end);
     expect(item.categoryId, 'TV');
     expect(item.streamUrl,
-        '42/${start.millisecondsSinceEpoch ~/ 1000}/${end.millisecondsSinceEpoch ~/ 1000}');
+        '42/${start.millisecondsSinceEpoch ~/ 1000}/${end.millisecondsSinceEpoch ~/ 1000}',);
   });
 
   test('returns an empty list when there are no replayable channels', () {

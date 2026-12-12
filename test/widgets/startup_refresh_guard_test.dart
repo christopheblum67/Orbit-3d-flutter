@@ -114,7 +114,7 @@ void main() {
         apiServiceProvider.overrideWithValue(api),
         certificatePinningInitializerProvider.overrideWith((ref) {}),
         lastRefreshTimestampProvider.overrideWithBuild((ref, notifier) => null),
-      ]);
+      ],);
       addTearDown(container.dispose);
       await tester.pumpWidget(UncontrolledProviderScope(
         container: container,
@@ -123,7 +123,7 @@ void main() {
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
         ),
-      ));
+      ),);
       await tester.pump();
       await tester.pump();
       expect(api.onParsing, isNotNull);
@@ -131,7 +131,7 @@ void main() {
           tester
               .widget<RefreshProgressView>(find.byType(RefreshProgressView))
               .percent,
-          0);
+          0,);
 
       api.onParsing!();
       await tester.pump();
@@ -168,12 +168,12 @@ void main() {
       initialLocation: '/startup',
       routes: [
         GoRoute(
-            path: '/startup', builder: (_, __) => const StartupSplashScreen()),
+            path: '/startup', builder: (_, __) => const StartupSplashScreen(),),
         GoRoute(
           path: '/subscriptions',
           builder: (_, state) => Scaffold(
             body: Text(
-                'Subscriptions ${state.uri.queryParameters['connectionError']}'),
+                'Subscriptions ${state.uri.queryParameters['connectionError']}',),
           ),
         ),
         GoRoute(path: '/profiles', builder: (_, __) => const Text('Profiles')),
@@ -188,7 +188,7 @@ void main() {
       liveChannelsProvider.overrideWith((ref) => live.future),
       certificatePinningInitializerProvider.overrideWith((ref) {}),
       lastRefreshTimestampProvider.overrideWithBuild((ref, notifier) => null),
-    ]);
+    ],);
     addTearDown(container.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
@@ -197,7 +197,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pump();
     check.complete(true);
     await tester.pump();
@@ -256,7 +256,7 @@ void main() {
       radioChannelsProvider.overrideWith((ref) async => <Channel>[]),
       certificatePinningInitializerProvider.overrideWith((ref) {}),
       lastRefreshTimestampProvider.overrideWithBuild((ref, notifier) => null),
-    ]);
+    ],);
     addTearDown(container.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
@@ -265,7 +265,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 300));
     }
@@ -326,7 +326,7 @@ void main() {
             Duration(minutes: fresh ? 7 * 60 + 59 : 8 * 60),
           ),
         ),
-      ]);
+      ],);
       addTearDown(container.dispose);
       await tester.pumpWidget(UncontrolledProviderScope(
         container: container,
@@ -335,7 +335,7 @@ void main() {
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
         ),
-      ));
+      ),);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('Profiles'), fresh ? findsOneWidget : findsNothing);
@@ -376,7 +376,7 @@ void main() {
             builder: (_, __) => const Text('Subscriptions'),
           ),
           GoRoute(
-              path: '/profiles', builder: (_, __) => const Text('Profiles')),
+              path: '/profiles', builder: (_, __) => const Text('Profiles'),),
         ],
       );
       addTearDown(router.dispose);
@@ -386,7 +386,7 @@ void main() {
         liveChannelsProvider.overrideWith((ref) => live.future),
         certificatePinningInitializerProvider.overrideWith((ref) {}),
         lastRefreshTimestampProvider.overrideWithBuild((ref, notifier) => null),
-      ]);
+      ],);
       addTearDown(container.dispose);
       await tester.pumpWidget(UncontrolledProviderScope(
         container: container,
@@ -395,7 +395,7 @@ void main() {
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
         ),
-      ));
+      ),);
       await tester.pump();
       await tester.pump(const Duration(seconds: 59));
       expect(find.text('Back to home'), findsNothing);
@@ -411,13 +411,13 @@ void main() {
       }
       await tester.pumpAndSettle();
       expect(find.text(destination == 'home' ? 'Home' : 'Subscriptions'),
-          findsOneWidget);
+          findsOneWidget,);
       live.complete([]);
       await tester.pump(const Duration(seconds: 2));
       await tester.pump();
       expect(find.text('Profiles'), findsNothing);
       expect(find.text(destination == 'home' ? 'Home' : 'Subscriptions'),
-          findsOneWidget);
+          findsOneWidget,);
     });
   }
 
@@ -450,7 +450,7 @@ void main() {
         apiServiceProvider.overrideWithValue(_Api()),
         liveChannelsProvider.overrideWith((ref) async => <Channel>[]),
         moviesProvider.overrideWith((ref) => movies.future),
-      ]);
+      ],);
       addTearDown(container.dispose);
       await tester.pumpWidget(UncontrolledProviderScope(
         container: container,
@@ -459,7 +459,7 @@ void main() {
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
         ),
-      ));
+      ),);
       await tester.tap(find.text('Refresh'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -470,7 +470,7 @@ void main() {
       expect(find.text('Check subscription'), findsOneWidget);
       expect(ApiService.bypassCatalogCache, isTrue);
       await tester.tap(find
-          .text(destination == 'home' ? 'Back to home' : 'Check subscription'));
+          .text(destination == 'home' ? 'Back to home' : 'Check subscription'),);
       await tester.pumpAndSettle();
       final destinationText =
           destination == 'home' ? 'Refresh' : 'Subscriptions';
@@ -515,7 +515,7 @@ void main() {
       radioChannelsProvider.overrideWith((ref) async => <Channel>[]),
       certificatePinningInitializerProvider.overrideWith((ref) {}),
       lastRefreshTimestampProvider.overrideWithBuild((ref, notifier) => null),
-    ]);
+    ],);
     addTearDown(container.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
@@ -524,7 +524,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     for (var i = 0; i < 20 && find.text('Profiles').evaluate().isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 300));
     }

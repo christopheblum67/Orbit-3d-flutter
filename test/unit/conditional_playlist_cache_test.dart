@@ -5,9 +5,6 @@ import 'package:orbit_3d_flutter/services/api_service.dart';
 import 'package:orbit_3d_flutter/services/conditional_playlist_cache.dart';
 
 class _RealHttpOverrides extends HttpOverrides {
-  @override
-  HttpClient createHttpClient(SecurityContext? context) =>
-      super.createHttpClient(context);
 }
 
 void main() {
@@ -34,7 +31,7 @@ void main() {
           parse: (body) {
             if (!body.startsWith('#EXTM3U')) throw const FormatException();
             return body;
-          });
+          },);
 
   test('sends ETag and reuses the validated body on 304', () async {
     await fetch('https://example.test/a', (headers) async {
@@ -60,7 +57,7 @@ void main() {
               statusCode: 200,
               body: '#EXTM3U\na',
               lastModified: 'yesterday',
-            ));
+            ),);
     await fetch('https://example.test/b', (headers) async {
       expect(headers, isEmpty);
       return const PlaylistResponse(statusCode: 200, body: '#EXTM3U\nb');
@@ -79,7 +76,7 @@ void main() {
               statusCode: 200,
               body: '#EXTM3U\na',
               etag: '"a"',
-            ));
+            ),);
     final body = directory.listSync().whereType<File>().singleWhere(
           (file) => file.path.endsWith('.body'),
         );
@@ -121,7 +118,7 @@ void main() {
               statusCode: 200,
               body: '#EXTM3U\ngood',
               etag: '"v1"',
-            ));
+            ),);
     await expectLater(
       fetch(
           'https://example.test/a',
@@ -129,7 +126,7 @@ void main() {
                 statusCode: 200,
                 body: 'invalid',
                 etag: '"v2"',
-              )),
+              ),),
       throwsFormatException,
     );
     final result = await fetch('https://example.test/a', (headers) async {
@@ -227,13 +224,13 @@ void main() {
               statusCode: 200,
               body: '#EXTM3U\none',
               etag: '"v1"',
-            ));
+            ),);
     await fetch(
         'https://example.test/a',
         (_) async => const PlaylistResponse(
               statusCode: 304,
               cacheControl: 'no-store',
-            ));
+            ),);
     expect(directory.listSync(), isEmpty);
   });
 
@@ -245,7 +242,7 @@ void main() {
               statusCode: 200,
               body: '#EXTM3U\none',
               etag: '"v1"',
-            ));
+            ),);
     await fetch('https://example.test/a', (headers) async {
       expect(headers, {'If-None-Match': '"v1"'});
       return const PlaylistResponse(
@@ -285,7 +282,7 @@ void main() {
     await HttpOverrides.runWithHttpOverrides(() async {
       expect((await api.fetchM3uPlaylist(url)).channels.single.name, 'Test');
       expect((await api.fetchM3uPlaylist(url)).channels.single.name, 'Test');
-    }, _RealHttpOverrides());
+    }, _RealHttpOverrides(),);
     expect(seen, [null, '"v1"']);
   });
 
@@ -310,7 +307,7 @@ void main() {
     await HttpOverrides.runWithHttpOverrides(() async {
       expect((await api.fetchM3uPlaylist(url)).channels.single.name, 'Test');
       expect((await api.fetchM3uPlaylist(url)).channels.single.name, 'Test');
-    }, _RealHttpOverrides());
+    }, _RealHttpOverrides(),);
     expect(seen, [null, null]);
   });
 }

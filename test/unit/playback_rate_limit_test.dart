@@ -36,7 +36,7 @@ void main() {
     expect(PlaybackRateLimit.isRateLimited('Response code: 401'), isTrue);
     expect(PlaybackRateLimit.isRateLimited('Response code: 403'), isTrue);
     expect(PlaybackRateLimit.isRateLimited('InvalidResponseCodeException'),
-        isTrue);
+        isTrue,);
     expect(PlaybackRateLimit.isRateLimited('Response code: 500'), isFalse);
   });
 }

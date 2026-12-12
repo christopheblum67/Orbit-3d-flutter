@@ -309,7 +309,7 @@ void main() {
     addTearDown(tvMode.dispose);
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const MultiVideoScreen()),
-    ]);
+    ],);
     addTearDown(router.dispose);
     final channels = [
       Channel(
@@ -317,13 +317,13 @@ void main() {
           name: 'Alpha',
           logoUrl: '',
           streamUrl: 'https://example.test/1',
-          group: ''),
+          group: '',),
       Channel(
           id: '2',
           name: 'Beta',
           logoUrl: '',
           streamUrl: 'https://example.test/2',
-          group: ''),
+          group: '',),
     ];
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -338,7 +338,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
@@ -366,7 +366,7 @@ void main() {
     expect(find.byType(VideoTile), findsNWidgets(2));
     await tester.pumpAndSettle();
     final alpha = find.byWidgetPredicate(
-        (widget) => widget is VideoTile && widget.title == 'Alpha');
+        (widget) => widget is VideoTile && widget.title == 'Alpha',);
     final gesture = find
         .descendant(
           of: alpha,
@@ -437,7 +437,7 @@ void main() {
     await tester.tap(find.descendant(
       of: find.byType(AppBar),
       matching: find.byIcon(Icons.add_rounded),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ListTile, 'Channel 0'));
     await tester.pump(const Duration(milliseconds: 200));

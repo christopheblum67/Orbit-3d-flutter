@@ -64,7 +64,7 @@ class _MemoryFavorites extends FavoritesService {
       entries.values
           .where((entry) =>
               entry.profileId == profileId &&
-              entry.subscriptionId == subscriptionId)
+              entry.subscriptionId == subscriptionId,)
           .toList();
 
   @override
@@ -113,10 +113,10 @@ void main() {
                 onPressed: () => showProlongDecision(context, ref, reco),
                 child: const Text('Ouvrir'),
               );
-            })),
+            },),),
           ),
         ),
-      ));
+      ),);
       await tester.tap(find.text('Ouvrir'));
       await tester.pumpAndSettle();
       final options = [
@@ -183,7 +183,7 @@ void main() {
           series: <ScoredReco>[],
         );
       }),
-    ]);
+    ],);
     addTearDown(container.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
@@ -193,7 +193,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: MatchmakingTab(kind: RecommendationKind.movie)),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     final card = find.byWidgetPredicate(
       (widget) => widget is MediaCard && widget.title == 'B',
@@ -204,7 +204,7 @@ void main() {
     container.read(_sortRevisionProvider.notifier).update();
     await tester.pumpAndSettle();
     expect(tester.widgetList<MediaCard>(find.byType(MediaCard)).map((c) => c.title),
-        ['B', 'A']);
+        ['B', 'A'],);
     expect(FocusManager.instance.primaryFocus, same(focused));
   });
 
@@ -224,7 +224,7 @@ void main() {
         if (ref.watch(_sortRevisionProvider) != 0) return pending.future;
         return (movies: [old], series: <ScoredReco>[]);
       }),
-    ]);
+    ],);
     addTearDown(container.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
@@ -234,7 +234,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: MatchmakingTab(kind: RecommendationKind.movie)),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(find.text('Old result'), findsOneWidget);
     container.read(_sortRevisionProvider.notifier).update();
@@ -268,7 +268,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: MatchmakingTab(kind: RecommendationKind.movie)),
       ),
-    ));
+    ),);
     await tester.pump();
     expect(fullReads, 0);
     pending.complete((movies: <ScoredReco>[], series: <ScoredReco>[]));
@@ -283,7 +283,7 @@ void main() {
           currentProfileProvider.overrideWithBuild((ref, notifier) => profile),
           affinityBackgroundEnrichmentProvider.overrideWith((ref) async {}),
           matchmakingTabProvider.overrideWith((ref, id) async =>
-              (movies: <ScoredReco>[], series: <ScoredReco>[])),
+              (movies: <ScoredReco>[], series: <ScoredReco>[]),),
         ],
         child: const MaterialApp(
           locale: Locale('en'),
@@ -307,7 +307,7 @@ void main() {
         currentProfileProvider.overrideWithBuild((ref, notifier) => profile),
         profilesProvider.overrideWith((ref) async => [profile, other]),
         matchmakingTabProvider.overrideWith((ref, id) async =>
-            (movies: <ScoredReco>[], series: <ScoredReco>[])),
+            (movies: <ScoredReco>[], series: <ScoredReco>[]),),
       ],
       child: const MaterialApp(
         locale: Locale('en'),
@@ -315,7 +315,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: MatchmakingTab(kind: RecommendationKind.movie)),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     final forYou = find.text('For You');
     final group = find.text('Group');
@@ -347,7 +347,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
     expect(tester.widget<SegmentedButton>(modeSwitcher).selected,
-        isNot(selectedBefore));
+        isNot(selectedBefore),);
     expect(tester.takeException(), isNull);
   });
 
@@ -387,7 +387,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: MatchmakingTab(kind: RecommendationKind.movie)),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(soloBuilds, 1);
     expect(groupBuilds, 1);
@@ -449,7 +449,7 @@ void main() {
         expect(
           find.text(kind == RecommendationKind.movie
               ? 'Film déjà vu'
-              : 'Série déjà vue'),
+              : 'Série déjà vue',),
           findsOneWidget,
         );
         expect(find.text('Pas intéressé'), findsOneWidget);
@@ -481,18 +481,18 @@ void main() {
           (ref, key) async => (movies: [grouped], series: [grouped]),
         ),
       ],
-      child: MaterialApp(
-        locale: const Locale('fr'),
+      child: const MaterialApp(
+        locale: Locale('fr'),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const Scaffold(
+        home: Scaffold(
           body: MatchmakingTab(
             kind: RecommendationKind.movie,
             initialGroup: ['one', 'two'],
           ),
         ),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     Focus.of(tester.element(find.byType(MediaCard))).requestFocus();
     await tester.pump();
@@ -509,9 +509,9 @@ void main() {
     expect(
         tester
             .widget<FilledButton>(
-                find.widgetWithText(FilledButton, 'Confirmer'))
+                find.widgetWithText(FilledButton, 'Confirmer'),)
             .onPressed,
-        isNull);
+        isNull,);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
     await tester.sendKeyRepeatEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
@@ -523,11 +523,11 @@ void main() {
     expect(
         tester
             .widget<FilledButton>(
-                find.widgetWithText(FilledButton, 'Confirmer'))
+                find.widgetWithText(FilledButton, 'Confirmer'),)
             .onPressed,
-        isNotNull);
+        isNotNull,);
     expect(Focus.of(tester.element(find.text('Confirmer'))).hasPrimaryFocus,
-        isTrue);
+        isTrue,);
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
     expect(storage.settings['seen_recos_one'], contains(reco.id));
@@ -541,7 +541,7 @@ void main() {
     await tester.tap(find.text('Pas intéressé'));
     await tester.pumpAndSettle();
     expect(Focus.of(tester.element(find.text('Confirmer'))).hasPrimaryFocus,
-        isTrue);
+        isTrue,);
     await tester.tap(find.text('Confirmer'));
     await tester.pumpAndSettle();
     expect(storage.settings['dismissed_recos_one'], contains(reco.id));
@@ -624,7 +624,7 @@ void main() {
               ),
             ),
           ),
-        ));
+        ),);
         await tester.pumpAndSettle();
 
         Future<void> addFavorite() async {
@@ -647,7 +647,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(
               Focus.of(tester.element(find.text('Confirmer'))).hasPrimaryFocus,
-              isTrue);
+              isTrue,);
           await tester.sendKeyEvent(LogicalKeyboardKey.select);
           await tester.pumpAndSettle();
         }
@@ -660,7 +660,7 @@ void main() {
             entry.type,
             kind == RecommendationKind.movie
                 ? ContentType.vod
-                : ContentType.series);
+                : ContentType.series,);
         expect(entry.profileId, profile.id);
         expect(entry.subscriptionId, subscription.id);
         await addFavorite();
@@ -709,9 +709,9 @@ void main() {
             onPressed: () => showProlongDecision(context, ref, reco),
             child: const Text('Ouvrir'),
           );
-        })),
+        },),),
       ),
-    ));
+    ),);
     await tester.tap(find.text('Ouvrir'));
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
@@ -719,15 +719,15 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
     expect(Focus.of(tester.element(find.text('Ajouter aux favoris'))).hasFocus,
-        isTrue);
+        isTrue,);
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
     expect(Focus.of(tester.element(find.text('Confirmer'))).hasPrimaryFocus,
-        isTrue);
+        isTrue,);
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
     expect(find.text('Ce contenu ne peut pas être ajouté aux favoris.'),
-        findsOneWidget);
+        findsOneWidget,);
     expect(favorites.entries, isEmpty);
     expect(tester.takeException(), isNull);
   });
@@ -755,9 +755,9 @@ void main() {
             },
             child: const Text('Ouvrir'),
           );
-        })),
+        },),),
       ),
-    ));
+    ),);
 
     for (final option in [
       'Film déjà vu',
@@ -770,7 +770,7 @@ void main() {
       await tester.tap(find.text(option));
       await tester.pumpAndSettle();
       expect(Focus.of(tester.element(find.text('Confirmer'))).hasPrimaryFocus,
-          isTrue);
+          isTrue,);
       await tester.tap(find.text('Annuler'));
       await tester.pumpAndSettle();
       expect(result, isFalse);
@@ -799,7 +799,7 @@ void main() {
           ),
         ),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     final chip = find.widgetWithText(FilterChip, 'Camille');
     final container = find.byKey(const ValueKey('matchmaking-profile-two'));
@@ -809,7 +809,7 @@ void main() {
     expect(tester.widget<FilterChip>(chip).selected, isTrue);
     expect(decoration().boxShadow, isNotEmpty);
     expect(tester.widget<FilterChip>(chip).selectedColor,
-        Theme.of(tester.element(chip)).colorScheme.primary);
+        Theme.of(tester.element(chip)).colorScheme.primary,);
     await tester.tap(chip);
     await tester.pumpAndSettle();
     expect(tester.widget<FilterChip>(chip).selected, isFalse);

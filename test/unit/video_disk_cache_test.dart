@@ -73,8 +73,8 @@ void main() {
     await cache.clear();
     expect(
         await cache.store('a', data('abc'),
-            contentLength: 3, expectedGeneration: oldGeneration),
-        isFalse);
+            contentLength: 3, expectedGeneration: oldGeneration,),
+        isFalse,);
     expect(await read('a'), isNull);
   });
 

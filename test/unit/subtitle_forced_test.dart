@@ -78,15 +78,15 @@ void main() {
       expect(LanguageLabel.of('it'), 'Italien');
       expect(LanguageLabel.of('nl'), 'Néerlandais');
       expect(
-          LanguageLabel.of('fr_forced', localeCode: 'en'), 'French (forced)');
+          LanguageLabel.of('fr_forced', localeCode: 'en'), 'French (forced)',);
       expect(LanguageLabel.of('en_sdh', localeCode: 'de'),
-          'Englisch (für Hörgeschädigte)');
+          'Englisch (für Hörgeschädigte)',);
       expect(
-          LanguageLabel.of('fr_forced', localeCode: 'es'), 'Francés (forzado)');
+          LanguageLabel.of('fr_forced', localeCode: 'es'), 'Francés (forzado)',);
       expect(LanguageLabel.of('en_sdh', localeCode: 'it'),
-          'Inglese (per persone sorde e ipoudenti)');
+          'Inglese (per persone sorde e ipoudenti)',);
       expect(
-          LanguageLabel.of('fr_forced', localeCode: 'ar'), 'الفرنسية (إجباري)');
+          LanguageLabel.of('fr_forced', localeCode: 'ar'), 'الفرنسية (إجباري)',);
     });
   });
 

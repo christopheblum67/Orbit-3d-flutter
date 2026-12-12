@@ -72,10 +72,10 @@ void main() {
       });
       expect(withoutAdded.addedDate, isNull);
       expect(withoutAdded.catalogSortDate,
-          DateTime.fromMillisecondsSinceEpoch(1730000000 * 1000, isUtc: true));
+          DateTime.fromMillisecondsSinceEpoch(1730000000 * 1000, isUtc: true),);
       expect(withoutAdded.isNew, isFalse);
       expect(withoutAdded.withGenre('Action').catalogSortDate,
-          withoutAdded.catalogSortDate);
+          withoutAdded.catalogSortDate,);
 
       final withAdded = Series.fromMap({
         'series_id': '2',
@@ -83,7 +83,7 @@ void main() {
         'last_modified': 1730000000,
       });
       expect(withAdded.catalogSortDate,
-          DateTime.fromMillisecondsSinceEpoch(1720000000 * 1000, isUtc: true));
+          DateTime.fromMillisecondsSinceEpoch(1720000000 * 1000, isUtc: true),);
 
       final invalidAdded = Series.fromMap({
         'series_id': '3',
@@ -93,7 +93,7 @@ void main() {
       expect(invalidAdded.addedDate, isNull);
       expect(invalidAdded.catalogSortDate, withoutAdded.catalogSortDate);
       expect(
-          Series.fromMap({'last_modified': 'invalid'}).catalogSortDate, isNull);
+          Series.fromMap({'last_modified': 'invalid'}).catalogSortDate, isNull,);
     });
   });
 

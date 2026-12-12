@@ -38,8 +38,8 @@ void main() {
     expect(await ProfilePin.verify(profile(first), '9999'), isFalse);
     expect(
         await ProfilePin.verify(
-            profile('pbkdf2-sha256\$999999999\$x\$y'), '1234'),
-        isFalse);
+            profile('pbkdf2-sha256\$999999999\$x\$y'), '1234',),
+        isFalse,);
   });
 
   test('existing PBKDF2 vector works on the Dart fallback', () async {

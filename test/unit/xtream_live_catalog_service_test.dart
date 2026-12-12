@@ -46,7 +46,7 @@ void main() {
           return Uint8List.fromList(latin1.encode(
             '[{"category_id":"1","category_name":"Cinéma"},'
             '{"category_name":"ignored"},0]',
-          ));
+          ),);
         },
       );
       final categories = await service.categories(

@@ -23,7 +23,7 @@ class _Subtitles extends SubtitleController {
 
   @override
   Future<void> selectEmbeddedTrack(String id,
-      {bool userInitiated = true}) async {
+      {bool userInitiated = true,}) async {
     actions.add('select:$id:$userInitiated');
     selectionStarted?.complete();
     await selection?.future;
@@ -75,7 +75,7 @@ void main() {
     await apply([forced]);
     await apply([forced]);
     expect(
-        controller.actions, ['disableEmbedded:false', 'select:forced:false']);
+        controller.actions, ['disableEmbedded:false', 'select:forced:false'],);
   });
 
   test('manual selection after scan blocks automatic VOD selection', () async {

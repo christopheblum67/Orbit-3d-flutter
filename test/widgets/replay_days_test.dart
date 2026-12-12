@@ -59,7 +59,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: ReplayScreen(),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.tap(find.text('France'));
     await tester.pumpAndSettle();
@@ -122,7 +122,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           routerConfig: router,
         ),
-      ));
+      ),);
       await tester.pumpAndSettle();
       if (hasPreviousRoute) {
         router.push('/replay');

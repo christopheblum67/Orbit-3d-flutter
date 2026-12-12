@@ -76,7 +76,7 @@ void main() {
             name: 'Test',
             type: SubscriptionType.xtream,
             createdAt: DateTime(2020),
-          )),
+          ),),
           preferencesProvider.overrideWith(_Preferences.new),
           vodCategoryFilterProvider.overrideWith(_Filters.new),
           subscriptionsProvider.overrideWithBuild((ref, notifier) => []),
@@ -87,7 +87,7 @@ void main() {
               .overrideWith((ref) async => const CategoryChanges(
                     categories: {'cat': (total: 2, added: 1)},
                     newIds: {'new'},
-                  )),
+                  ),),
           moviesProvider.overrideWith((ref) async => [
                 movie,
                 Movie.fromMap({
@@ -95,7 +95,7 @@ void main() {
                   'name': 'Ancien film',
                   'category_id': 'cat',
                 }),
-              ]),
+              ],),
           seriesProvider.overrideWith((ref) async => [
                 series,
                 Series.fromMap({
@@ -103,11 +103,11 @@ void main() {
                   'name': 'Ancienne série',
                   'category_id': 'cat',
                 }),
-              ]),
+              ],),
           vodCategoriesProvider.overrideWith((ref) async =>
-              const [MediaCategory(id: 'cat', name: 'Catégorie')]),
+              const [MediaCategory(id: 'cat', name: 'Catégorie')],),
           seriesCategoriesProvider.overrideWith((ref) async =>
-              const [MediaCategory(id: 'cat', name: 'Catégorie')]),
+              const [MediaCategory(id: 'cat', name: 'Catégorie')],),
           vodGridEnrichmentsProvider.overrideWith((ref) async => {}),
           movieXtreamPosterProvider.overrideWith((ref, movie) async => null),
           movieTmdbPosterProvider.overrideWith((ref, movie) async => null),
@@ -118,7 +118,7 @@ void main() {
           localizationsDelegates: appLocalizationsDelegates,
           home: isMovie ? const VodScreen() : const SeriesScreen(),
         ),
-      ));
+      ),);
       await tester.pump();
       expect(find.byType(MediaCard), findsNothing);
       unresolvedDatabaseKey.complete(null);
@@ -136,18 +136,18 @@ void main() {
           cards
               .singleWhere((card) => card.title.startsWith('Nouve'))
               .highlightTitle,
-          isTrue);
+          isTrue,);
       expect(
           cards
               .singleWhere((card) => card.title.startsWith('Ancien'))
               .highlightTitle,
-          isFalse);
+          isFalse,);
       final title = tester
           .widget<Text>(find.text(isMovie ? 'Nouveau film' : 'Nouvelle série'));
       expect(
         title.style!.color,
         Theme.of(tester.element(
-                find.text(isMovie ? 'Nouveau film' : 'Nouvelle série')))
+                find.text(isMovie ? 'Nouveau film' : 'Nouvelle série'),),)
             .colorScheme
             .error,
       );

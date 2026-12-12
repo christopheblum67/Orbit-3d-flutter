@@ -15,7 +15,7 @@ import 'package:orbit_3d_flutter/services/api_service.dart';
 
 class _Subscriptions extends SubscriptionsNotifier {
   _Subscriptions(this.saved, this.activated, this.testResult, this.pending,
-      this.events, this.prepareFailure, this.activationFailure);
+      this.events, this.prepareFailure, this.activationFailure,);
 
   final List<Subscription> saved;
   final List<String> activated;
@@ -104,7 +104,7 @@ Future<void> _openForm(
       overrides: [
         subscriptionsProvider.overrideWith(
           () => _Subscriptions(saved ?? [], activated ?? [], testResult,
-              pending, events, prepareFailure, activationFailure),
+              pending, events, prepareFailure, activationFailure,),
         ),
         activeSubscriptionProvider.overrideWithValue(null),
         tvModeNotifierProvider.overrideWithValue(mode),
@@ -172,7 +172,7 @@ void main() {
         overrides: [
           subscriptionsProvider.overrideWith(
             () => _Subscriptions(subscriptions, [], TestResultStatus.success,
-                null, null, false, false),
+                null, null, false, false,),
           ),
           activeSubscriptionProvider.overrideWithValue(null),
         ],
@@ -198,7 +198,7 @@ void main() {
           .widgetList<Scrollable>(find.descendant(
             of: carousel,
             matching: find.byType(Scrollable),
-          ))
+          ),)
           .any((scrollable) => scrollable.axisDirection == AxisDirection.right),
       isTrue,
     );
@@ -237,7 +237,7 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.next);
     await tester.pumpAndSettle();
     expect(_textField(tester, 'Nom d’utilisateur').focusNode!.hasPrimaryFocus,
-        isTrue);
+        isTrue,);
     expect(_textField(tester, 'Nom d’utilisateur').readOnly, isTrue);
 
     await _key(tester, LogicalKeyboardKey.enter);
@@ -249,7 +249,7 @@ void main() {
 
     await _key(tester, LogicalKeyboardKey.arrowDown);
     expect(
-        _textField(tester, 'Mot de passe').focusNode!.hasPrimaryFocus, isTrue);
+        _textField(tester, 'Mot de passe').focusNode!.hasPrimaryFocus, isTrue,);
     expect(_textField(tester, 'Mot de passe').obscureText, isTrue);
     await _key(tester, LogicalKeyboardKey.arrowRight);
     await _key(tester, LogicalKeyboardKey.select);
@@ -258,12 +258,12 @@ void main() {
     expect(_textField(tester, 'Mot de passe').obscureText, isTrue);
     await _key(tester, LogicalKeyboardKey.arrowLeft);
     expect(
-        _textField(tester, 'Mot de passe').focusNode!.hasPrimaryFocus, isTrue);
+        _textField(tester, 'Mot de passe').focusNode!.hasPrimaryFocus, isTrue,);
     await _key(tester, LogicalKeyboardKey.select);
     await tester.enterText(_field('Mot de passe'), 'secret');
     await _key(tester, LogicalKeyboardKey.arrowUp);
     expect(_textField(tester, 'Nom d’utilisateur').focusNode!.hasPrimaryFocus,
-        isTrue);
+        isTrue,);
     expect(_textField(tester, 'Mot de passe').controller!.text, 'secret');
     expect(tester.testTextInput.isVisible, isFalse);
     await _key(tester, LogicalKeyboardKey.arrowDown);
@@ -365,7 +365,7 @@ void main() {
     await _key(tester, LogicalKeyboardKey.select);
     expect(activated, [saved.single.id]);
     expect(restarted, isTrue);
-  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}),);
 
   testWidgets('les boutons Tester et Activer remplissent leur fond au focus',
       (tester) async {
@@ -387,14 +387,14 @@ void main() {
     final testButton = tester.widget<OutlinedButton>(testButtonFinder);
     final scheme = Theme.of(tester.element(testButtonFinder)).colorScheme;
     expect(testButton.style!.backgroundColor!.resolve({}),
-        scheme.secondaryContainer);
+        scheme.secondaryContainer,);
     expect(tester.getSize(testButtonFinder).height, greaterThanOrEqualTo(64));
 
     await _key(tester, LogicalKeyboardKey.arrowDown);
     final activateButtonFinder = find.widgetWithText(FilledButton, 'Activer');
     final activateButton = tester.widget<FilledButton>(activateButtonFinder);
     expect(activateButton.style!.backgroundColor!.resolve({}),
-        scheme.secondaryContainer);
+        scheme.secondaryContainer,);
     expect(
       tester.getSize(activateButtonFinder).height,
       greaterThanOrEqualTo(64),
@@ -420,7 +420,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(events, ['test', 'activate', 'persist', 'restart']);
     expect(find.text('Démarrage'), findsNothing);
-  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}),);
 
   testWidgets('si la persistance échoue la relance est refusée',
       (tester) async {
@@ -439,7 +439,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(events, ['activate', 'persist']);
     expect(find.textContaining('Impossible de redémarrer'), findsOneWidget);
-  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}),);
 
   testWidgets('si l’activation échoue aucune relance ne se produit',
       (tester) async {
@@ -450,7 +450,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(events, ['activate']);
     expect(find.textContaining('Impossible de redémarrer'), findsNothing);
-  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}),);
 
   for (final refused in [true, false]) {
     testWidgets(
@@ -472,14 +472,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(events, ['activate', 'persist', 'restart']);
       expect(find.textContaining('Impossible de redémarrer'), findsOneWidget);
-    }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+    }, variant: const TargetPlatformVariant({TargetPlatform.android}),);
   }
 
   testWidgets('test en échec, nouvel essai ou activation restent possibles',
       (tester) async {
     final activated = <String>[];
     await _openForm(tester,
-        tv: false, activated: activated, testResult: TestResultStatus.error);
+        tv: false, activated: activated, testResult: TestResultStatus.error,);
     await _addSubscription(tester);
     await tester.tap(find.widgetWithText(OutlinedButton, 'Tester'));
     await tester.pumpAndSettle();
@@ -489,7 +489,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(activated, hasLength(1));
     expect(find.text('Démarrage'), findsOneWidget);
-  }, variant: const TargetPlatformVariant({TargetPlatform.linux}));
+  }, variant: const TargetPlatformVariant({TargetPlatform.linux}),);
 
   testWidgets('annuler conserve l’abonnement sans l’activer', (tester) async {
     final saved = <Subscription>[];
@@ -528,7 +528,7 @@ void main() {
     final saved = <Subscription>[];
     final activated = <String>[];
     await _openForm(tester,
-        tv: false, saved: saved, activated: activated, pending: pending);
+        tv: false, saved: saved, activated: activated, pending: pending,);
     await _addSubscription(tester);
     await tester.tap(find.widgetWithText(OutlinedButton, 'Tester'));
     await tester.pump();
@@ -537,7 +537,7 @@ void main() {
         tester
             .widget<FilledButton>(find.widgetWithText(FilledButton, 'Activer'))
             .onPressed,
-        isNull);
+        isNull,);
     await tester.tap(find.widgetWithText(TextButton, 'Annuler'));
     await tester.pumpAndSettle();
     pending.complete();
@@ -556,7 +556,7 @@ void main() {
     await _key(tester, LogicalKeyboardKey.arrowDown);
     await _key(tester, LogicalKeyboardKey.arrowDown);
     expect(
-        _textField(tester, 'Mot de passe').focusNode!.hasPrimaryFocus, isTrue);
+        _textField(tester, 'Mot de passe').focusNode!.hasPrimaryFocus, isTrue,);
     final viewport = find
         .ancestor(
           of: _field('Mot de passe'),
@@ -603,11 +603,11 @@ void main() {
             .first;
         final visibleRect = tester.getRect(viewport);
         expect(fieldRect.top, greaterThanOrEqualTo(visibleRect.top - 1),
-            reason: '$field doit rester visible');
+            reason: '$field doit rester visible',);
         expect(fieldRect.bottom, lessThanOrEqualTo(visibleRect.bottom + 1),
-            reason: '$field doit rester visible');
+            reason: '$field doit rester visible',);
         expect(fieldRect.bottom, lessThanOrEqualTo(size.height - inset),
-            reason: '$field ne doit pas être caché par le clavier');
+            reason: '$field ne doit pas être caché par le clavier',);
         expect(tester.takeException(), isNull);
       }
     });
@@ -618,7 +618,7 @@ void main() {
     const size = Size(1280, 720);
     await _openForm(tester, tv: true, size: size);
     await _key(tester, LogicalKeyboardKey.select);
-    tester.view.viewInsets = FakeViewPadding(bottom: 400);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 400);
     addTearDown(tester.view.resetViewInsets);
     await tester.pumpAndSettle();
     for (final field in [
@@ -652,7 +652,7 @@ void main() {
         )
         .first;
     expect(tester.getRect(submit).bottom,
-        lessThanOrEqualTo(tester.getRect(viewport).bottom + 1));
+        lessThanOrEqualTo(tester.getRect(viewport).bottom + 1),);
     expect(tester.takeException(), isNull);
   });
 
@@ -663,7 +663,7 @@ void main() {
     await tester.pumpAndSettle();
     _textField(tester, 'URL de la playlist M3U').focusNode!.requestFocus();
     await tester.pumpAndSettle();
-    tester.view.viewInsets = FakeViewPadding(bottom: 220);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 220);
     addTearDown(tester.view.resetViewInsets);
     await tester.pumpAndSettle();
     final field = _field('URL de la playlist M3U');
@@ -674,9 +674,9 @@ void main() {
         )
         .first;
     expect(tester.getRect(field).top,
-        greaterThanOrEqualTo(tester.getRect(viewport).top - 1));
+        greaterThanOrEqualTo(tester.getRect(viewport).top - 1),);
     expect(tester.getRect(field).bottom,
-        lessThanOrEqualTo(tester.getRect(viewport).bottom + 1));
+        lessThanOrEqualTo(tester.getRect(viewport).bottom + 1),);
     expect(tester.takeException(), isNull);
   });
 

@@ -41,7 +41,7 @@ class _Api extends ApiService {
 
   @override
   Future<M3uPlaylist> fetchM3uPlaylist(String url,
-      {void Function()? onParsing}) async {
+      {void Function()? onParsing,}) async {
     requests++;
     return playlist;
   }
@@ -87,7 +87,7 @@ class _PendingPlaylistApi extends ApiService {
 
   @override
   Future<M3uPlaylist> fetchM3uPlaylist(String url,
-      {void Function()? onParsing}) {
+      {void Function()? onParsing,}) {
     callbacks.add(onParsing!);
     final request = Completer<M3uPlaylist>();
     requests.add(request);
@@ -225,7 +225,7 @@ void main() {
       public.apiServiceProvider.overrideWithValue(api),
       public.activeSubscriptionProvider
           .overrideWith((ref) => ref.watch(active)),
-    ]);
+    ],);
     addTearDown(container.dispose);
     final subscription = container.listen(
       public.liveChannelsProvider,
@@ -255,8 +255,8 @@ void main() {
         type: SubscriptionType.m3u,
         m3uUrl: 'https://example.test/playlist',
         createdAt: DateTime(2020),
-      )),
-    ]);
+      ),),
+    ],);
     addTearDown(container.dispose);
     var milestones = 0;
     final events = container
@@ -294,9 +294,9 @@ void main() {
     expect(public.seriesCompactProvider, same(split.seriesCompactProvider));
     expect(public.vodCategoriesProvider, same(split.vodCategoriesProvider));
     expect(
-        public.seriesCategoriesProvider, same(split.seriesCategoriesProvider));
+        public.seriesCategoriesProvider, same(split.seriesCategoriesProvider),);
     expect(public.liveCategoriesFromM3UProvider,
-        same(split.liveCategoriesFromM3UProvider));
+        same(split.liveCategoriesFromM3UProvider),);
   });
 
   test('compact projections are released when no screen uses them', () async {
@@ -308,14 +308,14 @@ void main() {
           .overrideWith((ref) async => null),
       split.moviesProvider.overrideWith((ref) async => [_movie('m', 'c')]),
       split.seriesProvider.overrideWith((ref) async => [_series('s', 'c')]),
-    ]);
+    ],);
     addTearDown(container.dispose);
     final movies = container.listen(split.moviesCompactProvider, (_, __) {});
     final series = container.listen(split.seriesCompactProvider, (_, __) {});
     expect(
-        await container.read(split.moviesCompactProvider.future), hasLength(1));
+        await container.read(split.moviesCompactProvider.future), hasLength(1),);
     expect(
-        await container.read(split.seriesCompactProvider.future), hasLength(1));
+        await container.read(split.seriesCompactProvider.future), hasLength(1),);
     movies.close();
     series.close();
     await container.pump();
@@ -337,15 +337,15 @@ void main() {
     ];
     final series = [_series('show', 'shown'), _series('secret', 'hidden')];
     await db.replaceMovies(
-        'key', CatalogDb.signatureOf(bytes, movies.length), movies);
+        'key', CatalogDb.signatureOf(bytes, movies.length), movies,);
     await db.replaceSeries(
-        'key', CatalogDb.signatureOf(bytes, series.length), series);
+        'key', CatalogDb.signatureOf(bytes, series.length), series,);
     final container = ProviderContainer(overrides: [
       contentFilterProvider.overrideWithValue(ContentFilter(
         hiddenContentIds: const {},
         hideAdultContent: false,
         hideViolentContent: true,
-      )),
+      ),),
       vodCategoryFilterProvider.overrideWith(_Filter.new),
       catalogDatabaseProvider.overrideWithValue(db),
       catalogDbKeyProvider(CatalogKind.vod).overrideWith((ref) async => 'key'),
@@ -355,7 +355,7 @@ void main() {
           .overrideWith((ref) => throw StateError('full films loaded')),
       split.seriesProvider
           .overrideWith((ref) => throw StateError('full series loaded')),
-    ]);
+    ],);
     addTearDown(container.dispose);
     final movieSubscription =
         container.listen(split.moviesCompactProvider, (_, __) {});
@@ -410,7 +410,7 @@ void main() {
     );
     addTearDown(container.dispose);
     expect((await container.read(public.liveChannelsAllProvider.future)).length,
-        2);
+        2,);
     expect(
       (await container.read(public.liveChannelsProvider.future))
           .map((c) => c.id),
@@ -418,7 +418,7 @@ void main() {
     );
     expect(
         (await container.read(public.radioChannelsProvider.future)).single.id,
-        'radio');
+        'radio',);
     expect(
       (await container.read(public.vodCategoriesProvider.future))
           .map((category) => (category.id, category.count)),
@@ -446,7 +446,7 @@ void main() {
         container.listen(public.seriesInfoProvider(visible.id), (_, __) {});
     addTearDown(detail.close);
     expect(await container.read(public.seriesInfoProvider(visible.id).future),
-        same(visible));
+        same(visible),);
     expect(api.requests, 1);
   });
 
@@ -457,12 +457,12 @@ void main() {
       radios: [],
       movies: [],
       series: [],
-    ))
+    ),)
       ..movies.addAll(
-          [_movie('shown-movie', 'shown'), _movie('hidden-movie', 'hidden')])
+          [_movie('shown-movie', 'shown'), _movie('hidden-movie', 'hidden')],)
       ..series.addAll([
         _series('shown-series', 'shown'),
-        _series('hidden-series', 'hidden')
+        _series('hidden-series', 'hidden'),
       ]);
     final container = ProviderContainer(
       overrides: [
@@ -513,7 +513,7 @@ void main() {
       (await container.read(categoryIncreasesProvider((
         subscriptionId: 'xtream',
         catalog: CategoryCatalog.movies,
-      )).future))
+      ),).future,))
           .categories,
       {'shown': (total: 2, added: 1)},
     );
@@ -521,7 +521,7 @@ void main() {
       (await container.read(categoryIncreasesProvider((
         subscriptionId: 'xtream',
         catalog: CategoryCatalog.series,
-      )).future))
+      ),).future,))
           .categories,
       {'shown': (total: 2, added: 1)},
     );
@@ -534,7 +534,7 @@ void main() {
       radios: [],
       movies: [],
       series: [],
-    ))
+    ),)
       ..movies.addAll([
         _movie('visible', 'shown'),
         _movie('masked', 'hidden'),
@@ -565,14 +565,14 @@ void main() {
         name: 'Xtream',
         type: SubscriptionType.xtream,
         createdAt: DateTime(2020),
-      )),
+      ),),
       public.contentFilterProvider.overrideWith((ref) => public.ContentFilter(
             hiddenContentIds: const {},
             hideAdultContent: false,
             hideViolentContent: true,
-          )),
+          ),),
       vodCategoryFilterProvider.overrideWith(_Filter.new),
-    ]);
+    ],);
     addTearDown(container.dispose);
     final movies = await container.read(public.moviesProvider.future);
     final series = await container.read(public.seriesProvider.future);
@@ -589,7 +589,7 @@ void main() {
       radios: [],
       movies: [],
       series: [],
-    ))
+    ),)
       ..movies.add(_movie('movie', 'shown'))
       ..series.add(_series('series', 'shown'));
     final container = ProviderContainer(
@@ -630,7 +630,7 @@ void main() {
       radios: [],
       movies: [],
       series: [],
-    ))
+    ),)
       ..movies.add(_movie('movie', 'shown'))
       ..series.add(_series('series', 'shown'));
     final cache = CatalogDiskCache.forTesting(dir.path);
@@ -679,7 +679,9 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 10));
       await container.pump();
       if (!container.exists(public.moviesProvider) &&
-          !container.exists(public.seriesProvider)) break;
+          !container.exists(public.seriesProvider)) {
+        break;
+      }
     }
     expect(container.exists(public.moviesProvider), isFalse);
     expect(container.exists(public.seriesProvider), isFalse);
@@ -697,7 +699,7 @@ void main() {
       radios: [],
       movies: [],
       series: [],
-    ))
+    ),)
       ..movies.addAll([_movie('old', 'shown'), _movie('new', 'shown')]);
     final container = ProviderContainer(
       overrides: [
@@ -733,14 +735,14 @@ void main() {
         radios: [],
         movies: [],
         series: [],
-      ))
+      ),)
         ..movies.add(_movie('movie', 'shown'));
       final cache = CatalogDiskCache.forTesting(dir.path);
       final db = CatalogDb.forTesting('${dir.path}\\fallback.db');
       databases.add(db);
       final bytes = Uint8List.fromList([1, 2, 3]);
       await db.replaceMovies(
-          'key', CatalogDb.signatureOf(bytes, 1), api.movies);
+          'key', CatalogDb.signatureOf(bytes, 1), api.movies,);
       if (scenario != 'no-cache') {
         await cache.write(
           'vod',

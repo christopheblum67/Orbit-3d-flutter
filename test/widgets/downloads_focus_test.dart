@@ -41,7 +41,7 @@ void main() {
           ),
         ),
       ),
-    ));
+    ),);
     expect(find.text('Certificat non valide'), findsOneWidget);
 
     Focus.of(tester.element(find.text('Film'))).requestFocus();
@@ -53,7 +53,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
     expect(Focus.of(tester.element(find.text('Réessayer'))).hasPrimaryFocus,
-        isTrue);
+        isTrue,);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(retried, 1);
@@ -61,7 +61,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
     expect(Focus.of(tester.element(find.text('Supprimer'))).hasPrimaryFocus,
-        isTrue);
+        isTrue,);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(deleted, 1);

@@ -81,7 +81,7 @@ class ResponsiveGrid {
   }
 
   /// Calcule les dimensions optimales pour un item de carousel horizontal
-  static _CarouselDimensions carouselDimensions(BuildContext context) {
+  static CarouselDimensions carouselDimensions(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final isTv = isTvContext(context);
 
@@ -99,7 +99,7 @@ class ResponsiveGrid {
 
     final height = clampedWidth / carouselConfig.aspectRatio;
 
-    return _CarouselDimensions(
+    return CarouselDimensions(
       width: clampedWidth.clamp(
           carouselConfig.minItemWidth, carouselConfig.maxItemWidth,),
       height: height.clamp(
@@ -156,8 +156,8 @@ class _CarouselConfigData {
 }
 
 /// Résultat dimensions carousel
-class _CarouselDimensions {
-  const _CarouselDimensions({required this.width, required this.height});
+class CarouselDimensions {
+  const CarouselDimensions({required this.width, required this.height});
   final double width;
   final double height;
 }

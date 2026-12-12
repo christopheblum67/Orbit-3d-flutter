@@ -41,14 +41,14 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(body: TmdbApiKeyTile()),
         ),
-      ));
+      ),);
       await tester.enterText(find.byType(TextField), 'test-key');
       await tester.tap(find.byType(FilledButton));
       await tester.pumpAndSettle();
       expect(
         find.text(valid
             ? 'TMDB key is valid'
-            : 'TMDB rejected the key or the network is unavailable: check the key'),
+            : 'TMDB rejected the key or the network is unavailable: check the key',),
         findsOneWidget,
       );
     });

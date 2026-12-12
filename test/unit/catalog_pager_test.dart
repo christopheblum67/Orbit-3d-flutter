@@ -7,10 +7,10 @@ void main() {
   test('les signatures distinguent les ensembles de même taille', () {
     expect(catalogSetSignature({'b', 'a'}), catalogSetSignature({'a', 'b'}));
     expect(catalogSetSignature({'a', 'b'}),
-        isNot(catalogSetSignature({'a', 'c'})));
+        isNot(catalogSetSignature({'a', 'c'})),);
     expect(catalogSetSignature(null), isNot(catalogSetSignature({})));
     expect(
-        catalogSetSignature({'a,b'}), isNot(catalogSetSignature({'a', 'b'})));
+        catalogSetSignature({'a,b'}), isNot(catalogSetSignature({'a', 'b'})),);
   });
 
   test('les pages sont chargées une fois à la demande', () async {

@@ -60,7 +60,7 @@ void main() {
     await open(tester, SortMode.yearAsc, locale: const Locale('en'));
     expect(find.text('Advanced sorting options'), findsOneWidget);
     expect(
-        find.text('Sort chronologically by production year'), findsOneWidget);
+        find.text('Sort chronologically by production year'), findsOneWidget,);
     expect(find.byIcon(Icons.check_circle), findsOneWidget);
   });
 
@@ -106,7 +106,7 @@ void main() {
     );
     expect(
       find.descendant(
-          of: ratingTile, matching: find.byIcon(Icons.check_circle)),
+          of: ratingTile, matching: find.byIcon(Icons.check_circle),),
       findsNothing,
     );
   });
@@ -144,7 +144,7 @@ void main() {
       final circle = tester.widget<AnimatedContainer>(find.descendant(
         of: find.byWidget(element.widget),
         matching: find.byType(AnimatedContainer),
-      ));
+      ),);
       expect((circle.decoration! as BoxDecoration).shape, BoxShape.circle);
     }
     final tiles = find.byType(SortOptionTileTV);
@@ -164,7 +164,7 @@ void main() {
   testWidgets('le tri reste lisible sur téléphone avec texte agrandi',
       (tester) async {
     await open(tester, SortMode.yearAsc,
-        size: const Size(360, 640), locale: const Locale('de'), textScale: 1.5);
+        size: const Size(360, 640), locale: const Locale('de'), textScale: 1.5,);
     final l = AppLocalizations.of(tester.element(find.byType(Dialog)));
     await tester.scrollUntilVisible(
       find.text(l.sortAffinity),
@@ -182,7 +182,7 @@ void main() {
   testWidgets('le D-pad atteint la dernière option et revient en haut',
       (tester) async {
     await open(tester, SortMode.recentlyAdded,
-        size: const Size(640, 360), textScale: 1.5);
+        size: const Size(640, 360), textScale: 1.5,);
     final l = AppLocalizations.of(tester.element(find.byType(Dialog)));
     for (var i = 0; i < 5; i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
@@ -194,7 +194,7 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(Focus.of(tester.element(find.text(l.sortLatestM3UXtream))).hasFocus,
-        isTrue);
+        isTrue,);
     expect(tester.takeException(), isNull);
   });
 }

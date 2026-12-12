@@ -53,9 +53,9 @@ void main() {
             builder: (context) => FilledButton(
                   onPressed: () => showUpdateDialog(context, service: service),
                   child: const Text('Ouvrir'),
-                )),
+                ),),
       ),
-    ));
+    ),);
     await tester.tap(find.text('Ouvrir'));
     await tester.pumpAndSettle();
     expect(find.textContaining('v1.1.0'), findsOneWidget);
@@ -82,7 +82,7 @@ void main() {
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: appLocalizationsDelegates,
       home: Scaffold(body: UpdateDialog(service: _NoRelease())),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(find.textContaining('Aucune release stable'), findsOneWidget);
     expect(find.text('Réessayer'), findsOneWidget);

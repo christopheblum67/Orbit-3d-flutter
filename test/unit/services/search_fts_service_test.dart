@@ -184,12 +184,12 @@ void main() {
             type: ContentType.vod,
             id: 'hidden',
             title: 'Matrix caché',
-            streamUrl: 'https://example.test/hidden'),
+            streamUrl: 'https://example.test/hidden',),
         FavoriteEntry(
             type: ContentType.vod,
             id: 'unknown',
             title: 'Matrix inconnu',
-            streamUrl: 'https://example.test/unknown'),
+            streamUrl: 'https://example.test/unknown',),
       ],
       loadCatalogue: () async => const SearchCatalogue(
         movies: [
@@ -201,7 +201,7 @@ void main() {
               genre: '',
               rating: 7,
               categoryId: 'movies',
-              streamId: 'https://example.test/film.m3u8'),
+              streamId: 'https://example.test/film.m3u8',),
         ],
       ),
     );
@@ -211,7 +211,7 @@ void main() {
     expect(result.items.single.originalObject, isA<Movie>());
     final permissive = await service.search('ma');
     expect(permissive.items.map((item) => item.id),
-        containsAll(['hidden', 'unknown', '1']));
+        containsAll(['hidden', 'unknown', '1']),);
     expect(await service.getHistory(), ['ma']);
     service.dispose();
     await fts.releaseCatalogReferences();
@@ -246,8 +246,8 @@ void main() {
           year: 2000,
           genre: '',
           rating: 0,
-          categoryId: ''),
-    ]));
+          categoryId: '',),
+    ],),);
     expect((await lateSearch).items, isEmpty);
     await fts.releaseCatalogReferences();
     expect(await fts.search(query: 'zo'), isEmpty);

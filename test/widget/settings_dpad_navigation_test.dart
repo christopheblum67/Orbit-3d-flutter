@@ -125,7 +125,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     final l = lookupAppLocalizations(const Locale('fr'));
     await tester.tap(find.text(l.accountDeviceProfile));
@@ -170,13 +170,13 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     final l = lookupAppLocalizations(const Locale('en'));
     await tester.tap(find.text(l.accountPreferences));
     await tester.pumpAndSettle();
     expect(
-        router.routeInformationProvider.value.uri.path, '/profile/preferences');
+        router.routeInformationProvider.value.uri.path, '/profile/preferences',);
 
     await tester.tap(find.byType(DropdownButton<String>).first);
     await tester.pumpAndSettle();
@@ -184,7 +184,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(
-        router.routeInformationProvider.value.uri.path, '/profile/preferences');
+        router.routeInformationProvider.value.uri.path, '/profile/preferences',);
     expect(find.text(l.preferenceLight), findsNothing);
 
     await tester.binding.handlePopRoute();
@@ -226,7 +226,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     router.push('/profile/preferences');
     await tester.pumpAndSettle();
@@ -246,7 +246,7 @@ void main() {
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const UnifiedSettingsScreen()),
       GoRoute(path: '/legal', builder: (_, __) => const Text('LEGAL DOCUMENT')),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -260,7 +260,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     final title = lookupAppLocalizations(const Locale('fr')).legalNotice;
     await tester.ensureVisible(find.text(title));
@@ -323,14 +323,14 @@ void main() {
           deviceType: DeviceType.tv,
           isTv: true,
           confidence: 1,
-        ));
+        ),);
       } else if (config.manual) {
         controller.enable();
       }
       addTearDown(controller.dispose);
       final router = GoRouter(routes: [
         GoRoute(path: '/', builder: (_, __) => const UnifiedSettingsScreen()),
-      ]);
+      ],);
       addTearDown(router.dispose);
       await tester.pumpWidget(ProviderScope(
         overrides: [
@@ -345,7 +345,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           routerConfig: router,
         ),
-      ));
+      ),);
       await tester.pumpAndSettle();
       final profile = find
           .ancestor(
@@ -358,7 +358,7 @@ void main() {
         matching: find.byWidgetPredicate((widget) =>
             widget is Container &&
             widget.decoration is BoxDecoration &&
-            (widget.decoration! as BoxDecoration).shape == BoxShape.circle),
+            (widget.decoration! as BoxDecoration).shape == BoxShape.circle,),
       );
       final diameter = tester.getSize(circle).width;
       expect(diameter, lessThanOrEqualTo(config.maximum));
@@ -373,7 +373,7 @@ void main() {
         lookupAppLocalizations(const Locale('en'))
             .sectionAccountProfile
             .toUpperCase(),
-      ));
+      ),);
       expect(fontSize, closeTo(heading.style!.fontSize! - 2, 0.01));
       if ((config.tv || config.manual) &&
           config.size.width > config.size.height) {
@@ -384,9 +384,9 @@ void main() {
       final image = find.descendant(of: profile, matching: find.byType(Image));
       expect(tester.getSize(image).width, closeTo(diameter * 0.65, 0.1));
       expect(tester.getRect(circle).left,
-          greaterThanOrEqualTo(tester.getRect(profile).left));
+          greaterThanOrEqualTo(tester.getRect(profile).left),);
       expect(tester.getRect(circle).right,
-          lessThanOrEqualTo(tester.getRect(profile).right));
+          lessThanOrEqualTo(tester.getRect(profile).right),);
       final groupTitle = find.text(
         lookupAppLocalizations(const Locale('en'))
             .sectionAccountProfile
@@ -399,7 +399,7 @@ void main() {
           )
           .first;
       expect(tester.getRect(groupTitle).top,
-          greaterThanOrEqualTo(tester.getRect(viewport).top));
+          greaterThanOrEqualTo(tester.getRect(viewport).top),);
       expect(tester.takeException(), isNull);
     });
   }
@@ -428,11 +428,11 @@ void main() {
           deviceType: DeviceType.tv,
           isTv: true,
           confidence: 1,
-        ));
+        ),);
         addTearDown(controller.dispose);
         final router = GoRouter(routes: [
           GoRoute(path: '/', builder: (_, __) => const UnifiedSettingsScreen()),
-        ]);
+        ],);
         addTearDown(router.dispose);
         await tester.pumpWidget(ProviderScope(
           overrides: [
@@ -447,7 +447,7 @@ void main() {
             supportedLocales: AppLocalizations.supportedLocales,
             routerConfig: router,
           ),
-        ));
+        ),);
         await tester.pumpAndSettle();
         final l = lookupAppLocalizations(Locale(language));
         final viewport = find
@@ -462,14 +462,14 @@ void main() {
               of: viewport,
               matching: find.byType(Scrollable),
             )
-            .first);
+            .first,);
         expect(scroll.position.maxScrollExtent, lessThanOrEqualTo(0.1));
         expect(
           find.byWidgetPredicate((widget) =>
               widget.key is ValueKey<String> &&
               (widget.key! as ValueKey<String>)
                   .value
-                  .startsWith('settings-icon-')),
+                  .startsWith('settings-icon-'),),
           findsNWidgets(10),
         );
         for (final title in [
@@ -506,7 +506,7 @@ void main() {
           expect(text.right, lessThanOrEqualTo(rect.right));
           expect(text.bottom, lessThanOrEqualTo(rect.bottom));
           expect(tester.renderObject<RenderParagraph>(label).didExceedMaxLines,
-              isFalse);
+              isFalse,);
           expect(text.bottom, lessThanOrEqualTo(bounds.bottom + 0.1));
         }
         final accountGroup =
@@ -516,7 +516,7 @@ void main() {
         final diagnostics =
             find.byKey(ValueKey('settings-group-${l.sectionDiagnostics}'));
         expect(tester.getRect(diagnostics).width,
-            closeTo(bounds.width - 16, 0.1));
+            closeTo(bounds.width - 16, 0.1),);
         final rows = [
           [l.accountProfiles, l.accountSubscriptions, l.accountPreferences, l.accountDeviceProfile],
           [l.enginesTile, l.sectionBackup, l.updateTitle],
@@ -525,15 +525,15 @@ void main() {
         for (final row in rows) {
           final centers = row.map((title) => tester
               .getRect(find.byKey(ValueKey('settings-icon-$title')))
-              .center).toList();
+              .center,).toList();
           for (final center in centers.skip(1)) {
             expect(center.dy, closeTo(centers.first.dy, 0.1));
           }
         }
         final hidden = tester.getRect(find.byKey(
-            const ValueKey('hidden-advanced-entry')));
+            const ValueKey('hidden-advanced-entry'),),);
         final lastRow = tester.getRect(
-            find.byKey(ValueKey('settings-icon-${l.sectionAccessibility}')));
+            find.byKey(ValueKey('settings-icon-${l.sectionAccessibility}')),);
         expect(hidden.top, closeTo(lastRow.top, 4));
         expect(hidden.bottom, lessThanOrEqualTo(bounds.bottom));
         expect(tester.takeException(), isNull);
@@ -556,11 +556,11 @@ void main() {
       deviceType: DeviceType.tv,
       isTv: true,
       confidence: 1,
-    ));
+    ),);
     addTearDown(controller.dispose);
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const UnifiedSettingsScreen()),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -580,20 +580,20 @@ void main() {
         ),
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     final scroll = find.descendant(
       of: find.byType(TvSafeArea),
       matching: find.byType(Scrollable),
     ).first;
     expect(tester.state<ScrollableState>(scroll).position.maxScrollExtent,
-        greaterThan(0));
+        greaterThan(0),);
     final last = find.byKey(ValueKey(
-        'settings-tile-${lookupAppLocalizations(const Locale('fr')).resetApp}'));
+        'settings-tile-${lookupAppLocalizations(const Locale('fr')).resetApp}',),);
     await tester.ensureVisible(last);
     await tester.pumpAndSettle();
     expect(tester.getRect(last).bottom,
-        lessThanOrEqualTo(tester.getRect(scroll).bottom + 0.1));
+        lessThanOrEqualTo(tester.getRect(scroll).bottom + 0.1),);
     expect(tester.takeException(), isNull);
     debugDefaultTargetPlatformOverride = null;
   });
@@ -612,7 +612,7 @@ void main() {
     final detection = Completer<DeviceDetectionResult>();
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const UnifiedSettingsScreen()),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -629,20 +629,20 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(controller.isRealTv, isFalse);
     detection.complete(const DeviceDetectionResult(
       deviceType: DeviceType.tv,
       isTv: true,
       confidence: 1,
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(controller.isRealTv, isTrue);
     final safeArea = tester.widget<SafeArea>(find.descendant(
       of: find.byType(TvSafeArea),
       matching: find.byType(SafeArea),
-    ).first);
+    ).first,);
     expect(safeArea.minimum, tvOverscanInsets);
     final l = lookupAppLocalizations(const Locale('fr'));
     final viewport = find.descendant(
@@ -652,7 +652,7 @@ void main() {
     final group =
         find.byKey(ValueKey('settings-group-${l.sectionDiagnostics}'));
     expect(tester.getRect(group).width,
-        closeTo(tester.getRect(viewport).width - 16, 0.1));
+        closeTo(tester.getRect(viewport).width - 16, 0.1),);
     expect(tester.takeException(), isNull);
     debugDefaultTargetPlatformOverride = null;
   });
@@ -673,12 +673,12 @@ void main() {
       deviceProfileProvider.overrideWithValue(DeviceProfile.standard),
       activeSubscriptionProvider.overrideWith((ref) => null),
       currentProfileProvider.overrideWithBuild((ref, notifier) => null),
-    ]);
+    ],);
     addTearDown(container.dispose);
     await container.read(advancedSettingsProvider.notifier).load();
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const UnifiedSettingsScreen()),
-    ]);
+    ],);
     addTearDown(router.dispose);
     final l = lookupAppLocalizations(const Locale('en'));
     await tester.pumpWidget(UncontrolledProviderScope(
@@ -689,7 +689,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text(l.sectionAccessibility));
     await tester.tap(find.text(l.sectionAccessibility));
@@ -710,7 +710,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
     expect(
-        container.read(advancedSettingsProvider).nightFocusAudioShiftMs, 125);
+        container.read(advancedSettingsProvider).nightFocusAudioShiftMs, 125,);
     await tester.tap(find.text(l.manualAvCalibration));
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
@@ -722,11 +722,11 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
     expect(
-        container.read(advancedSettingsProvider).nightFocusAudioShiftMs, 175);
+        container.read(advancedSettingsProvider).nightFocusAudioShiftMs, 175,);
     expect(
         (await SharedPreferences.getInstance())
             .getInt(AdvancedSettings.kNightFocusAudioShiftMs),
-        175);
+        175,);
     await container
         .read(advancedSettingsProvider.notifier)
         .setNightFocusAudioShiftMs(-2475);
@@ -740,7 +740,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(
-        container.read(advancedSettingsProvider).nightFocusAudioShiftMs, -2475);
+        container.read(advancedSettingsProvider).nightFocusAudioShiftMs, -2475,);
     expect(tester.takeException(), isNull);
   });
 
@@ -763,7 +763,7 @@ void main() {
         );
         final router = GoRouter(routes: [
           GoRoute(path: '/', builder: (_, __) => const UnifiedSettingsScreen()),
-        ]);
+        ],);
         addTearDown(router.dispose);
         await tester.pumpWidget(ProviderScope(
           overrides: [
@@ -781,7 +781,7 @@ void main() {
             supportedLocales: AppLocalizations.supportedLocales,
             routerConfig: router,
           ),
-        ));
+        ),);
         await tester.pumpAndSettle();
         final l = lookupAppLocalizations(Locale(language));
         await tester.ensureVisible(find.text(l.sectionAccessibility));
@@ -797,7 +797,7 @@ void main() {
         );
         await tester.sendKeyEvent(language == 'ar'
             ? LogicalKeyboardKey.arrowLeft
-            : LogicalKeyboardKey.arrowRight);
+            : LogicalKeyboardKey.arrowRight,);
         await tester.pumpAndSettle();
         expect(find.byType(CategoryFilterScreen), findsOneWidget);
         for (final label in [
@@ -825,17 +825,17 @@ void main() {
             await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
             await tester.pumpAndSettle();
             expect(FocusManager.instance.primaryFocus?.debugLabel,
-                'Category tab 2');
+                'Category tab 2',);
             await tester.sendKeyEvent(language == 'ar'
                 ? LogicalKeyboardKey.arrowRight
-                : LogicalKeyboardKey.arrowLeft);
+                : LogicalKeyboardKey.arrowLeft,);
             await tester.pumpAndSettle();
             expect(FocusManager.instance.primaryFocus?.debugLabel,
-                'Category tab 1');
+                'Category tab 1',);
             final categoryTabs = tester.widget<TabBar>(find.descendant(
               of: filterScreen,
               matching: find.byType(TabBar),
-            ));
+            ),);
             expect(categoryTabs.controller!.index, 1);
             expect(find.text('Action'), findsOneWidget);
             final films = find.descendant(
@@ -853,12 +853,12 @@ void main() {
             await tester.tap(categoryCheckbox);
             await tester.pumpAndSettle();
             expect(tester.widget<CheckboxListTile>(categoryCheckbox).value,
-                isFalse);
+                isFalse,);
             final filmTabFocus = tester.widget<Focus>(find.byWidgetPredicate(
               (widget) =>
                   widget is Focus &&
                   widget.focusNode?.debugLabel == 'Category tab 1',
-            ));
+            ),);
             filmTabFocus.focusNode!.requestFocus();
             await tester.pumpAndSettle();
             await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
@@ -866,7 +866,7 @@ void main() {
             await tester.sendKeyEvent(LogicalKeyboardKey.select);
             await tester.pumpAndSettle();
             expect(tester.widget<CheckboxListTile>(categoryCheckbox).value,
-                isTrue);
+                isTrue,);
           }
           expect(tester.takeException(), isNull);
         }
@@ -887,7 +887,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       final router = GoRouter(routes: [
         GoRoute(path: '/', builder: (_, __) => const UnifiedSettingsScreen()),
-      ]);
+      ],);
       addTearDown(router.dispose);
       await tester.pumpWidget(ProviderScope(
         overrides: [
@@ -901,7 +901,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           routerConfig: router,
         ),
-      ));
+      ),);
       await tester.pumpAndSettle();
       final l = lookupAppLocalizations(Locale(language));
       expect(find.text(l.backupExport), findsNothing);
@@ -913,15 +913,15 @@ void main() {
       final title = tester.widget<Text>(find.descendant(
         of: dialog,
         matching: find.text('${l.settingsCloudAccount} · ${l.sectionBackup}'),
-      ));
+      ),);
       expect(title.style?.fontSize, lessThanOrEqualTo(16));
       for (final label in [
         l.settingsCloudAccount,
         l.backupExport,
-        l.backupImport
+        l.backupImport,
       ]) {
         expect(find.descendant(of: dialog, matching: find.text(label)),
-            findsOneWidget);
+            findsOneWidget,);
       }
       expect(tester.takeException(), isNull);
     });
@@ -943,12 +943,12 @@ void main() {
       deviceProfileProvider.overrideWithValue(DeviceProfile.standard),
       activeSubscriptionProvider.overrideWith((ref) => null),
       currentProfileProvider.overrideWithBuild((ref, notifier) => null),
-    ]);
+    ],);
     addTearDown(container.dispose);
     await container.read(advancedSettingsProvider.notifier).load();
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const UnifiedSettingsScreen()),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
@@ -958,7 +958,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     final l = lookupAppLocalizations(const Locale('en'));
 
@@ -973,7 +973,7 @@ void main() {
           find.ancestor(of: content, matching: find.byType(TvFocus)).first;
       return Focus.of(tester.element(find
               .descendant(of: tile, matching: find.byType(AnimatedBuilder))
-              .first))
+              .first,),)
           .hasFocus;
     }
 
@@ -1017,7 +1017,7 @@ void main() {
     final sync = _CloudSync();
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const UnifiedSettingsScreen()),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -1032,7 +1032,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     final l = lookupAppLocalizations(const Locale('en'));
     await tester.ensureVisible(find.text(l.sectionBackup));
@@ -1055,12 +1055,12 @@ void main() {
       deviceProfileProvider.overrideWithValue(DeviceProfile.standard),
       activeSubscriptionProvider.overrideWith((ref) => null),
       currentProfileProvider.overrideWithBuild((ref, notifier) => null),
-    ]);
+    ],);
     addTearDown(container.dispose);
     await container.read(advancedSettingsProvider.notifier).load();
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const UnifiedSettingsScreen()),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
@@ -1070,7 +1070,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     final l = lookupAppLocalizations(const Locale('en'));
     expect(find.text(l.cloudSyncProfileHelp), findsNothing);
@@ -1100,12 +1100,12 @@ void main() {
           deviceProfileProvider.overrideWithValue(DeviceProfile.standard),
           activeSubscriptionProvider.overrideWith((ref) => null),
           currentProfileProvider.overrideWithBuild((ref, notifier) => null),
-        ]);
+        ],);
         addTearDown(container.dispose);
         await container.read(advancedSettingsProvider.notifier).load();
         final router = GoRouter(routes: [
           GoRoute(path: '/', builder: (_, __) => const UnifiedSettingsScreen()),
-        ]);
+        ],);
         addTearDown(router.dispose);
         await tester.pumpWidget(UncontrolledProviderScope(
           container: container,
@@ -1115,7 +1115,7 @@ void main() {
             supportedLocales: AppLocalizations.supportedLocales,
             routerConfig: router,
           ),
-        ));
+        ),);
         await tester.pumpAndSettle();
         final l = lookupAppLocalizations(const Locale('en'));
         final titles = [
@@ -1131,7 +1131,7 @@ void main() {
                   of: find.text(title),
                   matching: find.byType(TvFocus),
                 )
-                .first),
+                .first,),
         ];
         for (final rect in rects) {
           expect(rect.top, closeTo(rects.first.top, 0.1));
@@ -1154,7 +1154,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       final router = GoRouter(routes: [
         GoRoute(path: '/', builder: (_, __) => const UnifiedSettingsScreen()),
-      ]);
+      ],);
       addTearDown(router.dispose);
       await tester.pumpWidget(ProviderScope(
         overrides: [
@@ -1168,7 +1168,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           routerConfig: router,
         ),
-      ));
+      ),);
       await tester.pumpAndSettle();
       final l = lookupAppLocalizations(Locale(language));
       final tile = find
@@ -1182,11 +1182,11 @@ void main() {
         matching: find.byWidgetPredicate((widget) =>
             widget is Container &&
             widget.decoration is BoxDecoration &&
-            (widget.decoration! as BoxDecoration).shape == BoxShape.circle),
+            (widget.decoration! as BoxDecoration).shape == BoxShape.circle,),
       );
       expect(circles, findsOneWidget);
       expect(
-          tester.widget<Text>(find.text(l.accountProfiles)).maxLines, isNull);
+          tester.widget<Text>(find.text(l.accountProfiles)).maxLines, isNull,);
       expect(find.text(l.accountProfilesSubtitle), findsNothing);
       expect(find.text(l.accountPreferencesSubtitle), findsNothing);
       expect(find.text(l.matchmaking), findsNothing);
@@ -1194,23 +1194,23 @@ void main() {
           find.byKey(ValueKey('settings-group-${l.sectionDiagnostics}'));
       expect(
           find.descendant(of: maintenance, matching: find.text(l.enginesTile)),
-          findsOneWidget);
+          findsOneWidget,);
       expect(
           find.descendant(
-              of: maintenance, matching: find.text(l.sectionBackup)),
-          findsOneWidget);
+              of: maintenance, matching: find.text(l.sectionBackup),),
+          findsOneWidget,);
       expect(find.descendant(of: maintenance, matching: find.text(l.resetApp)),
-          findsNothing);
+          findsNothing,);
       final legalTile = find
           .ancestor(
-              of: find.text(l.legalNotice), matching: find.byType(TvFocus))
+              of: find.text(l.legalNotice), matching: find.byType(TvFocus),)
           .first;
       final resetTile = find
           .ancestor(of: find.text(l.resetApp), matching: find.byType(TvFocus))
           .first;
       final legalFocus = Focus.of(tester.element(find
           .descendant(of: legalTile, matching: find.byType(AnimatedBuilder))
-          .first));
+          .first,),);
       legalFocus.requestFocus();
       await tester.pumpAndSettle();
       legalFocus.nextFocus();
@@ -1218,15 +1218,15 @@ void main() {
       expect(
           FocusManager.instance.primaryFocus?.context
               ?.findAncestorWidgetOfExactType<TvFocus>(),
-          same(tester.widget<TvFocus>(resetTile)));
+          same(tester.widget<TvFocus>(resetTile)),);
       final secret = find
           .ancestor(
               of: find.byKey(const ValueKey('hidden-advanced-entry')),
-              matching: find.byType(TvFocus))
+              matching: find.byType(TvFocus),)
           .first;
       final resetFocus = Focus.of(tester.element(find
           .descendant(of: resetTile, matching: find.byType(AnimatedBuilder))
-          .first));
+          .first,),);
       resetFocus.requestFocus();
       await tester.pumpAndSettle();
       resetFocus.nextFocus();
@@ -1234,7 +1234,7 @@ void main() {
       expect(
           FocusManager.instance.primaryFocus?.context
               ?.findAncestorWidgetOfExactType<TvFocus>(),
-          same(tester.widget<TvFocus>(secret)));
+          same(tester.widget<TvFocus>(secret)),);
       await tester
           .ensureVisible(find.byKey(const ValueKey('hidden-advanced-entry')));
       await tester.pumpAndSettle();
@@ -1252,12 +1252,12 @@ void main() {
         deviceProfileProvider.overrideWithValue(DeviceProfile.standard),
         activeSubscriptionProvider.overrideWith((ref) => null),
         currentProfileProvider.overrideWithBuild((ref, notifier) => null),
-      ]);
+      ],);
       addTearDown(container.dispose);
       await container.read(advancedSettingsProvider.notifier).load();
       final router = GoRouter(routes: [
         GoRoute(path: '/', builder: (_, __) => const UnifiedSettingsScreen()),
-      ]);
+      ],);
       addTearDown(router.dispose);
       final l = lookupAppLocalizations(Locale(language));
       await tester.pumpWidget(UncontrolledProviderScope(
@@ -1268,7 +1268,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           routerConfig: router,
         ),
-      ));
+      ),);
       await tester.pumpAndSettle();
       expect(find.text(l.dnsProvider), findsNothing);
       await tester.ensureVisible(find.text(l.sectionAccessibility));
@@ -1291,7 +1291,7 @@ void main() {
       await tester.tap(google);
       await tester.pumpAndSettle();
       expect(container.read(advancedSettingsProvider).dnsProvider,
-          '8.8.8.8 (Google DoH)');
+          '8.8.8.8 (Google DoH)',);
       expect(dnsTile(cloudflare).value, isFalse);
       expect(dnsTile(google).value, isTrue);
       await tester.tap(google);
@@ -1300,14 +1300,14 @@ void main() {
       expect(
           (await SharedPreferences.getInstance())
               .getString(AdvancedSettings.kDnsProvider),
-          '8.8.8.8 (Google DoH)');
+          '8.8.8.8 (Google DoH)',);
       await tester.ensureVisible(system);
       final systemFocus =
           find.ancestor(of: system, matching: find.byType(TvFocus)).first;
       Focus.of(tester.element(find
               .descendant(
-                  of: systemFocus, matching: find.byType(AnimatedBuilder))
-              .first))
+                  of: systemFocus, matching: find.byType(AnimatedBuilder),)
+              .first,),)
           .requestFocus();
       await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.select);
@@ -1315,7 +1315,7 @@ void main() {
       expect(dnsTile(system).value, isTrue);
       expect(dnsTile(google).value, isFalse);
       expect(container.read(advancedSettingsProvider).dnsProvider,
-          'Automatique (Système)');
+          'Automatique (Système)',);
       expect(tester.takeException(), isNull);
     });
   }
@@ -1335,12 +1335,12 @@ void main() {
         deviceProfileProvider.overrideWithValue(DeviceProfile.standard),
         activeSubscriptionProvider.overrideWith((ref) => null),
         currentProfileProvider.overrideWithBuild((ref, notifier) => null),
-      ]);
+      ],);
       addTearDown(container.dispose);
       await container.read(advancedSettingsProvider.notifier).load();
       final router = GoRouter(routes: [
         GoRoute(path: '/', builder: (_, __) => const UnifiedSettingsScreen()),
-      ]);
+      ],);
       addTearDown(router.dispose);
       await tester.pumpWidget(UncontrolledProviderScope(
         container: container,
@@ -1350,7 +1350,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           routerConfig: router,
         ),
-      ));
+      ),);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       final settings = find.text('Accessibility');
@@ -1379,7 +1379,7 @@ void main() {
             of: find.byType(Dialog),
             matching: find.text('No active subscription'),
           ),
-          findsOneWidget);
+          findsOneWidget,);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
@@ -1387,7 +1387,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.select);
       await tester.pumpAndSettle();
       expect(
-          container.read(advancedSettingsProvider).nightFocusEnabled, isTrue);
+          container.read(advancedSettingsProvider).nightFocusEnabled, isTrue,);
       for (var i = 0; i < 3; i++) {
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
         await tester.pumpAndSettle();
@@ -1395,7 +1395,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.select);
       await tester.pumpAndSettle();
       expect(
-          container.read(advancedSettingsProvider).nightFocusAudioShiftMs, 50);
+          container.read(advancedSettingsProvider).nightFocusAudioShiftMs, 50,);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
@@ -1406,7 +1406,7 @@ void main() {
           container
               .read(advancedSettingsProvider)
               .nightFocusVolumeNormalization,
-          isFalse);
+          isFalse,);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.select);
@@ -1429,7 +1429,7 @@ void main() {
       final viewport = tester.getRect(find.descendant(
         of: find.byType(AudioControlsSheet),
         matching: find.byType(ListView),
-      ));
+      ),);
       expect(tester.getRect(minus).top, greaterThanOrEqualTo(viewport.top));
       expect(tester.getRect(minus).bottom, lessThanOrEqualTo(viewport.bottom));
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
@@ -1468,12 +1468,12 @@ void main() {
       deviceProfileProvider.overrideWithValue(DeviceProfile.standard),
       activeSubscriptionProvider.overrideWith((ref) => null),
       currentProfileProvider.overrideWithBuild((ref, notifier) => null),
-    ]);
+    ],);
     addTearDown(container.dispose);
     await container.read(advancedSettingsProvider.notifier).load();
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const UnifiedSettingsScreen()),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
@@ -1483,7 +1483,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(find.text('Player'), findsNothing);
     await tester.ensureVisible(find.text('Playback engines'));
@@ -1526,7 +1526,7 @@ void main() {
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const UnifiedSettingsScreen()),
       GoRoute(path: '/subscriptions', builder: (_, __) => const Text('OPENED')),
-    ]);
+    ],);
     addTearDown(router.dispose);
     final tvMode = TvModeNotifier()..enable();
     addTearDown(tvMode.dispose);
@@ -1543,7 +1543,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     final first = find.text('User profiles');
@@ -1580,9 +1580,9 @@ void main() {
       expect(find.byKey(ValueKey('settings-group-$title')), findsOneWidget);
     }
     expect(find.byKey(ValueKey('settings-group-${l.sectionAccessibility}')),
-        findsNothing);
+        findsNothing,);
     expect(
-        find.byKey(ValueKey('settings-group-${l.tabNetwork}')), findsNothing);
+        find.byKey(ValueKey('settings-group-${l.tabNetwork}')), findsNothing,);
     final accountGroup =
         find.byKey(ValueKey('settings-group-${l.sectionAccountProfile}'));
     final diagnosticGroup =
@@ -1592,12 +1592,12 @@ void main() {
     expect(accountRect.overlaps(diagnosticRect), isFalse);
     expect(
         find.descendant(
-            of: diagnosticGroup, matching: find.text(l.enginesTile)),
-        findsOneWidget);
+            of: diagnosticGroup, matching: find.text(l.enginesTile),),
+        findsOneWidget,);
     expect(
         find.descendant(
-            of: diagnosticGroup, matching: find.text(l.sectionBackup)),
-        findsOneWidget);
+            of: diagnosticGroup, matching: find.text(l.sectionBackup),),
+        findsOneWidget,);
     expect(
       FocusManager.instance.primaryFocus?.context
           ?.findAncestorWidgetOfExactType<TvFocus>(),
@@ -1632,13 +1632,13 @@ void main() {
           deviceType: DeviceType.tv,
           isTv: true,
           confidence: 1,
-        ));
+        ),);
         addTearDown(controller.dispose);
         final tvMode = TvModeNotifier(controller);
         addTearDown(tvMode.dispose);
         final router = GoRouter(routes: [
           GoRoute(path: '/', builder: (_, __) => const UnifiedSettingsScreen()),
-        ]);
+        ],);
         addTearDown(router.dispose);
         await tester.pumpWidget(ProviderScope(
           overrides: [
@@ -1654,7 +1654,7 @@ void main() {
             supportedLocales: AppLocalizations.supportedLocales,
             routerConfig: router,
           ),
-        ));
+        ),);
         await tester.pumpAndSettle();
         final l = lookupAppLocalizations(Locale(language));
         final groups = [
@@ -1678,7 +1678,7 @@ void main() {
               .map((tile) => tester.getRect(find.byWidget(tile)).top)
               .reduce((a, b) => a < b ? a : b);
           firstRow.addAll(tiles.where((tile) =>
-              tester.getRect(find.byWidget(tile)).top < firstTileTop + 2));
+              tester.getRect(find.byWidget(tile)).top < firstTileTop + 2,),);
         }
         final starts = [
           find.text(l.sectionBackup),
@@ -1693,7 +1693,7 @@ void main() {
           await tester.ensureVisible(tile);
           Focus.of(tester.element(find
                   .descendant(of: tile, matching: find.byType(AnimatedBuilder))
-                  .first))
+                  .first,),)
               .requestFocus();
           await tester.pumpAndSettle();
           for (var i = 0; i < 20; i++) {
@@ -1711,7 +1711,7 @@ void main() {
                   .widgetList<Text>(find.descendant(
                     of: find.byWidget(currentTile),
                     matching: find.byType(Text),
-                  ))
+                  ),)
                   .map((text) => text.data)
                   .toList();
           expect(
@@ -1725,14 +1725,14 @@ void main() {
                 of: find.byType(TvSafeArea),
                 matching: find.byType(SingleChildScrollView),
               )
-              .first);
+              .first,);
           final focusedRect =
               tester.getRect(find.byWidget(focusedContext.widget));
           expect(focusedRect.top, greaterThanOrEqualTo(viewport.top),
               reason:
                   'start=$start focus=$labels focused=$focusedRect viewport=$viewport '
                   'tile=${tester.getRect(find.byWidget(currentTile!))} '
-                  'label=${tester.getRect(find.text(labels.first!))}');
+                  'label=${tester.getRect(find.text(labels.first!))}',);
           if (focusedRect.height <= viewport.height) {
             expect(focusedRect.bottom, lessThanOrEqualTo(viewport.bottom));
           }
@@ -1750,7 +1750,7 @@ void main() {
         path: '/settings/advanced',
         builder: (_, __) => const Scaffold(body: Text('ADVANCED OPENED')),
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -1764,7 +1764,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     final entry = find.byKey(const ValueKey('hidden-advanced-entry'));
     var decoration =
@@ -1777,13 +1777,13 @@ void main() {
     expect(find.byType(TextField), findsOneWidget);
     await tester.enterText(find.byType(TextField), '0');
     await tester.tap(find.text(
-        lookupAppLocalizations(const Locale('en')).advancedAccessConfirm));
+        lookupAppLocalizations(const Locale('en')).advancedAccessConfirm,),);
     await tester.pumpAndSettle();
     expect(find.text('ADVANCED OPENED'), findsNothing);
     final entryFocus = find.ancestor(of: entry, matching: find.byType(TvFocus));
     Focus.of(tester.element(find
             .descendant(of: entryFocus, matching: find.byType(AnimatedBuilder))
-            .first))
+            .first,),)
         .requestFocus();
     await tester.pumpAndSettle();
     decoration = tester.widget<Container>(entry).decoration! as BoxDecoration;
@@ -1793,7 +1793,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), kAdvancedSettingsCode);
     await tester.tap(find.text(
-        lookupAppLocalizations(const Locale('en')).advancedAccessConfirm));
+        lookupAppLocalizations(const Locale('en')).advancedAccessConfirm,),);
     await tester.pumpAndSettle();
     expect(find.text('ADVANCED OPENED'), findsOneWidget);
     expect(tester.takeException(), isNull);

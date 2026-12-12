@@ -133,7 +133,7 @@ void main() {
     test('group-wide hit is promoted', () {
       final items = [
         groupReco('a', [0.20, 0.25]),
-        groupReco('b', [0.90, 0.88])
+        groupReco('b', [0.90, 0.88]),
       ];
 
       final result = prioritizeStrongGroupAffinity(items);
@@ -144,7 +144,7 @@ void main() {
     test('never drops an item', () {
       final items = [
         groupReco('a', [0.9, 0.9]),
-        groupReco('b', [0.1, 0.1])
+        groupReco('b', [0.1, 0.1]),
       ];
 
       expect(prioritizeStrongGroupAffinity(items), hasLength(2));
@@ -179,7 +179,7 @@ void main() {
           'Drama',
           'Fantasy',
           'Crime',
-          'War'
+          'War',
         ],
       ),
       UserProfile(
@@ -193,7 +193,7 @@ void main() {
           'Horror',
           'Music',
           'Mystery',
-          'Romance'
+          'Romance',
         ],
       ),
     ];
@@ -262,7 +262,7 @@ void main() {
       rankingGenresProvider.overrideWith((ref) => {}),
       rankingMetadataProvider.overrideWith((ref) => {}),
       tmdbAffinityServiceProvider.overrideWithValue(tmdb),
-    ]);
+    ],);
     addTearDown(container.dispose);
     addTearDown(tmdb.dispose);
     await container.read(profilesProvider.future);
@@ -366,7 +366,7 @@ void main() {
       flixPatrolTrendingTvProvider.overrideWith((ref) async => []),
       flixPatrolTopRatedMoviesProvider.overrideWith((ref) async => []),
       flixPatrolTopRatedTvProvider.overrideWith((ref) async => []),
-    ]);
+    ],);
     addTearDown(container.dispose);
     addTearDown(tmdb.dispose);
     await Future.wait([
@@ -418,7 +418,7 @@ void main() {
               posterPath: '',
               genreIds: [28],
             ),
-          ]),
+          ],),
       flixPatrolTvProvider.overrideWith((ref) async => [
             const TmdbRankEntry(
               tmdbId: 5,
@@ -428,12 +428,12 @@ void main() {
               isTv: true,
               genreIds: [35],
             ),
-          ]),
+          ],),
       flixPatrolTrendingMoviesProvider.overrideWith((ref) async => []),
       flixPatrolTrendingTvProvider.overrideWith((ref) async => []),
       flixPatrolTopRatedMoviesProvider.overrideWith((ref) async => []),
       flixPatrolTopRatedTvProvider.overrideWith((ref) async => []),
-    ]);
+    ],);
     addTearDown(container.dispose);
     await Future.wait([
       container.read(flixPatrolMoviesProvider.future),

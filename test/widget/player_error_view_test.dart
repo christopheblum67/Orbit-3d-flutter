@@ -76,7 +76,7 @@ void main() {
       contentType: PlaybackContentType.live,
     );
     expect(find.text('Flux temporairement bloqué par le fournisseur'),
-        findsOneWidget);
+        findsOneWidget,);
     expect(find.text(l.openProviderWebsite), findsOneWidget);
     await render(
       error: '401 403',
@@ -84,7 +84,7 @@ void main() {
       contentType: PlaybackContentType.live,
     );
     expect(
-        find.text('Lecture ouverte dans un lecteur externe'), findsOneWidget);
+        find.text('Lecture ouverte dans un lecteur externe'), findsOneWidget,);
     await render(
       error: null,
       external: false,

@@ -20,7 +20,7 @@ void main() {
       (tester) async {
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
-    ]);
+    ],);
     addTearDown(router.dispose);
 
     Widget home(ThemeMode mode) => ProviderScope(
@@ -51,13 +51,13 @@ void main() {
           of: find.byType(HomeScreen),
           matching: find.byType(Scaffold),
         )
-        .first);
+        .first,);
     expect(scaffold().backgroundColor, const Color(0xFF0E1117));
 
     await tester.pumpWidget(home(ThemeMode.light));
     await tester.pumpAndSettle();
     expect(scaffold().backgroundColor,
-        AppTheme.lightTheme().scaffoldBackgroundColor);
+        AppTheme.lightTheme().scaffoldBackgroundColor,);
     final title = tester.widget<Text>(find.text('Chaînes TV').first);
     expect(title.style!.color, AppTheme.lightTheme().colorScheme.onSurface);
     final profile = tester.widget<Text>(find.text('Profil').first);
@@ -116,7 +116,7 @@ void main() {
             path: '/profiles',
             builder: (_, __) => const Scaffold(body: Text('Profile opened')),
           ),
-        ]);
+        ],);
         addTearDown(router.dispose);
         await tester.pumpWidget(ProviderScope(
           overrides: [
@@ -136,7 +136,7 @@ void main() {
             supportedLocales: AppLocalizations.supportedLocales,
             routerConfig: router,
           ),
-        ));
+        ),);
         await tester.pumpAndSettle();
 
         Future<void> key(LogicalKeyboardKey key) async {
@@ -163,7 +163,7 @@ void main() {
         expect(tester.getTopLeft(clock).dx, 16);
         expect(tester.getTopLeft(clock).dy, greaterThan(size.height / 2));
         expect(tester.getTopLeft(clock).dx,
-            lessThan(tester.getTopLeft(status).dx));
+            lessThan(tester.getTopLeft(status).dx),);
         expect(find.text('Manage subscription'), findsNothing);
         expect(find.text('Gestion Abonnement'), findsNothing);
         if (subscription != null) {
@@ -172,7 +172,7 @@ void main() {
 
         await key(LogicalKeyboardKey.arrowDown);
         expect(focused(profileLabel), isTrue,
-            reason: 'Actual focus: ${FocusManager.instance.primaryFocus}');
+            reason: 'Actual focus: ${FocusManager.instance.primaryFocus}',);
         expect(tvMode.enabled, isTrue);
         final profileFocus = find.ancestor(
           of: profileLabel,
@@ -201,7 +201,7 @@ void main() {
         expect(focused(update), isTrue);
         await key(LogicalKeyboardKey.arrowLeft);
         expect(FocusManager.instance.primaryFocus?.debugLabel,
-            'Home subscription');
+            'Home subscription',);
         expect(focused(status), isTrue);
         await key(LogicalKeyboardKey.select);
         expect(find.text('Subscriptions opened'), findsOneWidget);
@@ -256,7 +256,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
-    ]);
+    ],);
     addTearDown(router.dispose);
 
     await tester.pumpWidget(ProviderScope(
@@ -274,7 +274,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
 
     final profile = tester.getRect(find.byIcon(Icons.person_outline));
@@ -297,7 +297,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
-    ]);
+    ],);
     addTearDown(router.dispose);
     final container = ProviderContainer(overrides: [
       sourceTypeProvider.overrideWith((ref) async => 'xtream'),
@@ -306,7 +306,7 @@ void main() {
       lastRefreshTimestampProvider.overrideWithBuild(
         (ref, notifier) => DateTime.now(),
       ),
-    ]);
+    ],);
     addTearDown(container.dispose);
     final profile = UserProfile(
       id: 'a',
@@ -324,7 +324,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     var page = tester.widget<PageView>(find.byType(PageView));
     expect(page.childrenDelegate.estimatedChildCount, 8);
@@ -355,7 +355,7 @@ void main() {
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
       GoRoute(path: '/vod', builder: (_, __) => const Text('VOD ouverte')),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -372,21 +372,21 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     final circle = find.descendant(
       of: find.byKey(const ValueKey('/live')),
       matching: find.byWidgetPredicate((widget) =>
           widget is AnimatedContainer &&
           widget.decoration is BoxDecoration &&
-          (widget.decoration! as BoxDecoration).shape == BoxShape.circle),
+          (widget.decoration! as BoxDecoration).shape == BoxShape.circle,),
     );
     expect(tester.getSize(circle).width, closeTo(390 * 0.68, 0.1));
 
     await tester.drag(find.byType(PageView), const Offset(-300, 0));
     await tester.pumpAndSettle();
     expect(tester.widget<PageView>(find.byType(PageView)).controller!.page,
-        closeTo(1, 0.01));
+        closeTo(1, 0.01),);
 
     tester.view.physicalSize = const Size(844, 390);
     await tester.pumpAndSettle();
@@ -403,7 +403,7 @@ void main() {
   testWidgets('last refresh age follows the saved timestamp', (tester) async {
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
-    ]);
+    ],);
     addTearDown(router.dispose);
     final container = ProviderContainer(overrides: [
       sourceTypeProvider.overrideWith((ref) async => 'xtream'),
@@ -413,7 +413,7 @@ void main() {
       lastRefreshTimestampProvider.overrideWithBuild(
         (ref, notifier) => DateTime.now().subtract(const Duration(minutes: 5)),
       ),
-    ]);
+    ],);
     addTearDown(container.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
@@ -423,7 +423,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(find.text('Updated 5 min ago'), findsOneWidget);
     container.read(lastRefreshTimestampProvider.notifier).setTimestamp(null);
@@ -439,7 +439,7 @@ void main() {
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
       GoRoute(path: '/vod', builder: (_, __) => const Text('VOD ouverte')),
-    ]);
+    ],);
     addTearDown(router.dispose);
     final tvMode = TvModeNotifier()..enable();
     addTearDown(tvMode.dispose);
@@ -459,14 +459,14 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     Finder circleFor(String route) => find.descendant(
           of: find.byKey(ValueKey(route)),
           matching: find.byWidgetPredicate((widget) =>
               widget is AnimatedContainer &&
               widget.decoration is BoxDecoration &&
-              (widget.decoration! as BoxDecoration).shape == BoxShape.circle),
+              (widget.decoration! as BoxDecoration).shape == BoxShape.circle,),
         );
     BoxDecoration circleDecoration(String route) =>
         tester.widget<AnimatedContainer>(circleFor(route)).decoration!
@@ -477,12 +477,12 @@ void main() {
       matching: find.byIcon(Icons.tv_rounded),
     );
     expect(tester.getCenter(liveIcon).dx,
-        closeTo(tester.getCenter(circleFor('/live')).dx, 1));
+        closeTo(tester.getCenter(circleFor('/live')).dx, 1),);
     expect(
       find.byWidgetPredicate((widget) =>
           widget is AnimatedContainer &&
           widget.decoration is BoxDecoration &&
-          (widget.decoration! as BoxDecoration).shape == BoxShape.circle),
+          (widget.decoration! as BoxDecoration).shape == BoxShape.circle,),
       findsWidgets,
     );
     expect(circleDecoration('/live').boxShadow, isNotEmpty);
@@ -513,7 +513,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
-    ]);
+    ],);
     addTearDown(router.dispose);
     final tvMode = TvModeNotifier()..enable();
     addTearDown(tvMode.dispose);
@@ -533,7 +533,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pump(const Duration(milliseconds: 50));
@@ -561,7 +561,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
-    ]);
+    ],);
     addTearDown(router.dispose);
     final tvMode = TvModeNotifier()..enable();
     addTearDown(tvMode.dispose);
@@ -581,7 +581,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
 
     final controller =

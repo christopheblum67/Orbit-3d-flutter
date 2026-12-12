@@ -63,7 +63,7 @@ void main() {
         builder: (_, __) =>
             EpisodeDetailScreen(series: series, episode: episode),
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -78,7 +78,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(find.text('Episode S01E02'), findsOneWidget);
   });

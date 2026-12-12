@@ -52,26 +52,24 @@ class _CategoriesRailState extends State<CategoriesRail> {
   }
 
   Widget tileFor(MediaCategory category, bool isWide) {
-    return Container(
-      child: _FocusableCategoryTile(
-        key: ValueKey(category.id),
-        name: XtreamTaxonomy.cleanCategory(category.name),
-        count: category.count,
-        addedCount:
-            widget.increasedCounts[category.id]?.total == category.count
-                ? widget.increasedCounts[category.id]!.added
-                : 0,
-        selected: category.id == widget.selectedId,
-        initialFocus:
-            widget.focusSelectedOnMount && category.id == widget.selectedId,
-        compact: !isWide,
-        onTap: () => widget.onSelected(category.id),
-        onFocused: widget.onFocused == null
-            ? null
-            : () => widget.onFocused!(category.id),
-      ),
+    return _FocusableCategoryTile(
+      key: ValueKey(category.id),
+      name: XtreamTaxonomy.cleanCategory(category.name),
+      count: category.count,
+      addedCount: widget.increasedCounts[category.id]?.total == category.count
+          ? widget.increasedCounts[category.id]!.added
+          : 0,
+      selected: category.id == widget.selectedId,
+      initialFocus:
+          widget.focusSelectedOnMount && category.id == widget.selectedId,
+      compact: !isWide,
+      onTap: () => widget.onSelected(category.id),
+      onFocused: widget.onFocused == null
+          ? null
+          : () => widget.onFocused!(category.id),
     );
   }
+
   @override
   Widget build(BuildContext context) {
     final isWide = MediaQuery.sizeOf(context).width > 600;
@@ -90,38 +88,48 @@ class _CategoriesRailState extends State<CategoriesRail> {
           ),
         ),
       ),
-      child: Stack(children: [
-        Positioned.fill(child: _ArcOverlay()),
-        EdgeLockedFocusGroup(
-        axis: Axis.vertical,
-        child: SingleChildScrollView(
-          controller: _scroll,
-          // Toutes les tuiles restent construites : le focus D-pad doit pouvoir
-          // atteindre les catégories hors écran.
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Column(children: [
-            for (var i = 0; i < categories.length; i++)
-              if (i == 0 && isWide)
-                Padding(
-                  padding: const EdgeInsets.only(left: 12),
-                  child: Row(children: [
-                    Text(
-                      title,
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                            fontSize: 11,
-                            color: scheme.primary,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.4,
-                          ),
-                    ),
-                    Expanded(child: tileFor(categories[i], isWide)),
-                  ]),
-                )
-              else
-                tileFor(categories[i], isWide),          ],),
-        ),
+      child: Stack(
+        children: [
+          const Positioned.fill(child: _ArcOverlay()),
+          EdgeLockedFocusGroup(
+            axis: Axis.vertical,
+            child: SingleChildScrollView(
+              controller: _scroll,
+              // Toutes les tuiles restent construites : le focus D-pad doit pouvoir
+              // atteindre les catégories hors écran.
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Column(
+                children: [
+                  for (var i = 0; i < categories.length; i++)
+                    if (i == 0 && isWide)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 12),
+                        child: Row(
+                          children: [
+                            Text(
+                              title,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium
+                                  ?.copyWith(
+                                    fontSize: 11,
+                                    color: scheme.primary,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.4,
+                                  ),
+                            ),
+                            Expanded(child: tileFor(categories[i], isWide)),
+                          ],
+                        ),
+                      )
+                    else
+                      tileFor(categories[i], isWide),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
-      ],),
     );
   }
 }

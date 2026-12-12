@@ -123,7 +123,7 @@ void main() {
       activeSubscriptionProvider.overrideWith((ref) => subscription),
       subscriptionsProvider
           .overrideWithBuild((ref, notifier) => [subscription]),
-    ]);
+    ],);
     addTearDown(container.dispose);
 
     // `autoDispose` : sans écouteur, le provider est détruit dès la fin du
@@ -158,7 +158,7 @@ void main() {
       activeSubscriptionProvider.overrideWith((ref) => subscription),
       subscriptionsProvider
           .overrideWithBuild((ref, notifier) => [subscription]),
-    ]);
+    ],);
     addTearDown(container.dispose);
     final manager = container.read(downloadManagerProvider);
     expect(manager, same(DownloadManager()));
@@ -183,7 +183,7 @@ void main() {
     final initial = await container
         .read(downloadTasksForSubscriptionProvider('sub-a').future);
     expect(
-        initial.map((task) => task.id), containsAll(['first', 'while-closed']));
+        initial.map((task) => task.id), containsAll(['first', 'while-closed']),);
     await _pump();
     await box.put('after-reopen', _task('after-reopen'));
     await _pump();
@@ -210,7 +210,7 @@ void main() {
           .overrideWith((ref) => ref.watch(_activeSubscription)),
       subscriptionsProvider
           .overrideWithBuild((ref, notifier) => [subscription, other]),
-    ]);
+    ],);
     addTearDown(container.dispose);
     container.read(_activeSubscription.notifier).select(subscription);
     final listener = container.listen(downloadTasksStreamProvider, (_, __) {});
@@ -221,7 +221,7 @@ void main() {
     container.read(_activeSubscription.notifier).select(other);
     await container.pump();
     expect(
-        listener.read().value?.any((task) => task.id == 'a') ?? false, isFalse);
+        listener.read().value?.any((task) => task.id == 'a') ?? false, isFalse,);
     final b = await container
         .read(downloadTasksForSubscriptionProvider('sub-b').future);
     expect(b.map((task) => task.id), ['b']);
@@ -255,7 +255,7 @@ void _ensureAdapters() {
 }
 
 DownloadTask _task(String id,
-        {bool legacy = false, String subscriptionId = 'sub-a'}) =>
+        {bool legacy = false, String subscriptionId = 'sub-a',}) =>
     DownloadTask(
       id: id,
       mediaItemId: 'm1',

@@ -23,9 +23,9 @@ void main() {
         child: Row(children: [
           for (final n in nodes)
             Focus(focusNode: n, child: const SizedBox(width: 50, height: 50)),
-        ]),
+        ],),
       ),
-    ));
+    ),);
     nodes.first.requestFocus();
     await tester.pump();
     for (var i = 0; i < 6; i++) {

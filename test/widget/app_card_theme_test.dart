@@ -47,8 +47,8 @@ void main() {
       reason:
           'La couleur de fond par défaut doit être colorScheme.surfaceContainer '
           'du thème, pas une constante hardcodée (ex. 0xFF33181C). '
-          'Reçu: ${backgroundColor?.value.toRadixString(16)}, '
-          'attendu: ${testColorScheme.surfaceContainer.value.toRadixString(16)}',
+          'Reçu: ${backgroundColor?.toARGB32().toRadixString(16)}, '
+          'attendu: ${testColorScheme.surfaceContainer.toARGB32().toRadixString(16)}',
     );
 
     // Vérifie aussi que ce n'est PAS l'ancienne valeur hardcodée
@@ -64,7 +64,7 @@ void main() {
   ) async {
     await tester.pumpWidget(buildTestApp(
       child: const AppCard(color: Colors.transparent, child: Text('Transparent')),
-    ));
+    ),);
     await tester.pumpAndSettle();
 
     final container = tester.widget<AnimatedContainer>(
@@ -85,7 +85,7 @@ void main() {
     const customColor = Color(0xFF123456);
     await tester.pumpWidget(buildTestApp(
       child: const AppCard(color: customColor, child: Text('Custom')),
-    ));
+    ),);
     await tester.pumpAndSettle();
 
     final container = tester.widget<AnimatedContainer>(

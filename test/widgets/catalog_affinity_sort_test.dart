@@ -124,7 +124,7 @@ void main() {
           localizationsDelegates: appLocalizationsDelegates,
           home: isMovie ? const VodScreen() : const SeriesScreen(),
         ),
-      ));
+      ),);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Sort'));
       await tester.pumpAndSettle();
@@ -199,16 +199,16 @@ void main() {
                   .overrideWith((ref) => hasFavorites ? scorer : noGenres),
               tmdbAffinityServiceProvider.overrideWithValue(_Tmdb()),
               catalogDbKeyProvider(
-                      isMovie ? CatalogKind.vod : CatalogKind.series)
+                      isMovie ? CatalogKind.vod : CatalogKind.series,)
                   .overrideWith((ref) async => null),
               moviesProvider.overrideWith((ref) async => [
                     movie('A', 9),
                     movie('B', 5),
-                  ]),
+                  ],),
               seriesProvider.overrideWith((ref) async => [
                     series('A', 9),
                     series('B', 5),
-                  ]),
+                  ],),
               vodCategoriesProvider
                   .overrideWith((ref) async => <MediaCategory>[]),
               seriesCategoriesProvider
@@ -219,10 +219,10 @@ void main() {
               movieTmdbPosterProvider.overrideWith((ref, movie) async => null),
               movieRealGenreProvider.overrideWith((ref, query) => hasFavorites
                   ? (query.id == 'A' ? genreA.future : genreB.future)
-                  : Future.value(query.catalogGenre)),
+                  : Future.value(query.catalogGenre),),
               seriesRealGenreProvider.overrideWith((ref, query) => hasFavorites
                   ? (query.id == 'A' ? genreA.future : genreB.future)
-                  : Future.value(query.catalogGenre)),
+                  : Future.value(query.catalogGenre),),
             ],
             child: MaterialApp(
               locale: const Locale('en'),
@@ -230,7 +230,7 @@ void main() {
               localizationsDelegates: appLocalizationsDelegates,
               home: isMovie ? const VodScreen() : const SeriesScreen(),
             ),
-          ));
+          ),);
           await tester.pumpAndSettle();
           await tester.tap(find.byTooltip('Sort'));
           await tester.pumpAndSettle();
@@ -241,7 +241,7 @@ void main() {
               tester.widgetList<MediaCard>(find.byType(MediaCard)).toList();
           expect(cards().map((c) => c.title), ['A', 'B']);
           expect(cards().first.matchPercent,
-              greaterThan(cards().last.matchPercent!));
+              greaterThan(cards().last.matchPercent!),);
 
           if (hasFavorites) {
             if (reverseBeforeResolution) {
@@ -261,32 +261,32 @@ void main() {
             await tester.pump(const Duration(milliseconds: 350));
             await tester.pumpAndSettle();
             expect(cards().map((c) => c.title),
-                reverseBeforeResolution ? ['A', 'B'] : ['B', 'A']);
+                reverseBeforeResolution ? ['A', 'B'] : ['B', 'A'],);
             if (reverseBeforeResolution) {
               expect(cards().first.matchPercent,
-                  lessThan(cards().last.matchPercent!));
+                  lessThan(cards().last.matchPercent!),);
             } else {
               expect(cards().first.matchPercent,
-                  greaterThan(cards().last.matchPercent!));
+                  greaterThan(cards().last.matchPercent!),);
             }
             expect(FocusManager.instance.primaryFocus, same(focused));
           }
 
           await tester.tap(find.byTooltip(reverseBeforeResolution
               ? 'Ascending order'
-              : 'Descending order'));
+              : 'Descending order',),);
           await tester.pumpAndSettle();
           expect(
               cards().map((c) => c.title),
               reverseBeforeResolution
                   ? ['B', 'A']
-                  : (hasFavorites ? ['A', 'B'] : ['B', 'A']));
+                  : (hasFavorites ? ['A', 'B'] : ['B', 'A']),);
           if (reverseBeforeResolution) {
             expect(cards().first.matchPercent,
-                greaterThan(cards().last.matchPercent!));
+                greaterThan(cards().last.matchPercent!),);
           } else {
             expect(cards().first.matchPercent,
-                lessThan(cards().last.matchPercent!));
+                lessThan(cards().last.matchPercent!),);
           }
           expect(tester.takeException(), isNull);
         });

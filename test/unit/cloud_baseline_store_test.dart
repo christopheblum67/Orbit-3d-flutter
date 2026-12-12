@@ -20,7 +20,7 @@ void main() {
       final serialized = settings.values.join();
       expect(serialized, isNot(contains('password')));
       expect(serialized,
-          isNot(contains(sha256.convert('password'.codeUnits).toString())));
+          isNot(contains(sha256.convert('password'.codeUnits).toString())),);
       expect(await store.read('user-b', 'p1', 'subscriptions'), isNull);
       expect(await store.read('user-a', 'p1', 'subscriptions'), isNotNull);
       secrets.clearAll();

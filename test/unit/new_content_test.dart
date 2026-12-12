@@ -11,7 +11,7 @@ void main() {
     final now = DateTime.utc(2026, 11, 9, 12);
     expect(isRecentlyAdded(null, now: now), isFalse);
     expect(isRecentlyAdded(now.add(const Duration(seconds: 1)), now: now),
-        isFalse);
+        isFalse,);
     expect(isRecentlyAdded(now, now: now), isTrue);
     expect(
       isRecentlyAdded(
@@ -21,7 +21,7 @@ void main() {
       isTrue,
     );
     expect(isRecentlyAdded(now.subtract(const Duration(days: 3)), now: now),
-        isFalse);
+        isFalse,);
   });
 
   test('full, compact and recommendation models share the same rule', () {
@@ -43,9 +43,9 @@ void main() {
       expect(MovieCompact.fromMovie(movie).isNew, expected);
       expect(SeriesCompact.fromSeries(series).isNew, expected);
       expect(Recommendation(kind: RecommendationKind.movie, movie: movie).isNew,
-          expected);
+          expected,);
       expect(Recommendation(kind: RecommendationKind.series, series: series).isNew,
-          expected);
+          expected,);
     }
   });
 }

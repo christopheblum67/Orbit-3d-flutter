@@ -45,11 +45,11 @@ void main() {
               onInteraction: () => interactions++,
             ),
             TextButton(
-                autofocus: true, onPressed: () {}, child: const Text('Play')),
+                autofocus: true, onPressed: () {}, child: const Text('Play'),),
           ],
         ),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
     await tester.pumpAndSettle();
@@ -81,7 +81,7 @@ void main() {
     player.waitForSeek = pending;
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(body: TimeProgressBar(controller: player)),
-    ));
+    ),);
     final bar = find.descendant(
       of: find.byType(TimeProgressBar),
       matching: find.byType(GestureDetector),
@@ -105,7 +105,7 @@ void main() {
     final player = _Player(duration: const Duration(minutes: 10));
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(body: TimeProgressBar(controller: player)),
-    ));
+    ),);
     final bar = find.descendant(
       of: find.byType(TimeProgressBar),
       matching: find.byType(GestureDetector),
@@ -129,11 +129,11 @@ void main() {
     final player = _Player(duration: Duration.zero);
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(body: TimeProgressBar(controller: player)),
-    ));
+    ),);
     final focus = tester.widget<Focus>(find.descendant(
       of: find.byType(TimeProgressBar),
       matching: find.byType(Focus),
-    ));
+    ),);
     expect(focus.canRequestFocus, isFalse);
     expect(player.seeks, isEmpty);
   });

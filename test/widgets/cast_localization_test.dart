@@ -42,7 +42,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: CastButton(streamUrl: '', isLive: false)),
       ),
-    ));
+    ),);
     await tester.tap(find.byType(CastButton));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
@@ -64,7 +64,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: CastButton(streamUrl: '', isLive: false)),
       ),
-    ));
+    ),);
     await tester.tap(find.byType(CastButton));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));

@@ -191,26 +191,26 @@ void main() {
       expect(affinityWeightedRating(null), 6);
       expect(affinityWeightedRating(const TmdbRankEntry(
         tmdbId: 3, title: 'C', posterPath: '', rating: 10,
-      )), 6);
+      ),), 6,);
     });
 
     test('les sous-chaînes ne créent pas de faux genres communs', () {
       final film = _movie('m', 'Film', 'Science fictionnaire');
       expect(profileAffinity(Recommendation(
         kind: RecommendationKind.movie, movie: film,
-      ), ['fiction']), 0);
+      ), ['fiction'],), 0,);
       expect(profileAffinity(Recommendation(
         kind: RecommendationKind.movie,
         movie: film.copyWith(genre: 'Science-fiction'),
-      ), ['SF']), greaterThan(0));
+      ), ['SF'],), greaterThan(0),);
       expect(profileAffinity(Recommendation(
         kind: RecommendationKind.movie,
         movie: _movie('m', 'Fictionnaire', ''),
-      ), ['fiction']), 0);
+      ), ['fiction'],), 0,);
       expect(profileAffinity(Recommendation(
         kind: RecommendationKind.movie,
         movie: _movie('m', 'Une histoire d’horreur', ''),
-      ), ['horror']), greaterThan(0));
+      ), ['horror'],), greaterThan(0),);
     });
 
     test('les métadonnées compactes conservent identité et année', () {

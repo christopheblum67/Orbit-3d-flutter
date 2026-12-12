@@ -13,7 +13,7 @@ import 'package:orbit_3d_flutter/services/cloud_sync/cloud_account_service.dart'
 import 'package:orbit_3d_flutter/services/cloud_sync/cloud_pairing_service.dart';
 
 class _TestApp extends MaterialApp {
-  _TestApp({
+  const _TestApp({
     super.key,
     required super.home,
     super.navigatorObservers = const <NavigatorObserver>[],
@@ -72,7 +72,7 @@ class _FakeAccountService extends CloudAccountService {
     }
     if (googleCanceled) {
       throw const GoogleSignInException(
-          code: GoogleSignInExceptionCode.canceled);
+          code: GoogleSignInExceptionCode.canceled,);
     }
     return _FakeCredential();
   }
@@ -103,7 +103,7 @@ void main() {
     await tester.pumpWidget(_TestApp(
       locale: const Locale('en'),
       home: const TvPairingScreen(),
-    ));
+    ),);
     expect(find.text('Link this TV'), findsOneWidget);
     expect(find.textContaining('Compare the displayed codes'), findsOneWidget);
     expect(find.text('Create a QR code'), findsOneWidget);
@@ -114,7 +114,7 @@ void main() {
       (tester) async {
     final service = _FakeAccountService();
     await tester.pumpWidget(_TestApp(
-        home: CloudAccountScreen(service: service, tvDetector: notTv)));
+        home: CloudAccountScreen(service: service, tvDetector: notTv),),);
     await tester.pumpAndSettle();
     final button = find.text('Associer cette TV par QR code');
     if (qrPairingAvailable) {
@@ -132,12 +132,12 @@ void main() {
     await tester.pumpWidget(_TestApp(
       home:
           CloudAccountScreen(service: _FakeAccountService(), tvDetector: notTv),
-    ));
+    ),);
     await tester.pumpAndSettle();
     final help = find
         .text(lookupAppLocalizations(const Locale('fr')).cloudSyncProfileHelp);
     await tester.scrollUntilVisible(help, 250,
-        scrollable: find.byType(Scrollable).first);
+        scrollable: find.byType(Scrollable).first,);
     expect(help, findsOneWidget);
   });
 
@@ -148,8 +148,8 @@ void main() {
     final detection = Completer<bool>();
     await tester.pumpWidget(_TestApp(
       home: CloudAccountScreen(
-          service: service, tvDetector: () => detection.future),
-    ));
+          service: service, tvDetector: () => detection.future,),
+    ),);
     expect(find.text('Se connecter avec Google'), findsNothing);
     detection.complete(true);
     await tester.pumpAndSettle();
@@ -181,7 +181,7 @@ void main() {
         service: _FakeAccountService(),
         tvDetector: () async => true,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
 
     final pairingButton = find.text('Associer cette TV par QR code');
@@ -215,7 +215,7 @@ void main() {
         key: UniqueKey(),
         home:
             CloudAccountScreen(service: service, tvDetector: () async => true),
-      ));
+      ),);
       await tester.pumpAndSettle();
       expect(find.text('Lier un compte Google'), findsNothing);
       expect(find.text('Compte Google déjà lié'), findsNothing);
@@ -229,16 +229,16 @@ void main() {
     await tester.pumpWidget(_TestApp(
       navigatorObservers: [observer],
       home: CloudAccountScreen(service: service, tvDetector: () async => true),
-    ));
+    ),);
     await tester.pumpAndSettle();
     final button = find.text('Retrouver mes profils sur mes appareils');
     expect(Focus.of(tester.element(button)).hasPrimaryFocus, isTrue);
     final syncButton = tester.widget<TextButton>(
       find.widgetWithText(
-          TextButton, 'Retrouver mes profils sur mes appareils'),
+          TextButton, 'Retrouver mes profils sur mes appareils',),
     );
     expect(syncButton.style!.backgroundColor!.resolve({WidgetState.focused}),
-        const Color(0xFFFFC107));
+        const Color(0xFFFFC107),);
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     expect(observer.pushes, 1);
     await tester.pumpWidget(const SizedBox());
@@ -252,7 +252,7 @@ void main() {
         service: _FakeAccountService(),
         tvDetector: () async => true,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(find.text('Se connecter avec Google'), findsOneWidget);
     expect(find.text('Associer cette TV par QR code'), findsNothing);
@@ -273,13 +273,13 @@ void main() {
     expect(service.password, 'private-password');
     expect(
         tester.widget<TextField>(find.byType(TextField).last).controller!.text,
-        '');
+        '',);
     service.fail = true;
     await tester.enterText(find.byType(TextField).last, 'private-password');
     await tester.tap(find.text('Se connecter'));
     await tester.pumpAndSettle();
     expect(
-        find.text('Adresse e-mail ou mot de passe incorrect.'), findsOneWidget);
+        find.text('Adresse e-mail ou mot de passe incorrect.'), findsOneWidget,);
     expect(
       find.byWidgetPredicate(
         (widget) => widget is Text && widget.data == 'private-password',
@@ -287,7 +287,7 @@ void main() {
       findsNothing,
     );
     expect(tester.widget<TextField>(find.byType(TextField).last).obscureText,
-        isTrue);
+        isTrue,);
   });
 
   testWidgets('links an anonymous account and explains Google conflicts',
@@ -296,21 +296,21 @@ void main() {
       ..user = _FakeUser(isAnonymous: true)
       ..googleConflict = true;
     await tester.pumpWidget(_TestApp(
-        home: CloudAccountScreen(service: service, tvDetector: notTv)));
+        home: CloudAccountScreen(service: service, tvDetector: notTv),),);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Lier un compte Google'));
     await tester.tap(find.text('Lier un compte Google'));
     await tester.pumpAndSettle();
     expect(service.googleCalls, 1);
     expect(find.textContaining('Aucun compte ni donnée n’a été fusionné'),
-        findsOneWidget);
+        findsOneWidget,);
   });
 
   testWidgets('disables linking when Google is already linked', (tester) async {
     final service = _FakeAccountService()
       ..user = _FakeUser(isAnonymous: false, linked: true);
     await tester.pumpWidget(_TestApp(
-        home: CloudAccountScreen(service: service, tvDetector: notTv)));
+        home: CloudAccountScreen(service: service, tvDetector: notTv),),);
     await tester.pumpAndSettle();
     final button = tester.widget<OutlinedButton>(
       find.widgetWithText(OutlinedButton, 'Compte Google déjà lié'),
@@ -323,13 +323,13 @@ void main() {
       (tester) async {
     final service = _FakeAccountService()..googleCanceled = true;
     await tester.pumpWidget(_TestApp(
-        home: CloudAccountScreen(service: service, tvDetector: notTv)));
+        home: CloudAccountScreen(service: service, tvDetector: notTv),),);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Se connecter avec Google'));
     await tester.tap(find.text('Se connecter avec Google'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Connexion Google annulée ou impossible'),
-        findsOneWidget);
+        findsOneWidget,);
   });
 
   testWidgets('explains account-link conflicts in English', (tester) async {
@@ -339,15 +339,15 @@ void main() {
     await tester.pumpWidget(_TestApp(
       locale: const Locale('en'),
       home: CloudAccountScreen(service: service, tvDetector: notTv),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(find.text('Cloud account'), findsOneWidget);
     await tester.ensureVisible(find.text('Link a Google account'));
     await tester.tap(find.text('Link a Google account'));
     await tester.pumpAndSettle();
     expect(find.textContaining('No accounts or data were merged.'),
-        findsOneWidget);
+        findsOneWidget,);
     expect(find.textContaining('sign out and then sign in with Google'),
-        findsOneWidget);
+        findsOneWidget,);
   });
 }

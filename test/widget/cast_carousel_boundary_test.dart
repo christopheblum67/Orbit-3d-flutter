@@ -21,19 +21,19 @@ void main() {
                 : CastCarousel(actors: actors),
           ),
         ),
-      ));
+      ),);
       Focus.of(tester.element(find.text('Actor 0'))).requestFocus();
       await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
       await tester.pumpAndSettle();
       expect(Focus.of(tester.element(find.text('Actor 0'))).hasPrimaryFocus,
-          isTrue);
+          isTrue,);
       for (var i = 0; i < 12; i++) {
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
         await tester.pumpAndSettle();
       }
       expect(Focus.of(tester.element(find.text('Actor 9'))).hasPrimaryFocus,
-          isTrue);
+          isTrue,);
     });
   }
 }

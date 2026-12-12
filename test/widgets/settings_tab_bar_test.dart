@@ -59,13 +59,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.widget<Icon>(focused).size, 34);
       expect(
-          tester.widget<Icon>(find.byIcon(SettingsTabBar.icons[0])).size, 24);
+          tester.widget<Icon>(find.byIcon(SettingsTabBar.icons[0])).size, 24,);
       Focus.of(tester.element(find.byIcon(SettingsTabBar.icons[3])))
           .requestFocus();
       await tester.pumpAndSettle();
       expect(tester.widget<Icon>(focused).size, 24);
       expect(
-          tester.widget<Icon>(find.byIcon(SettingsTabBar.icons[3])).size, 34);
+          tester.widget<Icon>(find.byIcon(SettingsTabBar.icons[3])).size, 34,);
       await tester.tap(find.text('Lecteur'));
       await tester.pumpAndSettle();
       expect(find.text('Page lecteur'), findsOneWidget);

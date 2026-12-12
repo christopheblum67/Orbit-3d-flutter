@@ -58,7 +58,7 @@ class _FavoritesService extends FavoritesService {
   }) async =>
       entries.values
           .where((e) =>
-              e.profileId == profileId && e.subscriptionId == subscriptionId)
+              e.profileId == profileId && e.subscriptionId == subscriptionId,)
           .toList();
 
   @override
@@ -139,7 +139,7 @@ void main() {
                       dateOfBirth: DateTime(2000),
                       gender: 'male',
                       favoriteGenres: const [],
-                    )),
+                    ),),
             preferencesProvider.overrideWith(_Preferences.new),
             vodCategoryFilterProvider.overrideWith(_Filters.new),
             profileAffinityScorerProvider.overrideWith((ref) => null),
@@ -147,18 +147,18 @@ void main() {
               subscriptionId: 'sub',
               catalog:
                   isSeries ? CategoryCatalog.series : CategoryCatalog.movies,
-            )).overrideWith((ref) async => const CategoryChanges()),
+            ),).overrideWith((ref) async => const CategoryChanges()),
             catalogDbKeyProvider.overrideWith((ref, kind) async => null),
             moviesProvider.overrideWith((ref) async => [movie]),
             seriesProvider.overrideWith((ref) async => [series]),
             vodCategoriesProvider.overrideWith((ref) async =>
-                const [MediaCategory(id: 'cat', name: 'Category')]),
+                const [MediaCategory(id: 'cat', name: 'Category')],),
             seriesCategoriesProvider.overrideWith((ref) async =>
-                const [MediaCategory(id: 'cat', name: 'Category')]),
+                const [MediaCategory(id: 'cat', name: 'Category')],),
             vodGridEnrichmentsProvider.overrideWith((ref) async => {}),
             movieXtreamPosterProvider.overrideWith((ref, movie) async => null),
             movieTmdbPosterProvider.overrideWith((ref, movie) async => null),
-          ]);
+          ],);
           addTearDown(container.dispose);
           final router = GoRouter(routes: [
             GoRoute(
@@ -169,7 +169,7 @@ void main() {
                 _ => const BrowseScreen(),
               },
             ),
-          ]);
+          ],);
           addTearDown(router.dispose);
           await tester.pumpWidget(UncontrolledProviderScope(
             container: container,
@@ -179,7 +179,7 @@ void main() {
               localizationsDelegates: appLocalizationsDelegates,
               routerConfig: router,
             ),
-          ));
+          ),);
           await tester.pumpAndSettle();
           final l = lookupAppLocalizations(Locale(language));
           if (screen == 'browse-series') {
@@ -233,7 +233,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(
               container.read(favoritesProvider.notifier).isFavorite(type, '42'),
-              isTrue);
+              isTrue,);
           expect(recent.entries.containsKey(watched.key), isTrue);
           await tester.longPress(find.byType(MediaCard));
           await tester.pumpAndSettle();

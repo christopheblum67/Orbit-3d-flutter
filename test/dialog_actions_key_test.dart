@@ -1,6 +1,7 @@
 /// Reproduit la rangée d'actions du dialogue d'abonnement
 /// (`AlertDialog` + `TvFocus(focusNode:)` + `TextButton`/`FilledButton`) pour
 /// vérifier quelles touches activent réellement les boutons.
+library;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -102,7 +103,7 @@ void main() {
         (tester) async {
       final counts = await pumpAndPress(tester, entry.value);
       expect(counts.save, 1,
-          reason: '${entry.key} doit activer « Ajouter » exactement une fois');
+          reason: '${entry.key} doit activer « Ajouter » exactement une fois',);
       expect(counts.cancel, 0);
     });
   }

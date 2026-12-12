@@ -35,9 +35,9 @@ void main() {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     for (final name in ['orbit/night_focus', 'orbit/player_config']) {
       messenger.setMockMethodCallHandler(
-          MethodChannel(name), (_) async => null);
+          MethodChannel(name), (_) async => null,);
       addTearDown(
-          () => messenger.setMockMethodCallHandler(MethodChannel(name), null));
+          () => messenger.setMockMethodCallHandler(MethodChannel(name), null),);
     }
     final monitor = _OnlineMonitor();
     addTearDown(monitor.dispose);

@@ -22,7 +22,7 @@ class _EpgCache extends EPGDataCache {
 
   @override
   Future<List<EPGProgram>> loadFull(ApiService api,
-      {bool forceRefresh = false}) async {
+      {bool forceRefresh = false,}) async {
     forced = forceRefresh;
     return [];
   }
@@ -105,7 +105,7 @@ void main() {
     final notifier = _SubscriptionsNotifier();
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const SubscriptionsScreen()),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -119,7 +119,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     final deleteIcon = find.byIcon(Icons.delete);
     await tester.ensureVisible(deleteIcon);
@@ -130,7 +130,7 @@ void main() {
               of: iconFocus,
               matching: find.byType(ExcludeFocus),
             )
-            .first))
+            .first,),)
         .requestFocus();
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
@@ -173,7 +173,7 @@ void main() {
   testWidgets('subscription form is localized in English', (tester) async {
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const SubscriptionsScreen()),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -187,7 +187,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.add_rounded).first);
     await tester.pumpAndSettle();
@@ -207,7 +207,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const SubscriptionsScreen()),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -221,7 +221,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
 
     expect(find.byTooltip('Doublon possible'), findsNWidgets(4));
@@ -267,7 +267,7 @@ void main() {
     );
     final button = tester.widget<OutlinedButton>(
       find.widgetWithText(
-          OutlinedButton, 'Forcer la mise à jour de l’abonnement actif'),
+          OutlinedButton, 'Forcer la mise à jour de l’abonnement actif',),
     );
     expect(button.onPressed, isNull);
   });
@@ -292,7 +292,7 @@ void main() {
       var bypassed = false;
       final router = GoRouter(routes: [
         GoRoute(path: '/', builder: (_, __) => const SubscriptionsScreen()),
-      ]);
+      ],);
       addTearDown(router.dispose);
       await tester.pumpWidget(ProviderScope(
         overrides: [
@@ -318,7 +318,7 @@ void main() {
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
         ),
-      ));
+      ),);
       await tester.pumpAndSettle();
       await tester
           .tap(find.text('Forcer la mise à jour de l’abonnement actif'));
@@ -330,9 +330,9 @@ void main() {
       pending.complete(success
           ? [
               Channel(
-                  id: '1', name: 'Test', logoUrl: '', streamUrl: '', group: '')
+                  id: '1', name: 'Test', logoUrl: '', streamUrl: '', group: '',),
             ]
-          : []);
+          : [],);
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 300));
       }
@@ -341,7 +341,7 @@ void main() {
       expect(
         find.text(success
             ? 'Mise à jour terminée : au moins une source actualisée.'
-            : 'Mise à jour impossible : aucune donnée reçue.'),
+            : 'Mise à jour impossible : aucune donnée reçue.',),
         findsOneWidget,
       );
     });

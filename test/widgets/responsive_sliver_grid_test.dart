@@ -47,9 +47,9 @@ void main() {
         final delegate =
             grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
         expect(delegate.crossAxisCount,
-            compact ? (padded ? 6 : 8) : (padded ? 3 : 4));
+            compact ? (padded ? 6 : 8) : (padded ? 3 : 4),);
         expect(
-            find.byType(SliverPadding), padded ? findsOneWidget : findsNothing);
+            find.byType(SliverPadding), padded ? findsOneWidget : findsNothing,);
       });
     }
   }

@@ -21,7 +21,7 @@ void main() {
       '<tv><programme channel="fr" start="20261109070000 +0100" '
       'stop="20261109080000 +0100"><title>Émission</title>'
       '</programme></tv>',
-    ));
+    ),);
     final service = XmltvService(
       cache: cache,
       get: (url, {options}) async {
@@ -36,14 +36,14 @@ void main() {
                   'content-type': ['text/xml; charset=utf-8'],
                   'etag': ['"guide"'],
                 }
-              : {}),
+              : {},),
         );
       },
     );
     expect((await service.fetch('https://example.test/guide')).single.title,
-        'Émission');
+        'Émission',);
     expect((await service.fetch('https://example.test/guide')).single.title,
-        'Émission');
+        'Émission',);
     expect(requests[0].responseType, ResponseType.stream);
     expect(requests[0].validateStatus!(304), isTrue);
     expect(requests[1].headers, {'If-None-Match': '"guide"'});
@@ -77,17 +77,17 @@ void main() {
                   Stream.fromIterable([
                     for (var i = 0; i < compressed.length; i += 7)
                       Uint8List.fromList(compressed.sublist(
-                          i, (i + 7).clamp(0, compressed.length))),
+                          i, (i + 7).clamp(0, compressed.length),),),
                   ]),
                   200,
                 )
-              : ResponseBody(Stream<Uint8List>.empty(), 304),
+              : ResponseBody(const Stream<Uint8List>.empty(), 304),
           headers: Headers.fromMap(calls == 1
               ? {
                   'etag': ['"v1"'],
                   'content-type': ['application/xml'],
                 }
-              : {}),
+              : {},),
         );
       },
     );

@@ -66,7 +66,7 @@ void main() {
     );
     expect(restored!.revision, 1);
     expect(restored.payload['url'],
-        'https://example.test/secret?password=private');
+        'https://example.test/secret?password=private',);
     await expectLater(
       store.write(
         uid: 'user-a',
@@ -97,7 +97,7 @@ void main() {
     );
     expect(
       await store.read(
-          uid: 'user-b', documentId: 'profile-a', passphrase: passphrase),
+          uid: 'user-b', documentId: 'profile-a', passphrase: passphrase,),
       isNull,
     );
   });

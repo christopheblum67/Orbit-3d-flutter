@@ -33,7 +33,7 @@ void main() {
       return Response(
         requestOptions: RequestOptions(path: url),
         data: {
-          'user_info': {'auth': 0}
+          'user_info': {'auth': 0},
         },
       );
     });
@@ -48,7 +48,7 @@ void main() {
       () async {
     for (final data in [
       {
-        'user_info': {'auth': 1}
+        'user_info': {'auth': 1},
       },
       {'unexpected': 'response'},
       '<html>security check</html>',
@@ -56,7 +56,7 @@ void main() {
       final api = _Api((url) async => Response(
             requestOptions: RequestOptions(path: url),
             data: data,
-          ));
+          ),);
       expect(await api.isXtreamConfigurationInvalid(subscription()), isFalse);
     }
   });
@@ -76,7 +76,7 @@ void main() {
         );
       });
       expect(await api.isXtreamConfigurationInvalid(subscription()),
-          status == 401 || status == 403 || status == 404);
+          status == 401 || status == 403 || status == 404,);
     }
     for (final type in [
       DioExceptionType.connectionError,
@@ -85,9 +85,9 @@ void main() {
       final api = _Api((url) async => throw DioException(
             requestOptions: RequestOptions(path: url),
             type: type,
-          ));
+          ),);
       expect(await api.isXtreamConfigurationInvalid(subscription()),
-          type == DioExceptionType.connectionError);
+          type == DioExceptionType.connectionError,);
     }
   });
 }

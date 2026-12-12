@@ -1,6 +1,5 @@
 import 'package:orbit_3d_flutter/l10n/app_delegates.dart';
 import 'dart:async';
-import 'dart:typed_data';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -68,14 +67,14 @@ Future<void> _waitForConfirmedPin(WidgetTester tester) async {
   }
   expect(confirmation, findsOneWidget);
   expect(
-      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value, isTrue);
+      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value, isTrue,);
 }
 
 Future<void> _saveProtectedProfile(WidgetTester tester,
-    {required bool editing}) async {
+    {required bool editing,}) async {
   final button = find.text(editing
       ? 'Enregistrer et activer la protection'
-      : 'Créer le profil et activer la protection');
+      : 'Créer le profil et activer la protection',);
   final scrollable = find
       .descendant(
         of: find.byType(ListView).first,
@@ -97,7 +96,7 @@ void main() {
     cacheDirectory = Directory.systemTemp.createTempSync('orbit_pin_widget_');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-            pathChannel, (_) async => cacheDirectory.path);
+            pathChannel, (_) async => cacheDirectory.path,);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(pinChannel, (_) async => null);
   });
@@ -112,14 +111,14 @@ void main() {
   });
   testWidgets('PIN setup instructions follow the selected language',
       (tester) async {
-    await tester.pumpWidget(ProviderScope(
+    await tester.pumpWidget(const ProviderScope(
       child: MaterialApp(
-        locale: const Locale('en'),
+        locale: Locale('en'),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const PinPadScreen(args: PinPadArgs.set()),
+        home: PinPadScreen(args: PinPadArgs.set()),
       ),
-    ));
+    ),);
     expect(find.text('Set a PIN'), findsOneWidget);
     expect(find.text('Choose a 4-digit code'), findsOneWidget);
     expect(find.text('After 4 digits, press ✓ to confirm.'), findsOneWidget);
@@ -262,7 +261,7 @@ void main() {
       app.router.configuration.routes
           .whereType<GoRoute>()
           .firstWhere((route) => route.path == '/profile/pin'),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -276,7 +275,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.tap(find.text('Ouvrir'));
     await tester.pumpAndSettle();
     await _enterProfileName(tester, 'Alex');
@@ -291,7 +290,7 @@ void main() {
         )
         .first;
     await tester.scrollUntilVisible(find.byType(SwitchListTile), 300,
-        scrollable: scrollable);
+        scrollable: scrollable,);
     await tester.ensureVisible(find.byType(SwitchListTile));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(SwitchListTile));
@@ -317,7 +316,7 @@ void main() {
     expect(storage.saved?.firstName, 'Alex');
     expect(
         await tester.runAsync(() => ProfilePin.verify(storage.saved!, '1111')),
-        isTrue);
+        isTrue,);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 11));
   });
@@ -352,7 +351,7 @@ void main() {
       app.router.configuration.routes
           .whereType<GoRoute>()
           .firstWhere((route) => route.path == '/profile/pin'),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -366,7 +365,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.tap(find.text('Ouvrir'));
     await tester.pumpAndSettle();
     final scrollable = find
@@ -376,11 +375,11 @@ void main() {
         )
         .first;
     await tester.scrollUntilVisible(find.byType(TextFormField), 300,
-        scrollable: scrollable);
+        scrollable: scrollable,);
     await tester.enterText(find.byType(TextFormField), 'Alex modifié');
     tester.testTextInput.hide();
     await tester.scrollUntilVisible(find.byType(SwitchListTile), 300,
-        scrollable: scrollable);
+        scrollable: scrollable,);
     await tester.ensureVisible(find.byType(SwitchListTile));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(SwitchListTile));
@@ -417,7 +416,7 @@ void main() {
         path: '/pin',
         builder: (_, __) => const PinPadScreen(args: PinPadArgs.set()),
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       child: MaterialApp.router(
@@ -426,7 +425,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     for (final control in [
       for (var i = 0; i <= 9; i++) find.text('$i'),
@@ -464,7 +463,7 @@ void main() {
         path: '/pin',
         builder: (_, __) => const PinPadScreen(args: PinPadArgs.set()),
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       child: MaterialApp.router(
@@ -473,7 +472,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.tap(find.text('Ouvrir'));
     await tester.pumpAndSettle();
     for (var i = 0; i < 4; i++) {
@@ -505,7 +504,7 @@ void main() {
           );
         },
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       child: MaterialApp.router(
@@ -514,7 +513,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     final scrollable = find
         .descendant(
@@ -561,7 +560,7 @@ void main() {
         path: '/edit',
         builder: (_, __) => const ProfileEditScreen(profileId: 'private'),
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -575,7 +574,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.tap(find.text('Ouvrir'));
     await tester.pumpAndSettle();
     final pinSwitch = find.byType(SwitchListTile);
@@ -592,7 +591,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<SwitchListTile>(pinSwitch).value, isFalse);
     await tester.scrollUntilVisible(find.text('Enregistrer'), 300,
-        scrollable: scrollable);
+        scrollable: scrollable,);
     await tester.tap(find.text('Enregistrer'));
     await tester.pumpAndSettle();
     expect(storage.saved, isNotNull);
@@ -618,7 +617,7 @@ void main() {
         path: '/edit',
         builder: (_, __) => const ProfileEditScreen(profileId: 'private'),
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -633,20 +632,20 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     final scrollable = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(find.byType(SwitchListTile), 300,
-        scrollable: scrollable);
+        scrollable: scrollable,);
     await tester.tap(find.byType(SwitchListTile));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Enregistrer'), 300,
-        scrollable: scrollable);
+        scrollable: scrollable,);
     await tester.tap(find.text('Enregistrer'));
     await tester.pumpAndSettle();
     expect(storage.saved, isNull);
     expect(find.textContaining('Un profil est temporairement bloqué'),
-        findsOneWidget);
+        findsOneWidget,);
   });
 
   testWidgets('other profiles and creation remain accessible during a lock',
@@ -683,13 +682,13 @@ void main() {
         path: '/startup',
         builder: (_, __) => const Scaffold(body: Text('Profil ouvert')),
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     final container = ProviderContainer(overrides: [
       profilePinGuardProvider.overrideWithValue(guard),
       profilesProvider.overrideWith((ref) async => [locked, unprotected]),
       storageServiceProvider.overrideWithValue(_Storage()),
-    ]);
+    ],);
     addTearDown(container.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
@@ -699,7 +698,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.add_rounded));
     await tester.pumpAndSettle();
@@ -709,7 +708,7 @@ void main() {
     await tester.tap(find.descendant(
       of: find.byKey(const ValueKey('open')),
       matching: find.byType(ProfileAvatar),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(find.text('Profil ouvert'), findsOneWidget);
     expect(container.read(currentProfileProvider)?.id, 'open');
@@ -746,7 +745,7 @@ void main() {
         path: '/profile/pin',
         builder: (_, state) => PinPadScreen(args: state.extra! as PinPadArgs),
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       child: MaterialApp.router(
@@ -755,7 +754,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
 
     Future<void> enter(String pin) async {
       for (final digit in pin.split('')) {
@@ -816,7 +815,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: PinPadScreen(args: PinPadArgs.verify(profile)),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     for (final digit in ['1', '2', '3', '4']) {
       await tester.tap(find.text(digit));
@@ -865,13 +864,13 @@ void main() {
         path: '/startup',
         builder: (_, __) => const Scaffold(body: Text('Profil ouvert')),
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     final container = ProviderContainer(overrides: [
       profilesProvider.overrideWith((ref) async => [protected, previous]),
       currentProfileProvider.overrideWithBuild((ref, notifier) => previous),
       storageServiceProvider.overrideWithValue(_Storage()),
-    ]);
+    ],);
     addTearDown(container.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
@@ -881,7 +880,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
 
     Future<void> enterPin(String pin, Finder result) async {
@@ -919,7 +918,7 @@ void main() {
     await tester.tap(find.descendant(
       of: card,
       matching: find.byIcon(Icons.edit_rounded),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(find.text('Code PIN requis'), findsOneWidget);
     await tester.tap(find.byTooltip('Annuler'));
@@ -929,7 +928,7 @@ void main() {
     await tester.tap(find.descendant(
       of: card,
       matching: find.byIcon(Icons.delete_outline_rounded),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(find.text('Code PIN requis'), findsOneWidget);
     await tester.tap(find.byTooltip('Annuler'));

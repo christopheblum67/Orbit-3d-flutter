@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_3d_flutter/services/cloudflare_session_manager.dart';
 import 'package:orbit_3d_flutter/services/secret_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:webview_flutter/webview_flutter.dart';
 // The platform interface is used to simulate WebView navigation callbacks.
 // ignore: depend_on_referenced_packages
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
@@ -14,19 +13,19 @@ class _WebViewPlatform extends WebViewPlatform {
 
   @override
   PlatformWebViewController createPlatformWebViewController(
-      PlatformWebViewControllerCreationParams params) {
+      PlatformWebViewControllerCreationParams params,) {
     return controller = _Controller(params);
   }
 
   @override
   PlatformNavigationDelegate createPlatformNavigationDelegate(
-      PlatformNavigationDelegateCreationParams params) {
+      PlatformNavigationDelegateCreationParams params,) {
     return delegate = _Delegate(params);
   }
 
   @override
   PlatformWebViewCookieManager createPlatformCookieManager(
-      PlatformWebViewCookieManagerCreationParams params) {
+      PlatformWebViewCookieManagerCreationParams params,) {
     return _Cookies(params, cookies);
   }
 }
@@ -40,7 +39,7 @@ class _Controller extends PlatformWebViewController {
   Future<String?> getUserAgent() async => 'Native WebView UA';
   @override
   Future<void> setPlatformNavigationDelegate(
-      PlatformNavigationDelegate handler) async {}
+      PlatformNavigationDelegate handler,) async {}
   @override
   Future<void> loadRequest(LoadRequestParams params) async {}
   @override
@@ -65,7 +64,7 @@ class _Delegate extends PlatformNavigationDelegate {
       httpError = callback;
   @override
   Future<void> setOnNavigationRequest(
-      NavigationRequestCallback callback) async {}
+      NavigationRequestCallback callback,) async {}
 }
 
 class _Cookies extends PlatformWebViewCookieManager {
@@ -108,7 +107,7 @@ void main() {
     final session = CloudflareSessionManager.forTesting();
     const origin = 'https://provider.test';
     platform.cookies.add(const WebViewCookie(
-        name: 'cf_clearance', value: 'old', domain: 'provider.test'));
+        name: 'cf_clearance', value: 'old', domain: 'provider.test',),);
     var done = false;
     final pending =
         session.initialize(baseUrl: origin).then((_) => done = true);
@@ -118,7 +117,7 @@ void main() {
     platform.delegate.httpError(HttpResponseError(
       request: WebResourceRequest(uri: Uri.parse('$origin/')),
       response: const WebResourceResponse(uri: null, statusCode: 403),
-    ));
+    ),);
     platform.delegate.finished('$origin/');
     await tester.pump(const Duration(seconds: 1));
     await tester.pump();
@@ -128,7 +127,7 @@ void main() {
     platform.delegate.httpError(HttpResponseError(
       request: WebResourceRequest(uri: Uri.parse('$origin/step')),
       response: const WebResourceResponse(uri: null, statusCode: 503),
-    ));
+    ),);
     platform.delegate.finished('$origin/step');
     await tester.pump(const Duration(seconds: 1));
     await tester.pump();
@@ -160,7 +159,7 @@ void main() {
     platform.delegate.httpError(HttpResponseError(
       request: WebResourceRequest(uri: Uri.parse('$origin/image.png')),
       response: const WebResourceResponse(uri: null, statusCode: 404),
-    ));
+    ),);
     platform.delegate.finished('$origin/');
     await tester.pump(const Duration(seconds: 1));
     await tester.pump();

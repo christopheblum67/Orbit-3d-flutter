@@ -32,7 +32,7 @@ class _PreviewPlatform extends VideoPlayerPlatform {
               eventType: VideoEventType.initialized,
               duration: const Duration(minutes: 1),
               size: size,
-            )));
+            ),),);
       },
     );
     return 1;
@@ -94,7 +94,7 @@ void main() {
 
       await tester.pumpWidget(ProviderScope(
         overrides: [
-          deviceProfileProvider.overrideWithValue(DeviceProfile.standard)
+          deviceProfileProvider.overrideWithValue(DeviceProfile.standard),
         ],
         child: MaterialApp(
           locale: const Locale('en'),
@@ -119,7 +119,7 @@ void main() {
             ),
           ),
         ),
-      ));
+      ),);
       for (var i = 0;
           i < 30 &&
               find.byKey(const ValueKey('preview-video')).evaluate().isEmpty;
@@ -131,7 +131,7 @@ void main() {
       expect(rect.width, greaterThan(0));
       expect(rect.height, greaterThan(0));
       expect(rect.width / rect.height,
-          closeTo(size == Size.zero ? 16 / 9 : size.width / size.height, 0.01));
+          closeTo(size == Size.zero ? 16 / 9 : size.width / size.height, 0.01),);
       liveWatchFocusNode.requestFocus();
       await tester.pumpAndSettle();
       expect(find.text('WATCH'), findsOneWidget);

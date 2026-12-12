@@ -139,7 +139,7 @@ class _VideoPlatform extends VideoPlayerPlatform {
       }
     }, onCancel: () async {
       calls.add('cancel:$id');
-    });
+    },);
     return id;
   }
 
@@ -147,7 +147,7 @@ class _VideoPlatform extends VideoPlayerPlatform {
         eventType: VideoEventType.initialized,
         duration: const Duration(minutes: 10),
         size: const Size(1920, 1080),
-      ));
+      ),);
 
   @override
   Stream<VideoEvent> videoEventsFor(int playerId) => streams[playerId]!.stream;
@@ -196,7 +196,7 @@ class _VideoPlatform extends VideoPlayerPlatform {
   void fail(int id, String kind) => streams[id]!.addError(PlatformException(
         code: 'VideoError',
         message: 'MediaCodecVideoRenderer error orbitDecoder=$kind',
-      ));
+      ),);
 
   void failWith(int id, String message) => streams[id]!.addError(
         PlatformException(code: 'VideoError', message: message),
@@ -230,7 +230,7 @@ void main() {
           return null;
         });
         addTearDown(() =>
-            messenger.setMockMethodCallHandler(MethodChannel(name), null));
+            messenger.setMockMethodCallHandler(MethodChannel(name), null),);
       }
       await tester.pumpWidget(ProviderScope(
         overrides: [
@@ -250,7 +250,7 @@ void main() {
             contentType: type,
           ),
         ),
-      ));
+      ),);
       for (var i = 0; i < 50 && !video.calls.contains('play:1'); i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -282,12 +282,12 @@ void main() {
       final focused =
           find.byWidget(FocusManager.instance.primaryFocus!.context!.widget);
       expect(find.descendant(of: focused, matching: find.byTooltip('-50 ms')),
-          findsOneWidget);
+          findsOneWidget,);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.sendKeyEvent(LogicalKeyboardKey.select);
       await tester.pump();
       expect(
-          container.read(advancedSettingsProvider).nightFocusAudioShiftMs, 100);
+          container.read(advancedSettingsProvider).nightFocusAudioShiftMs, 100,);
       expect(audioConfigs.last['audioDelayMs'], 100);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pump();
@@ -337,7 +337,7 @@ void main() {
       const connectivityStatus =
           MethodChannel('dev.fluttercommunity.plus/connectivity_status');
       messenger.setMockMethodCallHandler(
-          connectivityChannel, (_) async => ['wifi']);
+          connectivityChannel, (_) async => ['wifi'],);
       messenger.setMockMethodCallHandler(connectivityStatus, (_) async => null);
       var externalCalls = 0;
       messenger.setMockMethodCallHandler(
@@ -351,13 +351,13 @@ void main() {
         messenger.setMockMethodCallHandler(connectivityChannel, null);
         messenger.setMockMethodCallHandler(connectivityStatus, null);
         messenger.setMockMethodCallHandler(
-            const MethodChannel('orbit/external_player'), null);
+            const MethodChannel('orbit/external_player'), null,);
       });
       for (final name in ['orbit/night_focus', 'orbit/player_config']) {
         messenger.setMockMethodCallHandler(
-            MethodChannel(name), (_) async => null);
+            MethodChannel(name), (_) async => null,);
         addTearDown(() =>
-            messenger.setMockMethodCallHandler(MethodChannel(name), null));
+            messenger.setMockMethodCallHandler(MethodChannel(name), null),);
       }
       final monitor = _Online();
       addTearDown(monitor.dispose);
@@ -377,8 +377,8 @@ void main() {
           type: SubscriptionType.xtream,
           baseUrl: origin,
           createdAt: DateTime(2020),
-        )),
-      ]);
+        ),),
+      ],);
       addTearDown(container.dispose);
       await tester.runAsync(() async {
         await tester.pumpWidget(UncontrolledProviderScope(
@@ -392,7 +392,7 @@ void main() {
               contentType: PlaybackContentType.vod,
             ),
           ),
-        ));
+        ),);
         final message =
             AppLocalizationsFr().protectedPlaybackUnsupportedMessage;
         for (var i = 0; i < 50; i++) {
@@ -468,7 +468,7 @@ void main() {
       const connectivityStatus =
           MethodChannel('dev.fluttercommunity.plus/connectivity_status');
       messenger.setMockMethodCallHandler(
-          connectivityChannel, (_) async => ['wifi']);
+          connectivityChannel, (_) async => ['wifi'],);
       messenger.setMockMethodCallHandler(connectivityStatus, (_) async => null);
       addTearDown(() {
         messenger.setMockMethodCallHandler(connectivityChannel, null);
@@ -478,7 +478,7 @@ void main() {
       addTearDown(monitor.dispose);
       for (final name in ['orbit/night_focus', 'orbit/player_config']) {
         messenger.setMockMethodCallHandler(
-            MethodChannel(name), (_) async => null);
+            MethodChannel(name), (_) async => null,);
         addTearDown(
           () => messenger.setMockMethodCallHandler(MethodChannel(name), null),
         );
@@ -490,7 +490,7 @@ void main() {
         playbackProgressServiceProvider.overrideWith((ref) => _Progress()),
         rustProxyManagerProvider.overrideWithValue(RustProxyManager.instance),
         activeSubscriptionProvider.overrideWithValue(null),
-      ]);
+      ],);
       addTearDown(container.dispose);
       await container
           .read(advancedSettingsProvider.notifier)
@@ -507,7 +507,7 @@ void main() {
               contentType: config.type,
             ),
           ),
-        ));
+        ),);
         for (var i = 0; i < 50 && video.sources.isEmpty; i++) {
           await Future<void>.delayed(const Duration(milliseconds: 10));
           await tester.pump(const Duration(milliseconds: 100));
@@ -563,7 +563,7 @@ void main() {
     );
     for (final name in ['orbit/night_focus', 'orbit/player_config']) {
       messenger.setMockMethodCallHandler(
-          MethodChannel(name), (_) async => null);
+          MethodChannel(name), (_) async => null,);
       addTearDown(
         () => messenger.setMockMethodCallHandler(MethodChannel(name), null),
       );
@@ -586,7 +586,7 @@ void main() {
           contentType: PlaybackContentType.vod,
         ),
       ),
-    ));
+    ),);
     for (var i = 0; i < 50 && !video.calls.contains('play:1'); i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -638,9 +638,9 @@ void main() {
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       for (final name in ['orbit/night_focus', 'orbit/player_config']) {
         messenger.setMockMethodCallHandler(
-            MethodChannel(name), (_) async => null);
+            MethodChannel(name), (_) async => null,);
         addTearDown(() =>
-            messenger.setMockMethodCallHandler(MethodChannel(name), null));
+            messenger.setMockMethodCallHandler(MethodChannel(name), null),);
       }
       final channels = List.generate(
         2,
@@ -675,7 +675,7 @@ void main() {
             channels: channels,
           ),
         ),
-      ));
+      ),);
       for (var i = 0; i < 30; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -710,9 +710,9 @@ void main() {
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       for (final name in ['orbit/night_focus', 'orbit/player_config']) {
         messenger.setMockMethodCallHandler(
-            MethodChannel(name), (_) async => null);
+            MethodChannel(name), (_) async => null,);
         addTearDown(() =>
-            messenger.setMockMethodCallHandler(MethodChannel(name), null));
+            messenger.setMockMethodCallHandler(MethodChannel(name), null),);
       }
       final channels = List.generate(
         3,
@@ -746,7 +746,7 @@ void main() {
             channels: channels,
           ),
         ),
-      ));
+      ),);
       for (var i = 0; i < 30 && !video.calls.contains('play:1'); i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -804,9 +804,9 @@ void main() {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     for (final name in ['orbit/night_focus', 'orbit/player_config']) {
       messenger.setMockMethodCallHandler(
-          MethodChannel(name), (_) async => null);
+          MethodChannel(name), (_) async => null,);
       addTearDown(
-          () => messenger.setMockMethodCallHandler(MethodChannel(name), null));
+          () => messenger.setMockMethodCallHandler(MethodChannel(name), null),);
     }
     final channels = List.generate(
       2,
@@ -840,7 +840,7 @@ void main() {
           channels: channels,
         ),
       ),
-    ));
+    ),);
     for (var i = 0; i < 30 && video.next < 2; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -880,9 +880,9 @@ void main() {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     for (final name in ['orbit/night_focus', 'orbit/player_config']) {
       messenger.setMockMethodCallHandler(
-          MethodChannel(name), (_) async => null);
+          MethodChannel(name), (_) async => null,);
       addTearDown(
-          () => messenger.setMockMethodCallHandler(MethodChannel(name), null));
+          () => messenger.setMockMethodCallHandler(MethodChannel(name), null),);
     }
     final episodes = List.generate(
       8,
@@ -948,7 +948,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     for (var i = 0; i < 50 && !video.calls.contains('play:1'); i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -963,16 +963,16 @@ void main() {
     expect(
         Focus.of(tester.element(find.byIcon(Icons.pause_rounded)))
             .hasPrimaryFocus,
-        isTrue);
+        isTrue,);
     final initialPauses = video.calls.where((call) => call == 'pause:1').length;
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pump();
     expect(video.calls.where((call) => call == 'pause:1'),
-        hasLength(initialPauses + 1));
+        hasLength(initialPauses + 1),);
     expect(
         Focus.of(tester.element(find.byIcon(Icons.play_arrow_rounded)))
             .hasPrimaryFocus,
-        isTrue);
+        isTrue,);
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -1039,7 +1039,7 @@ void main() {
       video.complete(current);
       await tester.pump();
       expect(find.textContaining('Episode ${current + 1} (15 s)'),
-          findsOneWidget);
+          findsOneWidget,);
       await tester.pump(const Duration(seconds: 15));
       for (var i = 0;
           i < 50 && !video.calls.contains('play:${current + 1}');
@@ -1054,11 +1054,11 @@ void main() {
     expect(find.textContaining('Episode 7'), findsOneWidget);
     expect(find.textContaining('Episode 7 (15 s)'), findsNothing);
     expect(Focus.of(tester.element(find.textContaining('Episode 7'))).hasFocus,
-        isTrue);
+        isTrue,);
     await tester.pump(const Duration(seconds: 16));
     expect(video.next, 6);
     expect(Focus.of(tester.element(find.textContaining('Episode 7'))).hasFocus,
-        isTrue);
+        isTrue,);
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pump();
     for (var i = 0; i < 50 && !video.calls.contains('play:7'); i++) {
@@ -1075,7 +1075,7 @@ void main() {
 
   for (final cancelMode in ['none', 'remote', 'touch']) {
     testWidgets('next episode countdown: $cancelMode',
-        (tester) => testNextEpisode(tester, cancelMode));
+        (tester) => testNextEpisode(tester, cancelMode),);
   }
 
   for (final result in ['stopped', 'completed', 'cancelled', 'limit']) {
@@ -1090,9 +1090,9 @@ void main() {
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       for (final name in ['orbit/night_focus', 'orbit/player_config']) {
         messenger.setMockMethodCallHandler(
-            MethodChannel(name), (_) async => null);
+            MethodChannel(name), (_) async => null,);
         addTearDown(() =>
-            messenger.setMockMethodCallHandler(MethodChannel(name), null));
+            messenger.setMockMethodCallHandler(MethodChannel(name), null),);
       }
       const channel = MethodChannel('orbit/external_player');
       final calls = <Map<Object?, Object?>>[];
@@ -1141,7 +1141,7 @@ void main() {
             );
           },
         ),
-      ]);
+      ],);
       addTearDown(router.dispose);
       await tester.pumpWidget(ProviderScope(
         overrides: [
@@ -1155,7 +1155,7 @@ void main() {
               .overrideWithBuild((ref, notifier) => const AdvancedSettings(
                     playerSeries:
                         PlayerPerTypeConfig(primary: PlayerEngine.mxPlayer),
-                  )),
+                  ),),
         ],
         child: MaterialApp.router(
           routerConfig: router,
@@ -1163,14 +1163,14 @@ void main() {
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
         ),
-      ));
+      ),);
       for (var i = 0; i < 30 && calls.isEmpty; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
       await tester.pump();
       expect(calls, hasLength(1));
       expect(
-          find.textContaining('Épisode suivant : Episode 2'), findsOneWidget);
+          find.textContaining('Épisode suivant : Episode 2'), findsOneWidget,);
       expect(find.textContaining('préférences d’Orbit'), findsOneWidget);
       final session = calls.first['session'] as int;
       Future<void> sendResult(int sessionId, bool value) async {
@@ -1179,7 +1179,7 @@ void main() {
           const StandardMethodCodec().encodeMethodCall(MethodCall(
             'playbackFinished',
             {'session': sessionId, 'completed': value},
-          )),
+          ),),
           (_) {},
         );
         await tester.pump();
@@ -1202,7 +1202,7 @@ void main() {
             tester
                 .widget<FilledButton>(
                   find.widgetWithText(
-                      FilledButton, 'Épisode suivant : Episode 2'),
+                      FilledButton, 'Épisode suivant : Episode 2',),
                 )
                 .focusNode!
                 .hasFocus,
@@ -1248,7 +1248,7 @@ void main() {
       final previousPlatform = VideoPlayerPlatform.instance;
       final video = _VideoPlatform();
       video.audioTracks = [
-        VideoAudioTrack(
+        const VideoAudioTrack(
           id: 'fr',
           label: 'Français',
           language: 'fr',
@@ -1281,7 +1281,7 @@ void main() {
         ];
       });
       addTearDown(
-          () => messenger.setMockMethodCallHandler(tracksChannel, null));
+          () => messenger.setMockMethodCallHandler(tracksChannel, null),);
       for (final name in ['orbit/night_focus', 'orbit/player_config']) {
         messenger.setMockMethodCallHandler(MethodChannel(name), (call) async {
           if (name == 'orbit/player_config') {
@@ -1293,11 +1293,11 @@ void main() {
             return externalAvailable;
           });
           addTearDown(
-              () => messenger.setMockMethodCallHandler(externalChannel, null));
+              () => messenger.setMockMethodCallHandler(externalChannel, null),);
           return null;
         });
         addTearDown(() =>
-            messenger.setMockMethodCallHandler(MethodChannel(name), null));
+            messenger.setMockMethodCallHandler(MethodChannel(name), null),);
       }
       await tester.pumpWidget(ProviderScope(
         overrides: [
@@ -1327,12 +1327,12 @@ void main() {
             ),
           ),
         ),
-      ));
+      ),);
       for (var i = 0; i < 50 && !video.calls.contains('play:1'); i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(video.calls.indexOf('seek:1:50000'),
-          lessThan(video.calls.indexOf('play:1')));
+          lessThan(video.calls.indexOf('play:1')),);
       for (var i = 0; i < 50 && !video.calls.contains('audio:1:fr'); i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -1347,10 +1347,10 @@ void main() {
       }
       expect(progress.writes, contains(90000));
       expect(video.calls.indexOf('dispose:1'),
-          lessThan(video.calls.indexOf('create:2')));
+          lessThan(video.calls.indexOf('create:2')),);
       expect(video.calls.indexOf('seek:2:90000'), greaterThanOrEqualTo(0));
       expect(video.calls.indexOf('seek:2:90000'),
-          lessThan(video.calls.indexOf('play:2')));
+          lessThan(video.calls.indexOf('play:2')),);
       for (var i = 0; i < 50 && !video.calls.contains('audio:2:fr'); i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -1362,7 +1362,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(video.calls.indexOf('seek:3:90000'),
-          lessThan(video.calls.indexOf('play:3')));
+          lessThan(video.calls.indexOf('play:3')),);
       expect(modes.last, 2);
       final recentBeforeExternal = recent.entries.length;
       video.fail(3, 'software');
@@ -1381,7 +1381,7 @@ void main() {
       expect(
         find.text(externalAvailable
             ? 'Lecture ouverte dans un lecteur externe'
-            : 'Lecture indisponible'),
+            : 'Lecture indisponible',),
         findsOneWidget,
       );
       await tester.pumpWidget(const SizedBox());
@@ -1409,9 +1409,9 @@ void main() {
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       for (final name in ['orbit/night_focus', 'orbit/player_config']) {
         messenger.setMockMethodCallHandler(
-            MethodChannel(name), (_) async => null);
+            MethodChannel(name), (_) async => null,);
         addTearDown(() =>
-            messenger.setMockMethodCallHandler(MethodChannel(name), null));
+            messenger.setMockMethodCallHandler(MethodChannel(name), null),);
       }
       const channel = MethodChannel('orbit/external_player');
       messenger.setMockMethodCallHandler(channel, (call) async {
@@ -1430,7 +1430,7 @@ void main() {
           advancedSettingsProvider
               .overrideWithBuild((ref, notifier) => const AdvancedSettings(
                     playerVod: PlayerPerTypeConfig(primary: PlayerEngine.vlc),
-                  )),
+                  ),),
         ],
         child: MaterialApp(
           locale: const Locale('fr'),
@@ -1443,7 +1443,7 @@ void main() {
             contentType: PlaybackContentType.vod,
           ),
         ),
-      ));
+      ),);
       for (var i = 0; i < 30 && calls.isEmpty; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -1461,7 +1461,7 @@ void main() {
             'positionMs': 100000,
             'durationMs': 600000,
           },
-        )),
+        ),),
         (_) {},
       );
       await tester.pump();
@@ -1476,7 +1476,7 @@ void main() {
             'positionMs': scenario.validResult ? 120000 : 610000,
             'durationMs': 600000,
           },
-        )),
+        ),),
         (_) {},
       );
       await tester.pump();

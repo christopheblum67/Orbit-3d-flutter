@@ -58,19 +58,19 @@ void main() {
 
   test('compares semantic components and numeric build without downgrades', () {
     expect(GithubUpdateService.parseRelease(release('v1.0.0+1'), '1.0.0', 1),
-        isNull);
+        isNull,);
     expect(GithubUpdateService.parseRelease(release('v1.0.0+2'), '1.0.0', 1),
-        isNotNull);
+        isNotNull,);
     expect(GithubUpdateService.parseRelease(release('v1.0.0'), '1.0.0', 1),
-        isNull);
+        isNull,);
     expect(GithubUpdateService.parseRelease(release('v1.0.9'), '1.0.10', 1),
-        isNull);
+        isNull,);
     expect(GithubUpdateService.parseRelease(release('v1.1.0'), '1.0.10', 1),
-        isNotNull);
+        isNotNull,);
     expect(
         () =>
             GithubUpdateService.parseRelease(release('v1.2-beta'), '1.0.0', 1),
-        throwsA(isA<UpdateException>()));
+        throwsA(isA<UpdateException>()),);
   });
 
   test('rejects ambiguous, unsigned metadata and external download URLs', () {
@@ -86,13 +86,13 @@ void main() {
     ]) {
       final data = release('v1.1.0')..['assets'] = [asset];
       expect(() => GithubUpdateService.parseRelease(data, '1.0.0', 1),
-          throwsA(isA<UpdateException>()));
+          throwsA(isA<UpdateException>()),);
     }
     final duplicate = release('v1.1.0');
     final list = duplicate['assets'] as List;
     list.add(list.first);
     expect(() => GithubUpdateService.parseRelease(duplicate, '1.0.0', 1),
-        throwsA(isA<UpdateException>()));
+        throwsA(isA<UpdateException>()),);
   });
 
   test('reports absence of a stable release rather than saying up to date',
@@ -100,16 +100,16 @@ void main() {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(GithubUpdateService.channel,
-        (_) async => {'versionName': '1.0.0', 'versionCode': 1});
+        (_) async => {'versionName': '1.0.0', 'versionCode': 1},);
     addTearDown(() =>
-        messenger.setMockMethodCallHandler(GithubUpdateService.channel, null));
+        messenger.setMockMethodCallHandler(GithubUpdateService.channel, null),);
     final dio = Dio()
       ..httpClientAdapter =
           _Adapter((_) async => ResponseBody.fromString('', 404));
     await expectLater(
       GithubUpdateService(dio: dio).check(),
       throwsA(
-          isA<UpdateException>().having((e) => e.code, 'code', 'no_release')),
+          isA<UpdateException>().having((e) => e.code, 'code', 'no_release'),),
     );
   });
 
@@ -123,7 +123,7 @@ void main() {
       return true;
     });
     addTearDown(() =>
-        messenger.setMockMethodCallHandler(GithubUpdateService.channel, null));
+        messenger.setMockMethodCallHandler(GithubUpdateService.channel, null),);
     final info =
         GithubUpdateService.parseRelease(release('v1.1.0'), '1.0.0', 1)!;
     expect(await GithubUpdateService().install(info), isTrue);
@@ -147,7 +147,7 @@ void main() {
         if (options.uri.host == 'github.com') {
           return ResponseBody.fromString('', 302, headers: {
             'location': ['https://release-assets.githubusercontent.com/file'],
-          });
+          },);
         }
         return ResponseBody.fromBytes(bytes, 200);
       });
@@ -156,23 +156,23 @@ void main() {
     expect(progress.last, 1);
     expect(
         await File(
-                '${temp.path}${Platform.pathSeparator}updates${Platform.pathSeparator}update.apk')
+                '${temp.path}${Platform.pathSeparator}updates${Platform.pathSeparator}update.apk',)
             .readAsBytes(),
-        bytes);
+        bytes,);
 
     dio.httpClientAdapter =
         _Adapter((_) async => ResponseBody.fromString('', 302, headers: {
               'location': ['https://evil.example/file'],
-            }));
+            },),);
     await expectLater(
         GithubUpdateService(dio: dio).download(info, (_) {}),
         throwsA(isA<UpdateException>()
-            .having((e) => e.code, 'code', 'invalid_asset')));
+            .having((e) => e.code, 'code', 'invalid_asset'),),);
     dio.httpClientAdapter = _Adapter(
-        (_) async => ResponseBody.fromBytes(utf8.encode('bad data'), 200));
+        (_) async => ResponseBody.fromBytes(utf8.encode('bad data'), 200),);
     await expectLater(
         GithubUpdateService(dio: dio).download(info, (_) {}),
         throwsA(
-            isA<UpdateException>().having((e) => e.code, 'code', 'integrity')));
+            isA<UpdateException>().having((e) => e.code, 'code', 'integrity'),),);
   });
 }

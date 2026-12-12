@@ -17,11 +17,11 @@ void main() {
               downloadTasksStreamProvider
                   .overrideWith((ref) => AsyncData(tasks)),
             ],
-            child: MaterialApp(
-              locale: const Locale('en'),
+            child: const MaterialApp(
+              locale: Locale('en'),
               localizationsDelegates: appLocalizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
-              home: const Scaffold(
+              home: Scaffold(
                 body: DownloadButton(
                   mediaItemId: 'film',
                   title: 'Film',

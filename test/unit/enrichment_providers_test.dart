@@ -220,8 +220,8 @@ void main() {
         name: 'Test',
         type: SubscriptionType.xtream,
         createdAt: DateTime(2020),
-      )),
-    ]);
+      ),),
+    ],);
     addTearDown(container.dispose);
     final listeners = [
       for (final movie in movies)
@@ -258,7 +258,7 @@ void main() {
         container.listen(public.movieTmdbPosterProvider(movie), (_, __) {});
     addTearDown(listener.close);
     expect(await container.read(public.movieTmdbPosterProvider(movie).future),
-        'https://image.tmdb.org/t/p/w342/poster.jpg');
+        'https://image.tmdb.org/t/p/w342/poster.jpg',);
     expect(tmdb.years, [2020, null]);
   });
 
@@ -338,8 +338,8 @@ void main() {
         name: 'Test',
         type: SubscriptionType.xtream,
         createdAt: DateTime(2020),
-      )),
-    ]);
+      ),),
+    ],);
     addTearDown(container.dispose);
     final listener =
         container.listen(public.movieDetailProvider(summary), (_, __) {});
@@ -366,8 +366,8 @@ void main() {
         name: 'Test',
         type: SubscriptionType.xtream,
         createdAt: DateTime(2020),
-      )),
-    ]);
+      ),),
+    ],);
     addTearDown(container.dispose);
     final listener =
         container.listen(public.movieDetailProvider(summary), (_, __) {});
@@ -391,8 +391,8 @@ void main() {
         name: 'Test',
         type: SubscriptionType.m3u,
         createdAt: DateTime(2020),
-      )),
-    ]);
+      ),),
+    ],);
     addTearDown(container.dispose);
     final listener =
         container.listen(public.movieDetailProvider(summary), (_, __) {});
@@ -444,7 +444,7 @@ void main() {
           createdAt: DateTime(2020),
         ),
       ),
-    ]);
+    ],);
     addTearDown(container.dispose);
     final movieProvider = public.movieDetailProvider(movie);
     final seriesProvider = public.seriesDetailProvider(series);
@@ -475,7 +475,7 @@ void main() {
     final container = ProviderContainer(overrides: [
       public.enrichmentServiceProvider.overrideWithValue(service),
       public.activeSubscriptionProvider.overrideWithValue(null),
-    ]);
+    ],);
     addTearDown(container.dispose);
     final movies = List.generate(50, _movie);
     for (final movie in movies) {

@@ -222,7 +222,7 @@ void main() {
           ),
         ),
       ),
-    ));
+    ),);
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
     expect(find.text('Server temporarily unavailable (503)'), findsOneWidget);
@@ -249,13 +249,13 @@ void main() {
           ),
         ),
       ),
-    ));
+    ),);
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
     expect(find.text('Server not found (DNS)'), findsOneWidget);
     expect(
       find.text(
-          'Could not find the server. Check its address and your Internet connection.'),
+          'Could not find the server. Check its address and your Internet connection.',),
       findsOneWidget,
     );
   });

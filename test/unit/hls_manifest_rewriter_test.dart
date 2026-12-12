@@ -29,34 +29,34 @@ void main() {
     expect(
         result,
         contains(
-            '#EXT-X-KEY:METHOD=AES-128,URI="http://127.0.0.1:1234/2",IV=0x1\r\n'));
+            '#EXT-X-KEY:METHOD=AES-128,URI="http://127.0.0.1:1234/2",IV=0x1\r\n',),);
     expect(result,
-        contains('NAME="English, URI=original",URI="http://127.0.0.1:1234/4"'));
+        contains('NAME="English, URI=original",URI="http://127.0.0.1:1234/4"'),);
     expect(result,
-        contains('#EXT-X-BYTERANGE:10@0\r\n  http://127.0.0.1:1234/5  \r\n'));
+        contains('#EXT-X-BYTERANGE:10@0\r\n  http://127.0.0.1:1234/5  \r\n'),);
     expect(result.endsWith('\r\n'), isTrue);
   });
 
   test('refuse les manifestes invalides et schémas non HTTP', () {
     final base = Uri.parse('https://example.test/a.m3u8');
     expect(() => rewriteHlsManifest('pas HLS', base, (u) => u),
-        throwsFormatException);
+        throwsFormatException,);
     expect(() => rewriteHlsManifest('#EXTM3U\nfile:///secret', base, (u) => u),
-        throwsFormatException);
+        throwsFormatException,);
     expect(
         () => rewriteHlsManifest(
-            '#EXTM3U\n#EXT-X-KEY:URI="data:text/plain,x"', base, (u) => u),
-        throwsFormatException);
+            '#EXTM3U\n#EXT-X-KEY:URI="data:text/plain,x"', base, (u) => u,),
+        throwsFormatException,);
     expect(
         () => rewriteHlsManifest(
-            r'#EXTM3U' '\n' r'{$token}/segment.ts', base, (u) => u),
-        throwsFormatException);
+            r'#EXTM3U' '\n' r'{$token}/segment.ts', base, (u) => u,),
+        throwsFormatException,);
     expect(
         () => rewriteHlsManifest('#EXTM3U\n#EXT-X-KEY:URI=""', base, (u) => u),
-        throwsFormatException);
+        throwsFormatException,);
     expect(
         () => rewriteHlsManifest(
-            '#EXTM3U\n#EXT-X-UNKNOWN:URI="segment.ts"', base, (u) => u),
-        throwsFormatException);
+            '#EXTM3U\n#EXT-X-UNKNOWN:URI="segment.ts"', base, (u) => u,),
+        throwsFormatException,);
   });
 }

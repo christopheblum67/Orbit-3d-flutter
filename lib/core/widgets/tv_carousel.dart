@@ -174,7 +174,7 @@ class _TvCarouselState extends State<TvCarousel> {
               final transform = Matrix4.identity()
                 ..setEntry(3, 2, 0.0018)
                 ..rotateY(rotationY)
-                ..scale(scale, scale);
+                ..scaleByDouble(scale, scale, scale, 1.0);
 
               itemWidget = Transform(
                 transform: transform,

@@ -28,13 +28,13 @@ void main() {
         path: '/',
         builder: (_, __) => ActorDetailScreen(actor: actor),
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
         tmdbPersonDetailProvider(42).overrideWith((ref) async =>
             const PersonDetail(
-                id: 42, name: 'Actor', birthday: '1980-01-02', gender: 1)),
+                id: 42, name: 'Actor', birthday: '1980-01-02', gender: 1,),),
       ],
       child: MaterialApp.router(
         routerConfig: router,
@@ -42,7 +42,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(find.textContaining('Born on'), findsOneWidget);
     expect(find.textContaining('1980'), findsOneWidget);
@@ -93,7 +93,7 @@ void main() {
         path: '/actor/detail',
         builder: (_, state) => ActorDetailScreen(actor: state.extra as Actor),
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -110,7 +110,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.tap(find.text('Actrice'));
     await tester.pumpAndSettle();
     expect(find.byType(ActorDetailScreen), findsOneWidget);
@@ -127,7 +127,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pumpAndSettle();
       expect(
-          Focus.of(tester.element(find.text('Film $index'))).hasFocus, isTrue);
+          Focus.of(tester.element(find.text('Film $index'))).hasFocus, isTrue,);
     }
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
@@ -136,7 +136,7 @@ void main() {
     expect(find.text('Rôle : Personnage 8'), findsOneWidget);
     expect(find.text('Série'), findsOneWidget);
     expect(find.text('Correspondance non confirmée dans le catalogue.'),
-        findsOneWidget);
+        findsOneWidget,);
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
@@ -178,12 +178,12 @@ void main() {
         builder: (_, state) =>
             Text('Catalogue ${state.uri.queryParameters['id']}'),
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
         tmdbPersonDetailProvider(42).overrideWith((ref) async =>
-            const PersonDetail(id: 42, name: 'Actrice', credits: [credit])),
+            const PersonDetail(id: 42, name: 'Actrice', credits: [credit]),),
         tmdbFilmographySynopsisProvider.overrideWith(
           (ref, credit) async => List.filled(200, 'Synopsis long.').join(' '),
         ),
@@ -197,7 +197,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
@@ -235,12 +235,12 @@ void main() {
         builder: (_, state) =>
             Text('Catalogue ${state.uri.queryParameters['id']}'),
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
         tmdbPersonDetailProvider(42).overrideWith((ref) async =>
-            const PersonDetail(id: 42, name: 'Actrice', credits: [credit])),
+            const PersonDetail(id: 42, name: 'Actrice', credits: [credit]),),
         tmdbFilmographySynopsisProvider.overrideWith((ref, credit) async => ''),
         moviesCompactProvider.overrideWith((ref) async => const [
               MovieCompact(
@@ -250,8 +250,8 @@ void main() {
                   year: 2020,
                   genre: '',
                   rating: 0,
-                  categoryId: ''),
-            ]),
+                  categoryId: '',),
+            ],),
         moviesProvider
             .overrideWith((ref) => throw StateError('full films loaded')),
       ],
@@ -261,7 +261,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
@@ -293,7 +293,7 @@ void main() {
           child: ActorDetailScreen(actor: actor),
         ),
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -307,7 +307,7 @@ void main() {
                       title: 'Un film avec un titre particulièrement long',
                     ),
                   ],
-                )),
+                ),),
       ],
       child: MaterialApp.router(
         routerConfig: router,
@@ -315,7 +315,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });

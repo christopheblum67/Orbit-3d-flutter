@@ -64,15 +64,15 @@ void main() {
               : null,
           headers: Headers.fromMap(first
               ? {
-                  'etag': ['"v1"']
+                  'etag': ['"v1"'],
                 }
-              : {}),
+              : {},),
         );
       },
     );
     expect(
       (await service.fetch('https://example.test/playlist',
-              onParsing: () => milestones++))
+              onParsing: () => milestones++,))
           .channels
           .single
           .name,
@@ -80,7 +80,7 @@ void main() {
     );
     expect(
       (await service.fetch('https://example.test/playlist',
-              onParsing: () => milestones++))
+              onParsing: () => milestones++,))
           .channels
           .single
           .name,
@@ -128,7 +128,7 @@ void main() {
     expect(progress, hasLength(3));
     expect(progress.first, contains('state=first-byte receivedBytes=4'));
     expect(
-        progress.elementAt(1), contains('state=counter-reset receivedBytes=2'));
+        progress.elementAt(1), contains('state=counter-reset receivedBytes=2'),);
     expect(progress.last, contains('state=response lastReceivedBytes=6'));
     expect(logs.join('\n'), isNot(contains('example.test')));
     expect(logs.join('\n'), isNot(contains('Chaîne')));
@@ -184,9 +184,9 @@ void main() {
         },
       );
       expect((await service.fetch('https://example.test/playlist')).channels,
-          hasLength(1));
+          hasLength(1),);
       expect((await service.fetch('https://example.test/playlist')).channels,
-          hasLength(1));
+          hasLength(1),);
       expect(requests, hasLength(2));
       expect(requests.last.headers, isEmpty);
     });
@@ -212,7 +212,7 @@ void main() {
     expect(
         logs,
         contains(
-            'M3U body chars=${body.length} header=false extinf=0 html=true'));
+            'M3U body chars=${body.length} header=false extinf=0 html=true',),);
     expect(logs.join('\n'), isNot(contains('private response')));
   });
 

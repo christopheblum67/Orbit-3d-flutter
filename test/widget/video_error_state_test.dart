@@ -47,13 +47,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(
         Focus.of(tester.element(find.text(l.playbackContinueWaiting))).hasFocus,
-        isTrue);
+        isTrue,);
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     expect(waiting, 1);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
     expect(Focus.of(tester.element(find.text(l.openProviderWebsite))).hasFocus,
-        isTrue);
+        isTrue,);
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     expect(websiteOpened, 1);
   });
@@ -114,7 +114,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
     expect(Focus.of(tester.element(find.text(l.openProviderWebsite))).hasFocus,
-        isTrue);
+        isTrue,);
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     expect(opened, isTrue);
   });

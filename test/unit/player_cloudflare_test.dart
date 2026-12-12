@@ -54,7 +54,7 @@ void main() {
       'Sec-Fetch-Site': 'cross-site',
     };
     bool protected(Map<String, String> headers,
-            {Map<String, String>? supplied, bool local = false}) =>
+            {Map<String, String>? supplied, bool local = false,}) =>
         needsProtectedPlaybackProxy(
           isLocalFile: local,
           suppliedHeaders: supplied,
@@ -81,13 +81,13 @@ void main() {
     expect(protected({...ordinaryHeaders, 'cOoKiE': 'private'}), isTrue);
     expect(protected({...ordinaryHeaders, 'X-Unknown': 'private'}), isTrue);
     expect(
-        protected(ordinaryHeaders, supplied: {'User-Agent': 'custom'}), isTrue);
+        protected(ordinaryHeaders, supplied: {'User-Agent': 'custom'}), isTrue,);
     expect(protected(ordinaryHeaders, supplied: {'Authorization': 'private'}),
-        isTrue);
+        isTrue,);
     expect(
         protected(ordinaryHeaders,
-            supplied: {'X-Data': 'private'}, local: true),
-        isFalse);
+            supplied: {'X-Data': 'private'}, local: true,),
+        isFalse,);
   });
 
   test('protected headers require the inspectable proxy or fail closed', () {
@@ -263,21 +263,21 @@ void main() {
     expect(headers(target), {'X-Test': 'session'});
     expect(headers(target, local: true), isEmpty);
     expect(
-        headers(Uri(scheme: 'https', host: 'other.test').toString()), isEmpty);
+        headers(Uri(scheme: 'https', host: 'other.test').toString()), isEmpty,);
     expect(headers(Uri(scheme: 'http', host: 'provider.test').toString()),
-        isEmpty);
+        isEmpty,);
     expect(
         headers(
-            Uri(scheme: 'https', host: 'provider.test', port: 444).toString()),
-        isEmpty);
+            Uri(scheme: 'https', host: 'provider.test', port: 444).toString(),),
+        isEmpty,);
     expect(
       headers(
-          Uri(scheme: 'https', host: 'provider.test.other.test').toString()),
+          Uri(scheme: 'https', host: 'provider.test.other.test').toString(),),
       isEmpty,
     );
     expect(
       headers(Uri(scheme: 'https', userInfo: 'user', host: 'provider.test')
-          .toString()),
+          .toString(),),
       isEmpty,
     );
     session.baseUrl = Uri(scheme: 'https', host: 'other.test').origin;

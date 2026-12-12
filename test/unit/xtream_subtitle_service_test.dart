@@ -50,9 +50,9 @@ void main() {
       },
     );
     expect(
-        (await service.discoverSubtitles('', isSeries: false)).tracks, isEmpty);
+        (await service.discoverSubtitles('', isSeries: false)).tracks, isEmpty,);
     expect((await service.discoverSubtitles('1', isSeries: false)).tracks,
-        isEmpty);
+        isEmpty,);
     expect(calls, 0);
   });
 }

@@ -37,7 +37,7 @@ void main() {
         ),
       ),
       route,
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -60,7 +60,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.tap(find.text('OPEN'));
     await tester.pumpAndSettle();
     expect(find.byType(ModalBackHandling), findsOneWidget);
@@ -83,7 +83,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pump();
     expect(find.byType(OnboardingConfigScreen), findsOneWidget);
     expect(find.byType(ModalBackHandling), findsNothing);
@@ -117,7 +117,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: OnboardingConfigScreen(),
         ),
-      ));
+      ),);
       await tester.pumpAndSettle();
       final l = lookupAppLocalizations(const Locale('en'));
       final device = tester.getRect(find.text(l.onboardingDeviceDetected));
@@ -126,9 +126,9 @@ void main() {
       if (size.width >= 600) {
         expect(options.left, greaterThan(device.right));
         expect(find.text(l.onboardingProfile('Standard')).hitTestable(),
-            findsOneWidget);
+            findsOneWidget,);
         expect(find.text(l.onboardingProfile('Ultra')).hitTestable(),
-            findsOneWidget);
+            findsOneWidget,);
       } else {
         expect(options.top, greaterThan(device.bottom));
       }
@@ -148,7 +148,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: OnboardingConfigScreen(),
       ),
-    ));
+    ),);
     expect(find.text('Welcome to Orbit IPTV'), findsOneWidget);
     expect(find.text('Adjust manually'), findsNothing);
     expect(find.text('Analyzing device…'), findsOneWidget);
@@ -166,7 +166,7 @@ void main() {
         path: '/startup',
         builder: (_, __) => const Scaffold(body: Text('Started')),
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -182,7 +182,7 @@ void main() {
                   sdkInt: 30,
                   connection: ConnectionKind.wifi,
                   recommendedProfile: DeviceProfile.standard,
-                )),
+                ),),
       ],
       child: MaterialApp.router(
         routerConfig: router,
@@ -190,7 +190,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     final l = lookupAppLocalizations(const Locale('en'));
     expect(find.text(l.onboardingChooseProfile), findsOneWidget);

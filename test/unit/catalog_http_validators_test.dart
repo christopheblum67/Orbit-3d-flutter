@@ -11,9 +11,6 @@ import 'package:orbit_3d_flutter/services/catalog_fetch_service.dart';
 import 'package:orbit_3d_flutter/services/catalog_http_validators.dart';
 
 class _RealHttpOverrides extends HttpOverrides {
-  @override
-  HttpClient createHttpClient(SecurityContext? context) =>
-      super.createHttpClient(context);
 }
 
 Uint8List bytes(String value) => Uint8List.fromList(utf8.encode(value));
@@ -36,19 +33,19 @@ void main() {
       () async {
     final catalog = bytes('[{"id":1}]');
     await validators.save('resource-a', catalog,
-        etag: '"a"', lastModified: 'yesterday');
+        etag: '"a"', lastModified: 'yesterday',);
     expect(await validators.headers('resource-a', catalog),
-        {'If-None-Match': '"a"'});
+        {'If-None-Match': '"a"'},);
     expect(await validators.headers('resource-b', catalog), isEmpty);
     expect(
-        await validators.headers('resource-a', bytes('[{"id":2}]')), isEmpty);
+        await validators.headers('resource-a', bytes('[{"id":2}]')), isEmpty,);
     expect(await validators.headers('resource-a', null), isEmpty);
     final bad = bytes('{"error":"unauthorized"}');
     await validators.save('resource-a', bad, etag: '"bad"');
     expect(await validators.headers('resource-a', bad), isEmpty);
     await validators.save('resource-a', catalog, lastModified: 'yesterday');
     expect(await validators.headers('resource-a', catalog),
-        {'If-Modified-Since': 'yesterday'});
+        {'If-Modified-Since': 'yesterday'},);
   });
 
   test('removes metadata for no-store, vary and absent validators', () async {
@@ -59,7 +56,7 @@ void main() {
     ]) {
       await validators.save('resource', catalog, etag: '"a"');
       await validators.save('resource', catalog,
-          etag: '"a"', cacheControl: fields.cacheControl, vary: fields.vary);
+          etag: '"a"', cacheControl: fields.cacheControl, vary: fields.vary,);
       expect(await validators.headers('resource', catalog), isEmpty);
     }
     await validators.save('resource', catalog, etag: '"a"');
@@ -92,11 +89,11 @@ void main() {
     final url = 'http://${server.address.address}:${server.port}/catalog';
     await HttpOverrides.runWithHttpOverrides(() async {
       expect(utf8.decode(await api.catalogBytesForTest('vod', 'sub', url)),
-          '[{"id":1}]');
+          '[{"id":1}]',);
       ApiService.bypassCatalogCache = true;
       expect(utf8.decode(await api.catalogBytesForTest('vod', 'sub', url)),
-          '[{"id":1}]');
-    }, _RealHttpOverrides());
+          '[{"id":1}]',);
+    }, _RealHttpOverrides(),);
     expect(seen, [null, '"v1"']);
   });
 
@@ -121,7 +118,7 @@ void main() {
     await HttpOverrides.runWithHttpOverrides(() async {
       expect(utf8.decode(await api.catalogBytesForTest('vod', 'sub', url)), '[]');
       expect(utf8.decode(await api.catalogBytesForTest('vod', 'sub', url)), '[]');
-    }, _RealHttpOverrides());
+    }, _RealHttpOverrides(),);
     expect(calls, 1);
   });
 
@@ -147,7 +144,7 @@ void main() {
     );
     final release = await service.beginMediaProcessing();
     expect(utf8.decode(await service.fetch('vod', 'sub', 'https://test.invalid')),
-        '[{"id":1}]');
+        '[{"id":1}]',);
     await Future<void>.delayed(Duration.zero);
     expect(calls, 0);
     release();
@@ -164,7 +161,7 @@ void main() {
       requestOptions: RequestOptions(path: 'https://test.invalid'),
       statusCode: 200,
       data: bytes('[{"id":2}]'),
-    ));
+    ),);
     await service.waitForRevalidations().timeout(const Duration(seconds: 5));
     (await next.timeout(const Duration(seconds: 5)))();
     expect(calls, 1);
@@ -246,11 +243,11 @@ void main() {
             'sub',
             url,
             useFreshCache: false,
-          )),
+          ),),
           '[]',
         );
       }
-    }, _RealHttpOverrides());
+    }, _RealHttpOverrides(),);
     expect(seen, [null, '"categories"']);
   });
 
@@ -275,8 +272,8 @@ void main() {
       await cache.write('series', 'sub', bytes('invalid'));
       ApiService.bypassCatalogCache = true;
       expect(utf8.decode(await api.catalogBytesForTest('series', 'sub', url)),
-          '[{"id":2}]');
-    }, _RealHttpOverrides());
+          '[{"id":2}]',);
+    }, _RealHttpOverrides(),);
     expect(seen, [null, null]);
   });
 
@@ -306,8 +303,8 @@ void main() {
       await api.catalogBytesForTest('vod', 'sub', url);
       ApiService.bypassCatalogCache = true;
       expect(
-          utf8.decode(await api.catalogBytesForTest('vod', 'sub', url)), '[]');
-    }, _RealHttpOverrides());
+          utf8.decode(await api.catalogBytesForTest('vod', 'sub', url)), '[]',);
+    }, _RealHttpOverrides(),);
     expect(await cache.read('vod', 'sub'), isNull);
     expect(await validators.headers(url, bytes('[]')), isEmpty);
   });
@@ -333,8 +330,8 @@ void main() {
     final url = 'http://${server.address.address}:${server.port}/catalog';
     await HttpOverrides.runWithHttpOverrides(() async {
       expect(utf8.decode(await api.catalogBytesForTest('vod', 'sub', url)),
-          '[]');
-    }, _RealHttpOverrides());
+          '[]',);
+    }, _RealHttpOverrides(),);
     expect(seen, [null, null]);
   });
 }

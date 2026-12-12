@@ -13,7 +13,6 @@ import 'package:orbit_3d_flutter/models/tmdb_rank_entry.dart';
 import 'package:orbit_3d_flutter/models/user_profile.dart';
 import 'package:orbit_3d_flutter/providers/favorites_provider.dart';
 import 'package:orbit_3d_flutter/providers/catalog_db_provider.dart';
-import 'package:orbit_3d_flutter/providers/content_filter_provider.dart';
 import 'package:orbit_3d_flutter/providers/matchmaking_provider.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
 import 'package:orbit_3d_flutter/providers/vod_category_filter_provider.dart';
@@ -46,7 +45,7 @@ class _Tmdb implements TmdbService {
   TmdbRankEntry? peekTvLight(String title, {int? year}) => null;
   @override
   Future<TmdbRankEntry?> searchMovieLightVerified(
-      String title, int year) async {
+      String title, int year,) async {
     calls.add('movie:$title');
     return TmdbRankEntry(
       tmdbId: calls.length,
@@ -111,7 +110,7 @@ class _InterruptedCatalogDb extends CatalogDb {
 Movie _movie(String id,
         {String genre = 'Recently added',
         int year = 2024,
-        String category = ''}) =>
+        String category = '',}) =>
     Movie(
       id: id,
       title: id,
@@ -220,7 +219,7 @@ void main() {
       flixPatrolTrendingTvProvider.overrideWith((ref) async => []),
       flixPatrolTopRatedMoviesProvider.overrideWith((ref) async => []),
       flixPatrolTopRatedTvProvider.overrideWith((ref) async => []),
-    ]);
+    ],);
     addTearDown(container.dispose);
     await Future.wait([
       container.read(moviesProvider.future),
@@ -240,8 +239,8 @@ void main() {
     expect(container.read(affinityMetadataProvider), hasLength(20));
     expect(
         container.read(
-            rankingGenresProvider)[(title: 'movie0', year: 2024, isTv: false)],
-        'Action');
+            rankingGenresProvider,)[(title: 'movie0', year: 2024, isTv: false)],
+        'Action',);
     final after = await container.read(matchmakingTabProvider('one').future);
     expect(
       after.movies.singleWhere((entry) => entry.reco.id == 'movie0').affinity,
@@ -274,12 +273,12 @@ void main() {
       moviesCompactProvider.overrideWith((ref) async => [
             MovieCompact.fromMovie(_movie('one')),
             MovieCompact.fromMovie(_movie('two')),
-          ]),
+          ],),
       seriesCompactProvider.overrideWith((ref) async => []),
       vodCategoryFilterProvider.overrideWith(_Filters.new),
       tmdbAffinityServiceProvider.overrideWithValue(tmdb),
       rankingMetadataProvider.overrideWith((ref) => {}),
-    ]);
+    ],);
     addTearDown(container.dispose);
     await container.read(moviesProvider.future);
     await container.read(seriesProvider.future);
@@ -295,7 +294,7 @@ void main() {
       posterPath: '',
       year: 2024,
       genreIds: [28],
-    ));
+    ),);
     await Future<void>.delayed(const Duration(milliseconds: 30));
     expect(tmdb.calls, ['movie:one']);
     expect(container.read(affinityMetadataProvider), isEmpty);
@@ -321,7 +320,7 @@ void main() {
       vodCategoryFilterProvider.overrideWith(_Filters.new),
       tmdbAffinityServiceProvider.overrideWithValue(tmdb),
       rankingMetadataProvider.overrideWith((ref) => {}),
-    ]);
+    ],);
     addTearDown(container.dispose);
     final subscription =
         container.listen(affinityBackgroundEnrichmentProvider, (_, __) {});
@@ -354,7 +353,7 @@ void main() {
       vodCategoryFilterProvider.overrideWith(_Filters.new),
       tmdbAffinityServiceProvider.overrideWithValue(_Tmdb()),
       rankingMetadataProvider.overrideWith((ref) => {}),
-    ]);
+    ],);
     addTearDown(container.dispose);
     final subscription =
         container.listen(affinityBackgroundEnrichmentProvider, (_, __) {});
@@ -373,8 +372,8 @@ void main() {
             MovieCompact.fromMovie(_movie('current', genre: 'Action')),
             MovieCompact.fromMovie(_movie('similar', genre: 'Action, Drama')),
             MovieCompact.fromMovie(_movie('different', genre: 'Comedy')),
-          ]),
-    ]);
+          ],),
+    ],);
     addTearDown(container.dispose);
     final result = await container.read(
       localSimilarMoviesProvider((excludeId: 'current', genre: 'Action')).future,
@@ -398,7 +397,7 @@ void main() {
       seriesProvider.overrideWith((ref) async => []),
       vodCategoryFilterProvider.overrideWith(_Filters.new),
       tmdbAffinityServiceProvider.overrideWithValue(tmdb),
-    ]);
+    ],);
     addTearDown(container.dispose);
     await container.read(moviesProvider.future);
     final sub =
@@ -453,7 +452,7 @@ void main() {
       rankingGenresProvider.overrideWith((ref) => {}),
       rankingMetadataProvider.overrideWith((ref) => metadata),
       tmdbAffinityServiceProvider.overrideWithValue(tmdb),
-    ]);
+    ],);
     addTearDown(container.dispose);
     await Future.wait([
       container.read(moviesProvider.future),
@@ -561,7 +560,7 @@ void main() {
             moviesProvider.overrideWith((ref) async {
               if (indexed) throw StateError('full movies loaded');
               return movies.where((m) =>
-                  !parental.isHiddenMovie(m) && m.categoryId != 'hidden').toList();
+                  !parental.isHiddenMovie(m) && m.categoryId != 'hidden',).toList();
             }),
             seriesProvider.overrideWith((ref) async {
               if (indexed) throw StateError('full series loaded');
@@ -596,15 +595,15 @@ void main() {
     final fallbackGroup =
         await fallback.read(matchmakingGroupTabProvider('one|two').future);
     expect(indexedSolo.movies.map((s) => (s.reco.id, s.affinity)),
-        fallbackSolo.movies.map((s) => (s.reco.id, s.affinity)));
+        fallbackSolo.movies.map((s) => (s.reco.id, s.affinity)),);
     expect(indexedSolo.series.map((s) => (s.reco.id, s.affinity)),
-        fallbackSolo.series.map((s) => (s.reco.id, s.affinity)));
+        fallbackSolo.series.map((s) => (s.reco.id, s.affinity)),);
     expect(indexedGroup.movies.map((s) => (s.reco.id, s.affinities.join(','))),
-        fallbackGroup.movies.map((s) => (s.reco.id, s.affinities.join(','))));
+        fallbackGroup.movies.map((s) => (s.reco.id, s.affinities.join(','))),);
     expect(indexedGroup.series.map((s) => (s.reco.id, s.affinities.join(','))),
-        fallbackGroup.series.map((s) => (s.reco.id, s.affinities.join(','))));
+        fallbackGroup.series.map((s) => (s.reco.id, s.affinities.join(','))),);
     expect(indexedSolo.movies.map((s) => s.reco.id),
-        isNot(anyOf(contains('hidden'), contains('adult'))));
+        isNot(anyOf(contains('hidden'), contains('adult'))),);
     expect(indexedSolo.series.map((s) => s.reco.id), contains('description-series'));
     expect(indexedGroup.series.map((s) => s.reco.id), contains('description-series'));
     indexedGroupSubscription.close();
@@ -637,7 +636,7 @@ void main() {
       rankingGenresProvider.overrideWith((ref) => {}),
       rankingMetadataProvider.overrideWith((ref) => {}),
       tmdbAffinityServiceProvider.overrideWithValue(_Tmdb()),
-    ]);
+    ],);
     addTearDown(container.dispose);
     await container.read(profilesProvider.future);
     final groupSubscription =
@@ -686,7 +685,7 @@ void main() {
       rankingGenresProvider.overrideWith((ref) => {}),
       rankingMetadataProvider.overrideWith((ref) => metadata),
       tmdbAffinityServiceProvider.overrideWithValue(_Tmdb()),
-    ]);
+    ],);
     addTearDown(container.dispose);
     await Future.wait([
       container.read(moviesProvider.future),
@@ -700,6 +699,6 @@ void main() {
     expect(solo.movies.first.score, solo.movies.last.score);
     expect(group.movies.map((e) => e.reco.id), ['B', 'A']);
     expect((group.movies.first.combined * 100).round(),
-        (group.movies.last.combined * 100).round());
+        (group.movies.last.combined * 100).round(),);
   });
 }

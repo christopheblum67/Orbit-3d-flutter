@@ -53,8 +53,8 @@ void main() {
               hideAdultContent: true,
               hideViolentContent: false,
             )
-          : const ContentFilter.none()),
-    ]);
+          : const ContentFilter.none(),),
+    ],);
     addTearDown(container.dispose);
     final provider = catalogDbKeyProvider(CatalogKind.vod);
     expect(await container.read(provider.future), isNull);

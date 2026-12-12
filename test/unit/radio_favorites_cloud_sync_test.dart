@@ -17,7 +17,7 @@ class _Documents implements EncryptedDocumentStore {
 
   @override
   Future<void> writeIfRevisionMatches(String uid, String documentId,
-      int expectedRevision, Map<String, dynamic> data) async {
+      int expectedRevision, Map<String, dynamic> data,) async {
     final key = '$uid/$documentId';
     if ((documents[key]?['revision'] ?? 0) != expectedRevision) {
       throw const CloudSyncConflict();
@@ -31,12 +31,12 @@ class _Baselines implements ScopeBaselineStore {
 
   @override
   Future<ScopeBaseline?> read(
-          String uid, String profileId, String scope) async =>
+          String uid, String profileId, String scope,) async =>
       baseline;
 
   @override
   Future<void> write(String uid, String profileId, String scope,
-      Map<String, String> entries) async {
+      Map<String, String> entries,) async {
     baseline = ScopeBaseline.fromEntries(entries, List.filled(32, 1));
   }
 }
@@ -83,7 +83,7 @@ void main() {
     await sync(first);
     expect(await RadioFavoritesStore.read('profile'), isEmpty);
     expect(await RadioFavoritesStore.read('other'), {'Other station'});
-  }, timeout: const Timeout(Duration(minutes: 3)));
+  }, timeout: const Timeout(Duration(minutes: 3)),);
 
   test('serializes concurrent toggles and rejects stale cloud snapshots',
       () async {

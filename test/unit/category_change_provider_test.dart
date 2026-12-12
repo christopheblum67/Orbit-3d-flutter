@@ -29,7 +29,7 @@ void main() {
 
   test('tracks actual additions, even when other items are removed', () async {
     await tracker.record(movies, [item('a', 'new'), item('b', 'new')],
-        refresh: false);
+        refresh: false,);
     expect((await tracker.changes(movies)).newIds, isEmpty);
     await tracker.record(
       movies,
@@ -51,7 +51,7 @@ void main() {
     await tracker.close();
     tracker = CategoryCountTracker.forTesting(databasePath);
     expect((await tracker.changes(movies)).categories,
-        {'new': (total: 3, added: 2)});
+        {'new': (total: 3, added: 2)},);
     await tracker.record(
       movies,
       [item('a', 'new'), item('c', 'new'), item('d', 'new')],
@@ -64,11 +64,11 @@ void main() {
 
   test('ignores empty results, duplicate IDs and category moves', () async {
     await tracker.record(series, [item('a', 'one'), item('b', 'one')],
-        refresh: false);
+        refresh: false,);
     await tracker.record(series, [], refresh: true);
     await tracker.record(
         series, [item('a', 'two'), item('c', 'two'), item('c', 'two')],
-        refresh: true);
+        refresh: true,);
     final changes = await tracker.changes(series);
     expect(changes.newIds, {'c'});
     expect(changes.categories, {'two': (total: 2, added: 1)});
@@ -81,9 +81,9 @@ void main() {
     ]);
     await Future.wait([
       tracker.record(movies, [item('m1', 'movies'), item('m2', 'movies')],
-          refresh: true),
+          refresh: true,),
       tracker.record(series, [item('s1', 'series'), item('s2', 'series')],
-          refresh: true),
+          refresh: true,),
     ]);
     expect((await tracker.changes(movies)).newIds, {'m2'});
     expect((await tracker.changes(series)).newIds, {'s2'});
@@ -119,7 +119,7 @@ void main() {
       streamId: 'https://example.test/a',
     );
     expect(movieChangeId(movie, isM3u: true),
-        movieChangeId(movie.copyWith(id: 'm3u-movie-99'), isM3u: true));
+        movieChangeId(movie.copyWith(id: 'm3u-movie-99'), isM3u: true),);
     expect(movieChangeId(movie, isM3u: false), 'm3u-movie-1');
   });
 }

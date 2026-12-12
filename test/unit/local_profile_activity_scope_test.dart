@@ -89,14 +89,14 @@ void main() {
       () async {
     final scope =
         LocalProfileActivityScope('p1', ProfileActivityKind.favorites);
-    final a = FavoriteEntry(
+    final a = const FavoriteEntry(
       id: 'same',
       title: 'A',
       profileId: 'p1',
       subscriptionId: 'sub:a',
       type: ContentType.vod,
     );
-    final b = FavoriteEntry(
+    final b = const FavoriteEntry(
       id: 'same',
       title: 'B',
       profileId: 'p1',

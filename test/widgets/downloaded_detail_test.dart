@@ -19,7 +19,6 @@ import 'package:orbit_3d_flutter/models/movie_detail.dart';
 import 'package:orbit_3d_flutter/models/series.dart';
 import 'package:orbit_3d_flutter/models/series_detail.dart';
 import 'package:orbit_3d_flutter/models/subscription.dart';
-import 'package:orbit_3d_flutter/providers/content_filter_provider.dart';
 import 'package:orbit_3d_flutter/providers/favorites_provider.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
 import 'package:orbit_3d_flutter/providers/vod_category_filter_provider.dart';
@@ -54,7 +53,7 @@ Movie _movie(String id, {String description = '', String categoryId = ''}) => Mo
     );
 
 DownloadTask _task(Movie movie,
-        {String path = '', bool snapshot = true, String? subscriptionId}) =>
+        {String path = '', bool snapshot = true, String? subscriptionId,}) =>
     DownloadTask(
       id: movie.id,
       mediaItemId: movie.id,
@@ -124,7 +123,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: app.router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(find.byType(EpisodeDetailScreen), findsOneWidget);
     await tester.tap(find.byTooltip('Séries'));
@@ -175,7 +174,7 @@ void main() {
           return const Scaffold();
         },
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -190,7 +189,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.tap(find.text('Film'));
     await tester.pumpAndSettle();
     final container = ProviderScope.containerOf(
@@ -240,7 +239,7 @@ void main() {
           return const Scaffold();
         },
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -256,7 +255,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.tap(find.text('Film'));
     await tester.pumpAndSettle();
     final container = ProviderScope.containerOf(
@@ -306,7 +305,7 @@ void main() {
           return const Scaffold();
         },
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -321,7 +320,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.tap(find.text('Film'));
     await tester.pumpAndSettle();
     file.deleteSync();
@@ -342,7 +341,7 @@ void main() {
     final router = GoRouter(routes: [
       GoRoute(
           path: '/',
-          builder: (_, __) => Scaffold(body: DownloadList(tasks: [task]))),
+          builder: (_, __) => Scaffold(body: DownloadList(tasks: [task])),),
       GoRoute(
         path: '/vod/detail',
         builder: (_, state) {
@@ -362,7 +361,7 @@ void main() {
           return const Scaffold(body: Text('Lecteur'));
         },
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -377,7 +376,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.tap(find.text('Film'));
     await tester.pumpAndSettle();
     expect(find.text('Synopsis enregistré'), findsOneWidget);
@@ -401,7 +400,7 @@ void main() {
               hiddenContentIds: const {},
               hideAdultContent: false,
               hideViolentContent: true,
-            )),
+            ),),
       ],
       child: MaterialApp(
         locale: const Locale('fr'),
@@ -409,7 +408,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: DownloadList(tasks: [allowed, hidden, legacy])),
       ),
-    ));
+    ),);
     expect(find.text('Autorisé'), findsOneWidget);
     expect(find.text('Masqué'), findsNothing);
     expect(find.text('Ancien'), findsNothing);
@@ -522,7 +521,7 @@ void main() {
           return const Scaffold(body: Text('Lecteur'));
         },
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -541,7 +540,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.tap(find.text('Épisode enregistré'));
     await tester.pumpAndSettle();
     expect(find.text('Synopsis de la série'), findsOneWidget);
@@ -590,7 +589,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: DownloadList(tasks: [visible, hidden, unknown])),
       ),
-    ));
+    ),);
     expect(find.text('Visible'), findsOneWidget);
     expect(find.text('Masqué'), findsNothing);
     expect(find.text('Ancien'), findsNothing);
@@ -641,14 +640,14 @@ void main() {
               hiddenContentIds: const {},
               hideAdultContent: false,
               hideViolentContent: true,
-            )),
+            ),),
       ],
       child: MaterialApp(
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: DownloadList(tasks: [unsafe, unknown, safe])),
       ),
-    ));
+    ),);
     expect(find.text('Bloqué'), findsNothing);
     expect(find.text('Inconnu'), findsNothing);
     expect(find.text('Autorisé'), findsOneWidget);

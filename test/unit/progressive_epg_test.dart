@@ -149,7 +149,7 @@ void main() {
     final secondResult = gate.start(() async {
       secondStarted = true;
       return short;
-    }, () => valid);
+    }, () => valid,);
     valid = false;
     first.complete(short);
     await firstResult;
@@ -166,7 +166,7 @@ void main() {
     final secondResult = gate.start(() async {
       secondStarted = true;
       return full;
-    }, () => true);
+    }, () => true,);
     expect(secondStarted, isFalse);
     first.complete(short);
     expect(await firstResult, short);

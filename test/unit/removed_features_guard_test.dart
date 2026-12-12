@@ -56,7 +56,7 @@ void main() {
       expect(manifest.contains('android.permission.INTERNET'), isTrue);
       expect(manifest.contains('android.permission.WAKE_LOCK'), isTrue);
       expect(
-          manifest.contains('android.permission.FOREGROUND_SERVICE'), isTrue);
+          manifest.contains('android.permission.FOREGROUND_SERVICE'), isTrue,);
       expect(
         manifest.contains('FOREGROUND_SERVICE_MEDIA_PLAYBACK'),
         isTrue,

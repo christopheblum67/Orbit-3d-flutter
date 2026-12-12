@@ -27,7 +27,7 @@ void main() {
             supportedLocales: AppLocalizations.supportedLocales,
             home: const Scaffold(body: AudioControlsSheet()),
           ),
-        ));
+        ),);
         await tester.pumpAndSettle();
         final l = lookupAppLocalizations(Locale(language));
         final dialogue =
@@ -40,13 +40,13 @@ void main() {
             language == 'ar'
                 ? right.right <= left.left
                 : left.right <= right.left,
-            isTrue);
+            isTrue,);
         expect(
             tester
                 .widget<Text>(find.text(l.audioDialogueBoost))
                 .style!
                 .fontSize,
-            lessThanOrEqualTo(12));
+            lessThanOrEqualTo(12),);
         await tester.drag(find.byType(ListView), const Offset(0, -1000));
         await tester.pumpAndSettle();
         expect(find.text(l.audioSyncLimitations), findsOneWidget);
@@ -59,7 +59,7 @@ void main() {
     testWidgets('audio checkboxes navigate horizontally in $language',
         (tester) async {
       SharedPreferences.setMockInitialValues(
-          {AdvancedSettings.kNightFocus: true});
+          {AdvancedSettings.kNightFocus: true},);
       final container = ProviderContainer();
       addTearDown(container.dispose);
       await container.read(advancedSettingsProvider.notifier).load();
@@ -68,7 +68,7 @@ void main() {
           .setMockMethodCallHandler(channel, (_) async => null);
       addTearDown(() => TestDefaultBinaryMessengerBinding
           .instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(channel, null));
+          .setMockMethodCallHandler(channel, null),);
       await tester.pumpWidget(UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
@@ -77,7 +77,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: const Scaffold(body: AudioControlsSheet()),
         ),
-      ));
+      ),);
       await tester.pumpAndSettle();
       final l = lookupAppLocalizations(Locale(language));
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
@@ -95,16 +95,16 @@ void main() {
       expect(focused(l.audioDialogueBoost), isTrue);
       await tester.sendKeyEvent(language == 'ar'
           ? LogicalKeyboardKey.arrowLeft
-          : LogicalKeyboardKey.arrowRight);
+          : LogicalKeyboardKey.arrowRight,);
       await tester.pumpAndSettle();
       expect(focused(l.audioBassLimiter), isTrue);
       await tester.sendKeyEvent(LogicalKeyboardKey.select);
       await tester.pumpAndSettle();
       expect(container.read(advancedSettingsProvider).nightFocusBassKiller,
-          isFalse);
+          isFalse,);
       await tester.sendKeyEvent(language == 'ar'
           ? LogicalKeyboardKey.arrowRight
-          : LogicalKeyboardKey.arrowLeft);
+          : LogicalKeyboardKey.arrowLeft,);
       await tester.pumpAndSettle();
       expect(focused(l.audioDialogueBoost), isTrue);
       expect(tester.takeException(), isNull);
@@ -120,7 +120,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: AudioControlsSheet()),
       ),
-    ));
+    ),);
     await tester.pump();
     expect(find.text('Night optimization (Night Focus)'), findsOneWidget);
     expect(find.text('Dialogue boost'), findsOneWidget);
@@ -136,7 +136,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: AudioControlsSheet()),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(find.byType(Slider), findsNothing);
     for (var i = 0; i < 4; i++) {

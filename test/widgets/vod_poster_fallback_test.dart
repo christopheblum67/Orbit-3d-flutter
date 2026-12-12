@@ -45,7 +45,7 @@ void main() {
         name: 'Test',
         type: SubscriptionType.xtream,
         createdAt: DateTime(2020),
-      )),
+      ),),
       preferencesProvider.overrideWith(_Preferences.new),
       vodCategoryFilterProvider.overrideWith(_Filters.new),
       subscriptionsProvider.overrideWithBuild((ref, notifier) => []),
@@ -54,7 +54,7 @@ void main() {
       categoryIncreasesProvider((
         subscriptionId: 'sub',
         catalog: CategoryCatalog.movies,
-      )).overrideWith((ref) async => const CategoryChanges()),
+      ),).overrideWith((ref) async => const CategoryChanges()),
       moviesProvider.overrideWith((ref) async => [movie]),
       vodCategoriesProvider
           .overrideWith((ref) async => const <MediaCategory>[]),
@@ -67,7 +67,7 @@ void main() {
         calls.add('tmdb');
         return 'https://example.invalid/tmdb.jpg';
       }),
-    ]);
+    ],);
     addTearDown(container.dispose);
 
     Widget app(Widget child) => UncontrolledProviderScope(
@@ -101,7 +101,7 @@ void main() {
       (widget) =>
           widget is OrbitCachedImage &&
           widget.imageUrl == 'https://example.invalid/xtream.jpg',
-    ));
+    ),);
     expect(calls, contains('xtream'));
     final tmdb = xtream.errorWidget!(context, xtream.imageUrl, Exception());
     await tester
@@ -110,7 +110,7 @@ void main() {
     expect(
       find.byWidgetPredicate((widget) =>
           widget is OrbitCachedImage &&
-          widget.imageUrl == 'https://example.invalid/tmdb.jpg'),
+          widget.imageUrl == 'https://example.invalid/tmdb.jpg',),
       findsOneWidget,
     );
     expect(calls, containsAllInOrder(['xtream', 'tmdb']));

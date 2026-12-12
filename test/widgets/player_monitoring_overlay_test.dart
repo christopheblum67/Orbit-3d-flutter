@@ -105,10 +105,10 @@ void main() {
       await tester.pumpWidget(createTestWidget(
         streamUrl: 'https://example.com/stream.m3u8',
         locale: const Locale('en'),
-      ));
+      ),);
       await tester.pump();
       expect(find.textContaining('Protected server (anti-leech), retry in'),
-          findsOneWidget);
+          findsOneWidget,);
       expect(find.textContaining('nouvelle tentative dans'), findsNothing);
     });
 

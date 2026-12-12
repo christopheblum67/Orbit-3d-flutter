@@ -75,7 +75,7 @@ void main() {
       throwsA(isA<ProfilePinLockedException>()),
     );
     await expectLater(guard.clear(locked.id),
-        throwsA(isA<ProfilePinLockedException>()));
+        throwsA(isA<ProfilePinLockedException>()),);
     expect(changes, 0);
     await guard.withUnlockedProfiles(() async => [other.id], change);
     expect(changes, 1);

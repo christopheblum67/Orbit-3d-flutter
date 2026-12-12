@@ -114,7 +114,7 @@ void main() {
           ),
         ),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     final preview = tester.getRect(find.byType(LiveChannelVideo));
     final guide = tester.getRect(find.text('Programme actuel'));
@@ -124,9 +124,9 @@ void main() {
       find.widgetWithText(FilledButton, 'REGARDER'),
     );
     expect(watch.style!.backgroundColor!.resolve({WidgetState.focused}),
-        const Color(0xFF00CFE8));
+        const Color(0xFF00CFE8),);
     expect(tester.getSize(find.widgetWithText(FilledButton, 'REGARDER')).height,
-        lessThanOrEqualTo(48));
+        lessThanOrEqualTo(48),);
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
     expect(watchCalls, 1);
@@ -134,7 +134,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
         Focus.of(tester.element(find.text('Programme actuel'))).hasPrimaryFocus,
-        isTrue);
+        isTrue,);
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
@@ -144,13 +144,13 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
     expect(
         Focus.of(tester.element(find.text('Programme actuel'))).hasPrimaryFocus,
-        isTrue);
+        isTrue,);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
     expect(
         Focus.of(tester.element(find.text('Programme suivant')))
             .hasPrimaryFocus,
-        isTrue);
+        isTrue,);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);

@@ -114,14 +114,14 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(
+        child: const MaterialApp(
           home: Scaffold(
             body: TvModeDetector(
               // Un descendant doit avoir le focus pour que l'événement clavier
               // remonte jusqu'au `Focus` du détecteur.
               child: Focus(
                 autofocus: true,
-                child: const Text('Detect'),
+                child: Text('Detect'),
               ),
             ),
           ),
@@ -143,12 +143,12 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(
+        child: const MaterialApp(
           home: Scaffold(
             body: TvModeDetector(
               child: Focus(
                 autofocus: true,
-                child: const Text('Detect'),
+                child: Text('Detect'),
               ),
             ),
           ),

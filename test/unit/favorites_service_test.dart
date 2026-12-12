@@ -160,8 +160,8 @@ void main() {
               dateOfBirth: DateTime(2000),
               gender: 'male',
               favoriteGenres: const [],
-            )),
-      ]);
+            ),),
+      ],);
       addTearDown(container.dispose);
       container.read(_activeSubscription.notifier).select(subscription);
       final notifier = container.read(favoritesProvider.notifier);
@@ -174,7 +174,7 @@ void main() {
           id: '42',
           title: 'B',
           profileId: 'test_profile',
-          subscriptionId: 'sub-b');
+          subscriptionId: 'sub-b',);
       service.calls['sub-b']!.complete([b]);
       await Future<void>.delayed(Duration.zero);
       expect(notifier.byKey(ContentType.vod, '42')?.title, 'B');
@@ -183,7 +183,7 @@ void main() {
           id: '42',
           title: 'A',
           profileId: 'test_profile',
-          subscriptionId: 'sub-a');
+          subscriptionId: 'sub-a',);
       service.calls['sub-a']!.complete([a]);
       await Future<void>.delayed(Duration.zero);
       expect(notifier.byKey(ContentType.vod, '42')?.title, 'B');
@@ -218,18 +218,18 @@ void main() {
               dateOfBirth: DateTime(2000),
               gender: 'male',
               favoriteGenres: const [],
-            )),
-      ]);
+            ),),
+      ],);
       addTearDown(container.dispose);
       container.read(_activeSubscription.notifier).select(subscription);
       final notifier = container.read(favoritesProvider.notifier);
       await notifier.toggle(
-          const FavoriteEntry(type: ContentType.vod, id: '42', title: 'A'));
+          const FavoriteEntry(type: ContentType.vod, id: '42', title: 'A'),);
       container.read(_activeSubscription.notifier).select(other);
       await container.pump();
       expect(notifier.isFavorite(ContentType.vod, '42'), isFalse);
       await notifier.toggle(
-          const FavoriteEntry(type: ContentType.vod, id: '42', title: 'B'));
+          const FavoriteEntry(type: ContentType.vod, id: '42', title: 'B'),);
       expect(notifier.byKey(ContentType.vod, '42')?.title, 'B');
       await notifier.clearAll();
       container.read(_activeSubscription.notifier).select(subscription);
@@ -256,7 +256,7 @@ void main() {
       await notifier.applySyncedProfile([], removes: {synced.key});
       expect(await service.isFavorite(synced.key), isFalse);
       expect(await service.isFavorite('test_profile:subscription:sub-a:vod:42'),
-          isTrue);
+          isTrue,);
     });
 
     test('toggle ajoute puis retire, et persiste en Hive', () async {
@@ -311,13 +311,13 @@ void main() {
 
       expect(notifier.forType(ContentType.vod).length, 1);
       expect(await service.isFavorite('test_profile:subscription:sub-a:vod:9'),
-          isTrue);
+          isTrue,);
 
       await notifier.toggle(entry);
 
       expect(notifier.forType(ContentType.vod), isEmpty);
       expect(await service.isFavorite('test_profile:subscription:sub-a:vod:9'),
-          isFalse);
+          isFalse,);
       expect(notifier.forType(ContentType.live).length, 1);
     });
 

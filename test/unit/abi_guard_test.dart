@@ -103,7 +103,7 @@ void main() {
       () {
         final abis = apkAbis(apk);
         expect(missingRequiredAbis(abis), isEmpty,
-            reason: 'APK construit sans une ABI : $abis');
+            reason: 'APK construit sans une ABI : $abis',);
       },
       skip: apk.existsSync()
           ? false
@@ -172,17 +172,17 @@ void main() {
     test('scripts et CI : pas de build restreint en ABI', () {
       final files = _automationFiles();
       expect(files, isNotEmpty,
-          reason: 'Aucun script/CI trouvé : la politique serait inopérante.');
+          reason: 'Aucun script/CI trouvé : la politique serait inopérante.',);
 
       for (final file in files) {
         final content = file.readAsStringSync();
         final lower = content.toLowerCase();
         expect(lower.contains('--split-per-abi'), isFalse,
             reason: '${file.path} utilise --split-per-abi : plus d’APK '
-                'universel, déploiement TV impossible.');
+                'universel, déploiement TV impossible.',);
         expect(lower.contains('disable-abi-filtering'), isFalse,
             reason: '${file.path} désactive le filtrage ABI de Flutter : les '
-                'abiFilters du projet prendraient le dessus.');
+                'abiFilters du projet prendraient le dessus.',);
 
         for (final match in RegExp(r'--target-platform[=\s]+([A-Za-z0-9_,.-]+)')
             .allMatches(content)) {
@@ -207,12 +207,12 @@ void main() {
       final script = File('tool/deploy_tv.ps1');
       expect(script.existsSync(), isTrue,
           reason: 'tool/deploy_tv.ps1 manquant : plus de garde-fou au '
-              'déploiement.');
+              'déploiement.',);
       final content = script.readAsStringSync();
       expect(content, contains('ro.product.cpu.abilist'),
-          reason: 'Le script doit lire l’ABI réelle de l’appareil.');
+          reason: 'Le script doit lire l’ABI réelle de l’appareil.',);
       expect(content, contains('abi_guard.dart'),
-          reason: 'Le script doit déléguer la décision à tool/abi_guard.dart.');
+          reason: 'Le script doit déléguer la décision à tool/abi_guard.dart.',);
       expect(content, contains('install -r'));
     });
   });

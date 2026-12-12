@@ -49,14 +49,14 @@ void main() {
       final fallback = Actor.listFromDynamic(null);
       expect(fallback, isEmpty);
       expect(() => fallback.sort((a, b) => a.order.compareTo(b.order)),
-          returnsNormally);
+          returnsNormally,);
     });
 
     test('le repli explicite reste mutable', () {
       const empty = <Actor>[];
       final result = Actor.listFromDynamic(null, fallback: empty);
       expect(() => result.sort((a, b) => a.order.compareTo(b.order)),
-          returnsNormally);
+          returnsNormally,);
       // La constante passée par l'appelant ne doit pas être corrompue/partagée.
       expect(identical(result, empty), isFalse);
     });

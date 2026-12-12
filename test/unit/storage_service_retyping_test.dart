@@ -155,6 +155,6 @@ void main() {
     expect(reloaded.favoriteGenres, ['Action']);
     expect(
         profiles.singleWhere((profile) => profile.id == 'unprotected').hasPin,
-        isFalse);
+        isFalse,);
   });
 }

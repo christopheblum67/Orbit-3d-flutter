@@ -4,6 +4,7 @@
 ///
 /// Le test envoie une vraie touche clavier (et non un `tap`) : c'est le chemin
 /// `Focus.onKeyEvent` qu'on veut couvrir, pas le geste tactile.
+library;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,7 +66,7 @@ void main() {
 
       expect(customSeen, isTrue);
       expect(activated, isFalse,
-          reason: 'un handler custom qui répond `handled` garde la priorité');
+          reason: 'un handler custom qui répond `handled` garde la priorité',);
     });
 
     testWidgets('sans onActivate, la touche n\'est pas consommée',
@@ -74,9 +75,9 @@ void main() {
       // doivent continuer d'aller au champ enfant.
       await tester.pumpWidget(
         _host(
-          TvFocus(
+          const TvFocus(
             autofocus: true,
-            child: const SizedBox(width: 100, height: 100),
+            child: SizedBox(width: 100, height: 100),
           ),
         ),
       );

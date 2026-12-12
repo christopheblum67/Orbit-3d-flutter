@@ -76,7 +76,7 @@ void main() {
       (tester) async {
     final container = ProviderContainer(overrides: [
       activeSubscriptionProvider.overrideWith((ref) => null),
-    ]);
+    ],);
     addTearDown(container.dispose);
     await container.read(advancedSettingsProvider.notifier).load();
     await tester.pumpWidget(UncontrolledProviderScope(
@@ -87,15 +87,15 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: AdvancedSettingsScreen(),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     final title = find.text('Mode gratuit');
     final toggle = find.widgetWithText(SwitchListTile, 'Mode gratuit');
     expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
     expect(
         find.text(
-            'Option à configurer ultérieurement, sans effet pour le moment.'),
-        findsOneWidget);
+            'Option à configurer ultérieurement, sans effet pour le moment.',),
+        findsOneWidget,);
     Focus.of(tester.element(title)).requestFocus();
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
@@ -110,7 +110,7 @@ void main() {
     expect(
         (await SharedPreferences.getInstance())
             .getBool(AdvancedSettings.kFreeMode),
-        isFalse);
+        isFalse,);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -132,7 +132,7 @@ void main() {
       final container = ProviderContainer(overrides: [
         cloudflareSessionProvider.overrideWithValue(session),
         activeSubscriptionProvider.overrideWith((ref) => null),
-      ]);
+      ],);
       addTearDown(container.dispose);
       await tester.pumpWidget(UncontrolledProviderScope(
         container: container,
@@ -142,11 +142,11 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: AdvancedSettingsScreen(),
         ),
-      ));
+      ),);
       await tester.pumpAndSettle();
       final action = find.text('Réinitialiser la session Cloudflare');
       await tester.scrollUntilVisible(action, 250,
-          scrollable: find.byType(Scrollable).first);
+          scrollable: find.byType(Scrollable).first,);
       await tester.ensureVisible(action);
       await tester.pumpAndSettle();
       if (scenario == 'ready') {
@@ -172,7 +172,7 @@ void main() {
             ? l.snackCloudflareReset
             : scenario == 'absent'
                 ? l.cloudflareNoActiveSession
-                : l.connectionServerUnreachable),
+                : l.connectionServerUnreachable,),
         findsOneWidget,
       );
       await tester.pumpWidget(const SizedBox());
@@ -193,18 +193,18 @@ void main() {
         (ref, notifier) => _profile('active', pin: '1234'),
       ),
       profilesProvider.overrideWith((ref) async => storage.profiles),
-    ]);
+    ],);
     addTearDown(container.dispose);
 
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
-      child: MaterialApp(
-        locale: const Locale('fr'),
+      child: const MaterialApp(
+        locale: Locale('fr'),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const ProfilePreferencesScreen(),
+        home: ProfilePreferencesScreen(),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
 
     final action = find.text('Supprimer les codes PIN des profils');
@@ -243,7 +243,7 @@ void main() {
         (ref, notifier) => _profile('active', pin: '1234'),
       ),
       profilesProvider.overrideWith((ref) async => storage.profiles),
-    ]);
+    ],);
     addTearDown(container.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
@@ -253,11 +253,11 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: ProfilePreferencesScreen(),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     final action = find.text('Remove profile PINs');
     await tester.scrollUntilVisible(action, 250,
-        scrollable: find.byType(Scrollable).first);
+        scrollable: find.byType(Scrollable).first,);
     await tester.tap(action);
     await tester.pumpAndSettle();
     expect(find.text('Remove profile PINs?'), findsOneWidget);
@@ -281,7 +281,7 @@ void main() {
       storageServiceProvider.overrideWithValue(storage),
       profilePinGuardProvider.overrideWithValue(guard),
       profilesProvider.overrideWith((ref) async => storage.profiles),
-    ]);
+    ],);
     addTearDown(container.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
@@ -291,11 +291,11 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: ProfilePreferencesScreen(),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     final action = find.text('Supprimer les codes PIN des profils');
     await tester.scrollUntilVisible(action, 250,
-        scrollable: find.byType(Scrollable).first);
+        scrollable: find.byType(Scrollable).first,);
     await tester.tap(action);
     await tester.pumpAndSettle();
     for (var i = 0; i < 3; i++) {
@@ -306,7 +306,7 @@ void main() {
     expect(storage.clearCalls, 0);
     expect(storage.profiles.where((profile) => profile.hasPin), hasLength(2));
     expect(find.textContaining('Un profil est temporairement bloqué'),
-        findsOneWidget);
+        findsOneWidget,);
 
     now = now.add(const Duration(hours: 2));
     await tester.tap(action);

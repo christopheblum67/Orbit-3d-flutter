@@ -37,7 +37,7 @@ void main() {
       (tester) async {
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(body: OrbitDelayedLoadingIndicator()),
-    ));
+    ),);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 1999));
     expect(find.byType(OrbitLoadingCinematic), findsNothing);
@@ -53,7 +53,7 @@ void main() {
         data: MediaQueryData(disableAnimations: true),
         child: Scaffold(body: OrbitLoadingCinematic()),
       ),
-    ));
+    ),);
     await tester.pump(const Duration(seconds: 2));
     expect(find.byKey(const ValueKey('orbit-fixed')), findsOneWidget);
     expect([for (var i = 0; i < 4; i++) opacity(tester, i)], [1, 1, 1, 1]);
@@ -68,10 +68,10 @@ void main() {
           child: OrbitLoadingCinematic(),
         ),
       ),
-    ));
+    ),);
     await tester.pump(const Duration(seconds: 1));
     expect(tester.takeException(), isNull);
     expect(tester.getSize(find.byType(OrbitLoadingCinematic)),
-        const Size(120, 80));
+        const Size(120, 80),);
   });
 }

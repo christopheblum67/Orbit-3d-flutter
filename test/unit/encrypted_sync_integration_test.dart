@@ -38,7 +38,7 @@ class _Baselines implements ScopeBaselineStore {
 
   @override
   Future<ScopeBaseline?> read(
-          String uid, String profileId, String scope) async =>
+          String uid, String profileId, String scope,) async =>
       value;
 
   @override
@@ -84,7 +84,7 @@ void main() {
             profileId: 'p1',
             type: ContentType.live,
             streamUrl: 'https://example.test/private',
-          ).toJson());
+          ).toJson(),);
 
       await box.put('p1:live:one', favorite('one'));
       await sync(deviceA);
@@ -106,5 +106,5 @@ void main() {
       await Hive.close();
       await dir.delete(recursive: true);
     }
-  }, timeout: const Timeout(Duration(minutes: 2)));
+  }, timeout: const Timeout(Duration(minutes: 2)),);
 }

@@ -5,6 +5,7 @@
 /// `onKeyEvent` avec celui du widget `Focus` interne d'`EditableText` (null),
 /// les flèches Haut/Bas ne changent plus de champ : c'est exactement le
 /// symptôme « le D-pad ne répond pas dans le dialogue ».
+library;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,7 +33,7 @@ void main() {
     await tester.pump();
 
     expect(node.onKeyEvent, isNotNull,
-        reason: 'FocusNode.attach ne doit pas effacer le handler fourni');
+        reason: 'FocusNode.attach ne doit pas effacer le handler fourni',);
 
     node.requestFocus();
     await tester.pump();

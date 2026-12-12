@@ -34,7 +34,7 @@ void main() {
           ),
         ),
       ),
-    ));
+    ),);
     final icon = find.byIcon(Icons.search);
     final scheme = Theme.of(tester.element(icon)).colorScheme;
     expect(IconTheme.of(tester.element(icon)).color, scheme.onSurfaceVariant);
@@ -112,7 +112,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await tester.enterText(find.byType(TextField), 'trame');
@@ -158,7 +158,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pump();
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
-        'trame 1');
+        'trame 1',);
 
     await tester.enterText(find.byType(TextField), 'trame');
     await tester.pump(const Duration(milliseconds: 350));
@@ -179,6 +179,6 @@ void main() {
     await tester.tapAt(visiblePart.center);
     await tester.pump();
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
-        'trame 8');
+        'trame 8',);
   });
 }

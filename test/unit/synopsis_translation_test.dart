@@ -81,14 +81,14 @@ void main() {
             dio: Dio()..httpClientAdapter = adapter,
           ),
         ),
-      ]);
+      ],);
       addTearDown(container.dispose);
       final result = await container.read(translatedSynopsisProvider((
         title: 'Title',
         raw: 'A story about a family and their journey.',
         isSeries: isSeries,
         originalLanguageCode: 'en',
-      )).future);
+      ),).future,);
       expect(result.source, SynopsisSource.googleTranslate);
       expect(result.text, 'Bonjour, monde.');
       expect(adapter.request?.queryParameters['tl'], 'fr');

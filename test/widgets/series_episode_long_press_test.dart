@@ -124,7 +124,7 @@ void main() {
       Size size = const Size(1920, 1080),
       double textScale = 1,
       bool ensureEpisode = true,
-      Locale locale = const Locale('fr')}) async {
+      Locale locale = const Locale('fr'),}) async {
     SharedPreferences.setMockInitialValues({});
     final selectedSeries = customSeries ?? series;
     tester.view.physicalSize = size;
@@ -134,20 +134,20 @@ void main() {
     final router = GoRouter(routes: [
       GoRoute(
           path: '/',
-          builder: (_, __) => const SeriesDetailScreen(seriesId: 'series')),
+          builder: (_, __) => const SeriesDetailScreen(seriesId: 'series'),),
       GoRoute(
           path: '/actor/detail',
           builder: (_, state) => Text(
               'Biographie ${(state.extra as Actor).name}',
-              textDirection: TextDirection.ltr)),
+              textDirection: TextDirection.ltr,),),
       GoRoute(
           path: '/episode/detail',
           builder: (_, state) {
             final (_, episode) = state.extra! as (Series, Episode);
             return Text('Détail ${episode.id}',
-                textDirection: TextDirection.ltr);
-          }),
-    ]);
+                textDirection: TextDirection.ltr,);
+          },),
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -155,7 +155,7 @@ void main() {
             .overrideWith((ref) async => selectedSeries),
         seriesDetailProvider(selectedSeries).overrideWith((ref) async =>
             SeriesDetail.fromSeries(selectedSeries)
-                .copyWith(cast: cast, guestStarsPerSeason: guests)),
+                .copyWith(cast: cast, guestStarsPerSeason: guests),),
         currentProfileProvider.overrideWithBuild((ref, notifier) => profile),
         favoritesProvider.overrideWithBuild((ref, notifier) => {}),
         watchedEpisodesServiceProvider.overrideWithValue(watched),
@@ -172,7 +172,7 @@ void main() {
           child: child!,
         ),
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     if (!ensureEpisode) return;
     final tile = find.byKey(const ValueKey('season-episode-0'));
@@ -194,7 +194,7 @@ void main() {
 
   testWidgets('episode navigation hint is localized', (tester) async {
     await open(tester, _WatchedService(), _Progress(),
-        locale: const Locale('en'));
+        locale: const Locale('en'),);
     expect(find.text('Hold OK to mark as watched or reset.'), findsOneWidget);
     expect(find.text('1 episode'), findsWidgets);
     await tester.longPress(find.byTooltip('Mark as watched'));
@@ -233,7 +233,7 @@ void main() {
     );
     final progress = _Progress();
     await open(tester, _WatchedService(), progress,
-        customSeries: multiSeason, locale: const Locale('en'));
+        customSeries: multiSeason, locale: const Locale('en'),);
 
     final seasonOneCheck = find.byKey(const ValueKey('season-complete-1'));
     final seasonTwoCheck = find.byKey(const ValueKey('season-complete-2'));
@@ -284,7 +284,7 @@ void main() {
       episodes: const [],
     );
     await open(tester, _WatchedService(), _Progress(),
-        customSeries: emptySeries, ensureEpisode: false);
+        customSeries: emptySeries, ensureEpisode: false,);
     expect(find.byKey(const ValueKey('season-complete-1')), findsNothing);
     expect(find.byType(TabBar), findsNothing);
   });
@@ -318,12 +318,12 @@ void main() {
       episodes: episodes,
     );
     await open(tester, _WatchedService(), _Progress(),
-        customSeries: testSeries, size: const Size(960, 540));
+        customSeries: testSeries, size: const Size(960, 540),);
     expect(find.text('S01E01'), findsOneWidget);
     expect(
         find.byTooltip(
-            'S01E01 - Un titre suffisamment long pour occuper plusieurs lignes'),
-        findsOneWidget);
+            'S01E01 - Un titre suffisamment long pour occuper plusieurs lignes',),
+        findsOneWidget,);
     await tester.scrollUntilVisible(
       find.text('Saison 2'),
       -200,
@@ -350,7 +350,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
     expect(Focus.of(tester.element(find.text('Saison 2'))).hasPrimaryFocus,
-        isTrue);
+        isTrue,);
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
     expect(find.text('S02E01'), findsOneWidget);
@@ -360,33 +360,33 @@ void main() {
     expect(
         FocusManager.instance.primaryFocus?.context
             ?.findAncestorWidgetOfExactType<TvFocus>(),
-        isNotNull);
+        isNotNull,);
     final first = find.text('S02E01');
     Focus.of(tester.element(first)).requestFocus();
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
     expect(
-        Focus.of(tester.element(find.text('S02E02'))).hasPrimaryFocus, isTrue);
+        Focus.of(tester.element(find.text('S02E02'))).hasPrimaryFocus, isTrue,);
     for (var i = 0; i < 25; i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pumpAndSettle();
     }
     expect(
-        Focus.of(tester.element(find.text('S02E27'))).hasPrimaryFocus, isTrue);
+        Focus.of(tester.element(find.text('S02E27'))).hasPrimaryFocus, isTrue,);
     expect(find.text('27 / 32'), findsOneWidget);
     for (var i = 0; i < 8; i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pumpAndSettle();
     }
     expect(
-        Focus.of(tester.element(find.text('S02E32'))).hasPrimaryFocus, isTrue);
+        Focus.of(tester.element(find.text('S02E32'))).hasPrimaryFocus, isTrue,);
     for (var i = 0; i < 33; i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
       await tester.pumpAndSettle();
     }
     expect(
-        Focus.of(tester.element(find.text('S02E01'))).hasPrimaryFocus, isTrue);
+        Focus.of(tester.element(find.text('S02E01'))).hasPrimaryFocus, isTrue,);
     expect(find.text('1 / 32'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
@@ -398,18 +398,18 @@ void main() {
       (tester) async {
     final progress = _Progress()
       ..progress = const PlaybackProgress(
-          positionMs: 200, durationMs: 1000, updatedAt: 0);
+          positionMs: 200, durationMs: 1000, updatedAt: 0,);
     await open(tester, _WatchedService(), progress,
-        size: const Size(320, 640), textScale: 2);
+        size: const Size(320, 640), textScale: 2,);
     final seasonTile = find.byKey(const ValueKey('season-episode-0'));
     expect(find.descendant(of: seasonTile, matching: find.text('S01E01')),
-        findsOneWidget);
+        findsOneWidget,);
     expect(find.descendant(of: seasonTile, matching: find.text('Reprendre')),
-        findsOneWidget);
+        findsOneWidget,);
     expect(
         find.descendant(
-            of: seasonTile, matching: find.byType(LinearProgressIndicator)),
-        findsOneWidget);
+            of: seasonTile, matching: find.byType(LinearProgressIndicator),),
+        findsOneWidget,);
     final resumeTile = find.byKey(const ValueKey('resume-episode-0'));
     await tester.scrollUntilVisible(
       resumeTile,
@@ -422,13 +422,13 @@ void main() {
           .first,
     );
     expect(find.descendant(of: resumeTile, matching: find.text('S01E01')),
-        findsOneWidget);
+        findsOneWidget,);
     expect(find.descendant(of: resumeTile, matching: find.text('Reprendre')),
-        findsOneWidget);
+        findsOneWidget,);
     expect(
         find.descendant(
-            of: resumeTile, matching: find.byType(LinearProgressIndicator)),
-        findsOneWidget);
+            of: resumeTile, matching: find.byType(LinearProgressIndicator),),
+        findsOneWidget,);
     expect(tester.takeException(), isNull);
   });
 
@@ -436,7 +436,7 @@ void main() {
       (tester) async {
     final progress = _Progress()
       ..progress = const PlaybackProgress(
-          positionMs: 20000, durationMs: 100000, updatedAt: 0);
+          positionMs: 20000, durationMs: 100000, updatedAt: 0,);
     await open(tester, _WatchedService(), progress, size: const Size(960, 800));
     for (final key in ['resume-carousel', 'season-carousel-1']) {
       final carousel = find.byKey(ValueKey(key));
@@ -470,36 +470,36 @@ void main() {
     );
     final progress = _Progress()
       ..progress = const PlaybackProgress(
-          positionMs: 200, durationMs: 1000, updatedAt: 0);
+          positionMs: 200, durationMs: 1000, updatedAt: 0,);
     await open(tester, _WatchedService(), progress,
-        customSeries: longSeries, size: const Size(360, 720), textScale: 2);
+        customSeries: longSeries, size: const Size(360, 720), textScale: 2,);
     expect(find.text(longSeries.title), findsWidgets);
     expect(find.text(longSeries.episodes.first.title), findsWidgets);
     final seasonTile = find.byKey(const ValueKey('season-episode-0'));
     await tester.tap(find.descendant(
-        of: seasonTile, matching: find.byTooltip('Marquer comme vu')));
+        of: seasonTile, matching: find.byTooltip('Marquer comme vu'),),);
     await tester.pumpAndSettle();
     expect(
         find.descendant(of: seasonTile, matching: find.text('Vu · Reprendre')),
-        findsOneWidget);
+        findsOneWidget,);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('les acteurs principaux et invités ouvrent leur biographie',
       (tester) async {
     final actor = Actor(
-        id: '1', name: 'Acteur principal', character: '', profilePath: '');
+        id: '1', name: 'Acteur principal', character: '', profilePath: '',);
     final guest = Actor(
         id: '2',
         name: 'Acteur invité',
         character: '',
         profilePath: '',
-        isGuestStar: true);
+        isGuestStar: true,);
     await open(tester, _WatchedService(), _Progress(), cast: [
-      actor
+      actor,
     ], guests: {
-      1: [guest]
-    });
+      1: [guest],
+    },);
     await tester.ensureVisible(find.text('Acteur principal'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Acteur principal'));
@@ -638,13 +638,13 @@ void main() {
     final watched = _WatchedService();
     final progress = _Progress()
       ..progress = const PlaybackProgress(
-          positionMs: 850, durationMs: 1000, updatedAt: 0);
+          positionMs: 850, durationMs: 1000, updatedAt: 0,);
     await open(tester, watched, progress);
     await tester.longPress(find.byTooltip('Marquer comme non vu'));
     await tester.pumpAndSettle();
     final dialog = find.byType(AlertDialog);
     await tester.tap(
-        find.descendant(of: dialog, matching: find.byType(TextButton)).last);
+        find.descendant(of: dialog, matching: find.byType(TextButton)).last,);
     await tester.pumpAndSettle();
     expect(progress.progress, isNull);
     expect(watched.entries, isEmpty);
@@ -661,12 +661,12 @@ void main() {
     await tester.pumpAndSettle();
     final dialog = find.byType(AlertDialog);
     await tester.tap(
-        find.descendant(of: dialog, matching: find.byType(TextButton)).last);
+        find.descendant(of: dialog, matching: find.byType(TextButton)).last,);
     await tester.pumpAndSettle();
     expect(watched.entries, hasLength(1));
     expect(find.byTooltip('Marquer comme non vu'), findsOneWidget);
     expect(find.text('Impossible de modifier le statut de cet épisode.'),
-        findsOneWidget);
+        findsOneWidget,);
     expect(find.text('1/1 vus'), findsOneWidget);
   });
 }

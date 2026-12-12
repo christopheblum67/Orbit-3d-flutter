@@ -65,22 +65,22 @@ void main() {
               child: Scaffold(body: TvSafeArea(child: Text('Content'))),
             ),
           ),
-        ));
+        ),);
         expect(_safeAreaOf(tester).minimum, EdgeInsets.zero);
         detection.complete(DeviceDetectionResult(
           deviceType: isTv ? DeviceType.tv : DeviceType.phone,
           isTv: isTv,
           confidence: 1,
-        ));
+        ),);
         await tester.pumpAndSettle();
         expect(controller.enabled, isTv || manual);
         expect(_safeAreaOf(tester).minimum,
-            isTv ? tvOverscanInsets : EdgeInsets.zero);
+            isTv ? tvOverscanInsets : EdgeInsets.zero,);
         await tester.tap(find.text('Content'));
         await tester.pump();
         expect(controller.enabled, isTv);
         expect(_safeAreaOf(tester).minimum,
-            isTv ? tvOverscanInsets : EdgeInsets.zero);
+            isTv ? tvOverscanInsets : EdgeInsets.zero,);
       });
     }
   }

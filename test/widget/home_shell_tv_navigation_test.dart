@@ -29,7 +29,7 @@ void main() {
           child: SizedBox.expand(key: ValueKey('home-content')),
         ),
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -41,18 +41,18 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(find.byType(NavigationBar), findsOneWidget);
     await controller.updateFromDetection(const DeviceDetectionResult(
       deviceType: DeviceType.tv,
       isTv: true,
       confidence: 1,
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(find.byType(NavigationBar), findsNothing);
     expect(tester.getRect(find.byKey(const ValueKey('home-content'))).bottom,
-        tester.view.physicalSize.height);
+        tester.view.physicalSize.height,);
     expect(tester.takeException(), isNull);
   });
 
@@ -84,7 +84,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
-    ));
+    ),);
     scaffoldKey.currentState!.openDrawer();
     await tester.pumpAndSettle();
 
@@ -220,7 +220,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(HomeMenuDrawer), findsOneWidget);
       expect(FocusManager.instance.primaryFocus?.debugLabel,
-          'Home menu first destination');
+          'Home menu first destination',);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.pumpAndSettle();

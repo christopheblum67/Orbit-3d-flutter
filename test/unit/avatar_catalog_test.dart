@@ -65,19 +65,19 @@ void main() {
       for (final entry in expected.entries) {
         expect(selectableOrbit3DAvatars.where((a) => a.category == entry.key),
             hasLength(entry.value),
-            reason: entry.key);
+            reason: entry.key,);
       }
       expect(
           selectableOrbit3DAvatars.every((a) =>
-              a.imageUrl.startsWith('asset:assets/images/avatar_collection/')),
-          isTrue);
+              a.imageUrl.startsWith('asset:assets/images/avatar_collection/'),),
+          isTrue,);
       expect(orbit3DAvatars.any((a) => a.id == 'an09'), isTrue);
       for (final id in [
         'anim_09',
         'anim_20',
         'anim_30',
         'anim_39',
-        'anim_50'
+        'anim_50',
       ]) {
         expect(selectableOrbit3DAvatars.any((a) => a.id == id), isTrue);
       }
@@ -106,7 +106,7 @@ void main() {
       for (final avatar in orbit3DAvatars) {
         final path = avatar.imageUrl.substring(avatarAssetPrefix.length);
         expect((await rootBundle.load(path)).lengthInBytes, greaterThan(0),
-            reason: path);
+            reason: path,);
       }
     });
 
@@ -129,7 +129,7 @@ void main() {
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(body: SingleChildScrollView(child: child)),
-        ));
+        ),);
 
     testWidgets('filtre par catégorie et renvoie la valeur asset',
         (tester) async {
@@ -139,7 +139,7 @@ void main() {
       await tester.pumpWidget(host(AvatarPickerGrid(
         selectedImageUrl: '',
         onAvatarSelected: (v) => picked = v,
-      )));
+      ),),);
       expect(find.byType(Image), findsNWidgets(251));
       await tester.tap(find.text('Nature'));
       await tester.pump();
@@ -161,7 +161,7 @@ void main() {
           );
       await tester.pumpWidget(host(ProfileAvatar(
         profile: p('asset:assets/images/avatars/an01.png'),
-      )));
+      ),),);
       expect(find.byType(Image), findsOneWidget);
       await tester.pumpWidget(host(ProfileAvatar(profile: p('icone:face'))));
       expect(find.byIcon(Icons.face), findsOneWidget);
@@ -187,7 +187,7 @@ void main() {
             ),
           ),
         ),
-      ));
+      ),);
       final tile = find.byType(TvFocus).first;
       Focus.of(tester.element(find.byType(Image).first)).requestFocus();
       await tester.pumpAndSettle();

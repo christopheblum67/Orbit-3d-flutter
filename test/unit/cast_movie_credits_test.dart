@@ -94,7 +94,7 @@ void main() {
 
     test('retire un préfixe FR mal fermé', () {
       expect(
-          TmdbService.normalizeSearchTitle('[FR[ Une chimere'), 'Une chimere');
+          TmdbService.normalizeSearchTitle('[FR[ Une chimere'), 'Une chimere',);
     });
 
     test('retire les segments entre parenthèses', () {

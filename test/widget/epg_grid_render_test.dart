@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
@@ -87,9 +86,9 @@ void main() {
         .widgetList<CustomPaint>(find.descendant(
           of: find.byType(EpgGrid2DView),
           matching: find.byType(CustomPaint),
-        ))
+        ),)
         .firstWhere((paint) =>
-            paint.painter?.runtimeType.toString() == '_EpgGridPainter')
+            paint.painter?.runtimeType.toString() == '_EpgGridPainter',)
         .painter;
 
     final dark = ThemeData.dark();
@@ -114,9 +113,9 @@ void main() {
         .widgetList<CustomPaint>(find.descendant(
           of: find.byType(EpgGrid2DView),
           matching: find.byType(CustomPaint),
-        ))
+        ),)
         .firstWhere((paint) =>
-            paint.painter?.runtimeType.toString() == '_EpgGridPainter')
+            paint.painter?.runtimeType.toString() == '_EpgGridPainter',)
         .painter;
 
     await tester.pumpWidget(harness(channels, const {}));
@@ -150,12 +149,12 @@ void main() {
         selected = program;
         selectedChannel = channel;
       },
-    ));
+    ),);
     await tester.pump();
     Focus.of(tester.element(find.descendant(
       of: find.byKey(const ValueKey('epg-grid-focus')),
       matching: find.byType(HorizontalDragLayer),
-    ))).requestFocus();
+    ),),).requestFocus();
     await tester.pump();
     // L'heure actuelle se situe après les programmes de test : la dernière
     // entrée est sélectionnée, puis Haut/Bas change de chaîne.
@@ -1056,11 +1055,11 @@ void main() {
       final initial =
           at('initial', anchor, anchor.add(const Duration(hours: 1)));
       final covering = at('couvre', anchor.subtract(const Duration(hours: 2)),
-          anchor.add(const Duration(minutes: 5)));
+          anchor.add(const Duration(minutes: 5)),);
       final closer = at('proche', anchor.add(const Duration(minutes: 6)),
-          anchor.add(const Duration(hours: 1)));
+          anchor.add(const Duration(hours: 1)),);
       final third = at('troisième', anchor.subtract(const Duration(minutes: 1)),
-          anchor.add(const Duration(hours: 1)));
+          anchor.add(const Duration(hours: 1)),);
       await tester.pumpWidget(dpadHarness(
         channels: const ['A', 'B', 'C'],
         data: {
@@ -1068,7 +1067,7 @@ void main() {
           'B': [covering, closer],
           'C': [third],
         },
-      ));
+      ),);
       await tester.pump();
       final state =
           tester.state<EpgGrid2DViewState>(find.byType(EpgGrid2DView));
@@ -1108,16 +1107,16 @@ void main() {
       final initial =
           at('initial', anchor, anchor.add(const Duration(hours: 1)));
       final short = at('court', anchor.subtract(const Duration(seconds: 15)),
-          anchor.subtract(const Duration(seconds: 5)));
+          anchor.subtract(const Duration(seconds: 5)),);
       final next = at('suivant', anchor.add(const Duration(seconds: 2)),
-          anchor.add(const Duration(hours: 1)));
+          anchor.add(const Duration(hours: 1)),);
       await tester.pumpWidget(dpadHarness(
         channels: const ['A', 'B'],
         data: {
           'A': [initial],
           'B': [short, next],
         },
-      ));
+      ),);
       await tester.pump();
       final state =
           tester.state<EpgGrid2DViewState>(find.byType(EpgGrid2DView));
@@ -1194,9 +1193,9 @@ void main() {
       await tester.pumpWidget(dpadHarness(
         channels: const ['A'],
         data: {
-          'A': [first, last]
+          'A': [first, last],
         },
-      ));
+      ),);
       await tester.pump();
       final state =
           tester.state<EpgGrid2DViewState>(find.byType(EpgGrid2DView));
@@ -1216,9 +1215,9 @@ void main() {
       await tester.pumpWidget(dpadHarness(
         channels: const ['A'],
         data: {
-          'A': [prog('A', 0)]
+          'A': [prog('A', 0)],
         },
-      ));
+      ),);
       await tester.pump();
       final state =
           tester.state<EpgGrid2DViewState>(find.byType(EpgGrid2DView));
@@ -1237,7 +1236,7 @@ void main() {
         channels: const ['AAAA', 'BBBB'],
         data: const {},
         onChannelTap: (channel) => tapped = channel,
-      ));
+      ),);
       await tester.pump();
       final state =
           tester.state<EpgGrid2DViewState>(find.byType(EpgGrid2DView));
@@ -1267,7 +1266,7 @@ void main() {
         },
         onChannelTap: (channel) => tapped = channel,
         timelineController: controller,
-      ));
+      ),);
       await tester.pump();
       final state =
           tester.state<EpgGrid2DViewState>(find.byType(EpgGrid2DView));

@@ -14,7 +14,7 @@ class _PosterApi extends ApiService {
     return Response(
       requestOptions: RequestOptions(path: url),
       data: {
-        'info': {'movie_image': 'https://images.example/poster.jpg'}
+        'info': {'movie_image': 'https://images.example/poster.jpg'},
       },
     );
   }
@@ -74,10 +74,10 @@ void main() {
     final service = XtreamMovieDetailService(
       buildApiUrl: (base, script, params) => base,
       get: (url) async => Response<dynamic>(
-          requestOptions: RequestOptions(path: url), data: []),
+          requestOptions: RequestOptions(path: url), data: [],),
     );
     expect(
-        await service.detail(original, 'host', 'user', 'pass'), same(original));
+        await service.detail(original, 'host', 'user', 'pass'), same(original),);
     expect(await service.credits('42', 'host', 'user', 'pass'), isNull);
   });
 
@@ -104,7 +104,7 @@ void main() {
       xtreamMovieLookup(
         sub,
         movie.copyWith(
-            streamId: 'https://other.example/iptv/movie/user/pass/42.mkv'),
+            streamId: 'https://other.example/iptv/movie/user/pass/42.mkv',),
       ),
       isNull,
     );
@@ -112,7 +112,7 @@ void main() {
       xtreamMovieLookup(
         sub,
         movie.copyWith(
-            streamId: 'https://panel.example/iptv/movie/user/other/42.mkv'),
+            streamId: 'https://panel.example/iptv/movie/user/other/42.mkv',),
       ),
       isNull,
     );
@@ -125,7 +125,7 @@ void main() {
     );
     expect(
       xtreamMovieLookup(
-          sub.copyWith(m3uUrl: 'https://panel.example/list.m3u'), movie),
+          sub.copyWith(m3uUrl: 'https://panel.example/list.m3u'), movie,),
       isNull,
     );
   });
@@ -159,7 +159,7 @@ void main() {
       streamId: 'https://panel.example/movie/user/pass/42.mkv',
     );
     expect(await api.fetchMoviePosterFromXtream(movie, sub),
-        'https://images.example/poster.jpg');
+        'https://images.example/poster.jpg',);
     expect(api.requests.single.path, '/player_api.php');
     expect(api.requests.single.queryParameters['action'], 'get_vod_info');
     expect(api.requests.single.queryParameters['vod_id'], '42');

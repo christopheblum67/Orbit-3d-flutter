@@ -90,7 +90,7 @@ void main() {
     final bytes = Uint8List.fromList(List.generate(200000, (i) => i % 251));
     await cache.write('vod', 'panel|user', bytes);
     expect(await cache.freshSha256('vod', 'panel|user'),
-        sha256.convert(bytes).toString());
+        sha256.convert(bytes).toString(),);
     final file = File('${dir.path}\\${cache.fileNameFor('vod', 'panel|user')}');
     await file
         .setLastModified(DateTime.now().subtract(const Duration(hours: 7)));
@@ -162,7 +162,7 @@ void main() {
         if (scenario == 'stale') {
           await File('${dir.path}\\${cache.fileNameFor(name, key)}')
               .setLastModified(
-                  DateTime.now().subtract(const Duration(hours: 7)));
+                  DateTime.now().subtract(const Duration(hours: 7)),);
         }
         var loads = 0;
         final loaded = Completer<void>();

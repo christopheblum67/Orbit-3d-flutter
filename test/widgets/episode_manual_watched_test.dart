@@ -33,7 +33,7 @@ class _Progress extends PlaybackProgressService {
         positionMs: 120000,
         durationMs: 900000,
         updatedAt: 0,
-      )});
+      ),});
 
   PlaybackProgress? progress;
 
@@ -94,7 +94,7 @@ void main() {
           builder: (_, __) =>
               EpisodeDetailScreen(series: series, episode: episode),
         ),
-      ]);
+      ],);
       addTearDown(router.dispose);
       await tester.pumpWidget(ProviderScope(
         overrides: [
@@ -112,15 +112,15 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           routerConfig: router,
         ),
-      ));
+      ),);
       await tester.pumpAndSettle();
       final start = find.text('Démarrer');
       final resume = find.text('Reprendre');
       final watched = find.text('Marquer comme vu');
       expect(
-          tester.getCenter(start).dy, closeTo(tester.getCenter(resume).dy, 1));
+          tester.getCenter(start).dy, closeTo(tester.getCenter(resume).dy, 1),);
       expect(tester.getCenter(resume).dy,
-          closeTo(tester.getCenter(watched).dy, 1));
+          closeTo(tester.getCenter(watched).dy, 1),);
       expect(Focus.of(tester.element(resume)).hasPrimaryFocus, isTrue);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pumpAndSettle();
@@ -180,7 +180,7 @@ void main() {
             path: '/player',
             builder: (_, __) => const Scaffold(body: Text('Player')),
           ),
-        ]);
+        ],);
         addTearDown(router.dispose);
         await tester.pumpWidget(ProviderScope(
           overrides: [
@@ -199,14 +199,14 @@ void main() {
             supportedLocales: AppLocalizations.supportedLocales,
             routerConfig: router,
           ),
-        ));
+        ),);
         await tester.pumpAndSettle();
         final resumeButton = find.ancestor(
           of: find.text('Reprendre'),
           matching: find.byType(MediaActionButton),
         );
         expect(
-            tester.widget<MediaActionButton>(resumeButton).onPressed, isNull);
+            tester.widget<MediaActionButton>(resumeButton).onPressed, isNull,);
         await tester.tap(find.text('Démarrer'));
         await tester.pumpAndSettle();
         expect(find.text('Player'), findsOneWidget);
@@ -215,20 +215,20 @@ void main() {
         await tester.pumpAndSettle();
         if (!saveBeforePop) {
           expect(
-              tester.widget<MediaActionButton>(resumeButton).onPressed, isNull);
+              tester.widget<MediaActionButton>(resumeButton).onPressed, isNull,);
           progress.updateProgress();
           await tester.pumpAndSettle();
         }
         final resume = find.text('Reprendre');
         expect(resume, findsOneWidget);
         expect(tester.widget<MediaActionButton>(resumeButton).onPressed,
-            isNotNull);
+            isNotNull,);
         expect(
             tester
                 .widget<LinearProgressIndicator>(
-                    find.byType(LinearProgressIndicator))
+                    find.byType(LinearProgressIndicator),)
                 .value,
-            closeTo(120000 / 900000, 0.001));
+            closeTo(120000 / 900000, 0.001),);
         expect(Focus.of(tester.element(resume)).hasPrimaryFocus, isTrue);
       });
     }

@@ -51,7 +51,7 @@ void main() {
           ],
         ),
       ),
-    ));
+    ),);
 
     Future<void> press(LogicalKeyboardKey key) async {
       await tester.sendKeyEvent(key);
@@ -127,7 +127,7 @@ void main() {
           ],
         ),
       ),
-    ));
+    ),);
     Future<void> press(LogicalKeyboardKey key) async {
       await tester.sendKeyEvent(key);
       await tester.pumpAndSettle();

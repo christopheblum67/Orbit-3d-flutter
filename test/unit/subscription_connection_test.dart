@@ -190,7 +190,7 @@ void main() {
     await notifier.addSubscription(sub);
     await notifier.testConnection(sub, api: _RejectedApi());
     expect(container.read(subscriptionsProvider).single.lastTestResult,
-        TestResultStatus.error);
+        TestResultStatus.error,);
   });
 
   for (final example in [
@@ -236,10 +236,10 @@ void main() {
       );
       await notifier.addSubscription(sub);
       await notifier.testConnection(sub,
-          api: _PlaylistApi(example.body, tempDir));
+          api: _PlaylistApi(example.body, tempDir),);
       final result = container.read(subscriptionsProvider).single;
       expect(result.lastTestResult,
-          example.success ? TestResultStatus.success : TestResultStatus.error);
+          example.success ? TestResultStatus.success : TestResultStatus.error,);
       if (!example.success) expect(result.lastTestError, contains('vide'));
     });
   }
@@ -265,7 +265,7 @@ void main() {
     await notifier.addSubscription(sub);
     await notifier.testConnection(sub, api: api);
     expect(container.read(subscriptionsProvider).single.lastTestResult,
-        TestResultStatus.success);
+        TestResultStatus.success,);
     expect(container.read(subscriptionsProvider).single.validUntil, isNull);
     expect(api.expiryCalls, 0);
   });

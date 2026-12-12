@@ -100,13 +100,13 @@ void main() {
         logs,
         contains(matches(
           r'^M3U gate trace=174 attempt=\d+ state=waiting$',
-        )),
+        ),),
       );
       expect(
         logs,
         contains(matches(
           r'^M3U gate trace=174 attempt=\d+ state=acquired waitMs=\d+$',
-        )),
+        ),),
       );
     } finally {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

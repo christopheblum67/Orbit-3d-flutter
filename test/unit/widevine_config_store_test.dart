@@ -111,6 +111,6 @@ void main() {
       config.licenseUrl,
     );
     expect(
-        await container.read(widevineConfigProvider('second').future), isNull);
+        await container.read(widevineConfigProvider('second').future), isNull,);
   });
 }

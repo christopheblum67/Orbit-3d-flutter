@@ -92,7 +92,7 @@ void main() {
         path: '/onboarding',
         builder: (_, __) => const Scaffold(body: Text('Onboarding')),
       ),
-    ]);
+    ],);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -107,7 +107,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
-    ));
+    ),);
     await tester.pumpAndSettle();
     final l = lookupAppLocalizations(const Locale('fr'));
     await tester.ensureVisible(find.text(l.resetApp));
@@ -131,7 +131,7 @@ void main() {
     }
     for (final name in preservedBoxes) {
       expect(Hive.box<dynamic>(name).get('sentinel'), 'data-$name',
-          reason: name);
+          reason: name,);
     }
     for (final entry in prefsData.entries) {
       expect(prefs.get(entry.key), entry.value, reason: entry.key);
@@ -158,7 +158,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       final router = GoRouter(routes: [
         GoRoute(path: '/', builder: (_, __) => const UnifiedSettingsScreen()),
-      ]);
+      ],);
       addTearDown(router.dispose);
       await tester.pumpWidget(ProviderScope(
         overrides: [
@@ -173,7 +173,7 @@ void main() {
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
         ),
-      ));
+      ),);
       await tester.pumpAndSettle();
       final l = lookupAppLocalizations(Locale(language));
       await tester.ensureVisible(find.text(l.resetApp));

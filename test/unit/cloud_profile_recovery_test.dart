@@ -77,7 +77,7 @@ void main() {
     );
     await expectLater(
       recovery.publishMissing('account', '123456', [_profile('one')],
-          checkProfiles: () => throw StateError('changed')),
+          checkProfiles: () => throw StateError('changed'),),
       throwsStateError,
     );
     expect(store.writes, 0);
@@ -105,7 +105,7 @@ void main() {
     expect(result.profiles.keys, containsAll(['existing', 'one', 'two']));
     expect(result.profiles['existing'], before);
     expect((await recovery.load('account', secret)).profiles, result.profiles);
-  }, timeout: const Timeout(Duration(minutes: 2)));
+  }, timeout: const Timeout(Duration(minutes: 2)),);
 
   test(
       'encrypted manual backup and explicit recovery preserve local identities',
@@ -138,11 +138,11 @@ void main() {
     expect(local['cloud']!.pinHash, 'private-pin-hash');
     await expectLater(recovery.restore(uid, phrase, 'cloud'), throwsStateError);
     await expectLater(
-        recovery.load(uid, 'wrong phrase'), throwsA(isA<Exception>()));
+        recovery.load(uid, 'wrong phrase'), throwsA(isA<Exception>()),);
     uid = 'account-b';
     expect((await recovery.load(uid, phrase)).profiles, isEmpty);
     expect(local.keys, containsAll(['local', 'cloud']));
-  }, timeout: const Timeout(Duration(minutes: 2)));
+  }, timeout: const Timeout(Duration(minutes: 2)),);
 
   test('account changes during read prevent local restoration', () async {
     final store = _MemoryStore();
@@ -164,7 +164,7 @@ void main() {
       throwsStateError,
     );
     expect(restored, isFalse);
-  }, timeout: const Timeout(Duration(minutes: 2)));
+  }, timeout: const Timeout(Duration(minutes: 2)),);
 
   test('recovers the latest encrypted profile rather than the old catalog',
       () async {
@@ -183,7 +183,7 @@ void main() {
     );
     const phrase = 'independent private phrase';
     await recovery.publish(
-        'account', phrase, _profile('p1', type: ProfileType.adult));
+        'account', phrase, _profile('p1', type: ProfileType.adult),);
     await scopes.write(
       uid: 'account',
       profileId: 'p1',
@@ -196,7 +196,7 @@ void main() {
     );
     await recovery.restore('account', phrase, 'p1');
     expect(restored!.profileType, ProfileType.child);
-  }, timeout: const Timeout(Duration(minutes: 2)));
+  }, timeout: const Timeout(Duration(minutes: 2)),);
 
   test('account changes during catalog load prevent a backup', () async {
     final store = _MemoryStore();
@@ -294,7 +294,7 @@ void main() {
           ?.entries,
       {'movie': 'favorite'},
     );
-  }, timeout: const Timeout(Duration(minutes: 2)));
+  }, timeout: const Timeout(Duration(minutes: 2)),);
 
   test('cloud reset invalidates the old code and retains an empty catalog',
       () async {
@@ -317,5 +317,5 @@ void main() {
       throwsA(isA<SecretBoxAuthenticationError>()),
     );
     expect(backing.documents.keys, {'account/__control__'});
-  }, timeout: const Timeout(Duration(minutes: 2)));
+  }, timeout: const Timeout(Duration(minutes: 2)),);
 }

@@ -100,14 +100,14 @@ void main() {
       username: 'secret-user',
       password: 'secret-password',
       createdAt: DateTime.utc(2025),
-    ));
+    ),);
     await FavoritesService().save(const FavoriteEntry(
       type: ContentType.live,
       id: 'channel',
       title: 'Channel',
       profileId: 'profile',
       streamUrl: 'https://private.example.test/stream',
-    ));
+    ),);
     await RadioFavoritesStore.toggle('profile', 'Private radio station');
     final documents = _Documents();
     final changes = _Changes();
@@ -121,7 +121,7 @@ void main() {
           baselines: HiveScopeBaselineStore(),
         ),
       ),
-    ]);
+    ],);
     try {
       await container.read(encryptedActivitySyncProvider.notifier).unlock(
             auth: _Auth(),
@@ -155,7 +155,7 @@ void main() {
         if (next.contains('Another station') && !radioUpdated.isCompleted) {
           radioUpdated.complete();
         }
-      }, fireImmediately: true);
+      }, fireImmediately: true,);
       await EncryptedScopeStore(EncryptedCloudStore(store: documents)).write(
         uid: 'account',
         profileId: 'profile',
@@ -170,10 +170,10 @@ void main() {
           .add(EncryptedScopeStore.documentId('profile', 'radioFavorites'));
       await radioUpdated.future.timeout(const Duration(seconds: 60));
       expect(container.read(radioFavoritesProvider),
-          {'Private radio station', 'Another station'});
+          {'Private radio station', 'Another station'},);
       radioListener.close();
       expect((Hive.box('subscriptions').get('source') as Subscription).password,
-          isEmpty);
+          isEmpty,);
     } finally {
       container.dispose();
       await changes.controller.close();
@@ -181,5 +181,5 @@ void main() {
       await dir.delete(recursive: true);
       restoreSecretStoreForTesting();
     }
-  }, timeout: const Timeout(Duration(minutes: 3)));
+  }, timeout: const Timeout(Duration(minutes: 3)),);
 }
