@@ -4399,4 +4399,30 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get scanningCategories => 'Analyse…';
+
+  @override
+  String get onboardingCreate => 'Erstellen';
+
+  @override
+  String onboardingCreateError(String error) {
+    return 'Fehler beim Erstellen: $error';
+  }
+
+  @override
+  String get selectAllAction => 'Alle auswählen';
+
+  @override
+  String get deselectAllAction => 'Alle abwählen';
+
+  @override
+  String get goToHomeAction => 'Zur Startseite';
+
+  @override
+  String get continueAnywayAction => 'Trotzdem fortfahren';
+
+  @override
+  String get categoryLabel => 'Kategorie';
+
+  @override
+  String get groupLabel => 'Gruppe';
 }

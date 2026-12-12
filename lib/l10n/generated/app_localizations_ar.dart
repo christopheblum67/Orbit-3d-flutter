@@ -4266,4 +4266,30 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get scanningCategories => 'جارٍ التحليل…';
+
+  @override
+  String get onboardingCreate => 'إنشاء';
+
+  @override
+  String onboardingCreateError(String error) {
+    return 'خطأ أثناء الإنشاء: $error';
+  }
+
+  @override
+  String get selectAllAction => 'تحديد الكل';
+
+  @override
+  String get deselectAllAction => 'إلغاء تحديد الكل';
+
+  @override
+  String get goToHomeAction => 'الانتقال إلى الرئيسية';
+
+  @override
+  String get continueAnywayAction => 'المتابعة على أي حال';
+
+  @override
+  String get categoryLabel => 'الفئة';
+
+  @override
+  String get groupLabel => 'المجموعة';
 }

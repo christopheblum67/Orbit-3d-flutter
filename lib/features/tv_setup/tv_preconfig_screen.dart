@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:orbit_3d_flutter/core/utils/logger_service.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_safe_area.dart';
+import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 import 'package:orbit_3d_flutter/models/subscription.dart';
 import 'package:orbit_3d_flutter/models/user_profile.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
@@ -417,7 +418,7 @@ class _TvPreconfigScreenState extends ConsumerState<TvPreconfigScreen> {
               child: FilledButton.icon(
                 onPressed: _goToHome,
                 icon: const Icon(Icons.tv_rounded),
-                label: const Text('Accéder à l\'accueil'),
+                label: Text(AppLocalizations.of(context).goToHomeAction),
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 32,
@@ -469,7 +470,7 @@ class _TvPreconfigScreenState extends ConsumerState<TvPreconfigScreen> {
               child: FilledButton.icon(
                 onPressed: _skip,
                 icon: const Icon(Icons.skip_next_rounded),
-                label: const Text('Continuer quand même'),
+                label: Text(AppLocalizations.of(context).continueAnywayAction),
                 style: FilledButton.styleFrom(
                   backgroundColor: Colors.redAccent,
                   foregroundColor: Colors.white,

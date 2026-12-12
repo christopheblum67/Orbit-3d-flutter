@@ -1296,5 +1296,13 @@
     "scannedDaysAgo":  "Vor {days} Tagen analysiert",
     "subscriptionSettingsNote":  "Einstellungen nur für dieses Abonnement — {scanned}",
     "rescanCategories":  "Kategorien erneut analysieren",
-    "scanningCategories":  "Analyse…"
+    "scanningCategories":  "Analyse…",
+    "onboardingCreate":  "Erstellen",
+    "onboardingCreateError":  "Fehler beim Erstellen: {error}",
+    "selectAllAction":  "Alle auswählen",
+    "deselectAllAction":  "Alle abwählen",
+    "goToHomeAction":  "Zur Startseite",
+    "continueAnywayAction":  "Trotzdem fortfahren",
+    "categoryLabel":  "Kategorie",
+    "groupLabel":  "Gruppe"
 }

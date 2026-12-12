@@ -7,6 +7,7 @@ import 'package:orbit_3d_flutter/models/channel.dart';
 import 'package:orbit_3d_flutter/models/movie.dart';
 import 'package:orbit_3d_flutter/models/series.dart';
 import 'package:orbit_3d_flutter/models/subscription.dart';
+import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
 
 /// Écran VOD pour les playlists M3U (films + séries détectés automatiquement)
@@ -414,10 +415,10 @@ class M3uVodDetailScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 8),
                       if (channel.group.isNotEmpty) ...[
-                        _InfoChip(label: 'Groupe', value: channel.group),
+                        _InfoChip(label: AppLocalizations.of(context).groupLabel, value: channel.group),
                         const SizedBox(height: 4),
                       ],
-                      _InfoChip(label: 'Catégorie', value: channel.categoryId),
+                      _InfoChip(label: AppLocalizations.of(context).categoryLabel, value: channel.categoryId),
                       const SizedBox(height: 4),
                       if (isSeries)
                         const _InfoChip(

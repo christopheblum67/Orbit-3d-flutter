@@ -582,7 +582,7 @@ class _SubscriptionCreationDialogState
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erreur lors de la création : $e')),
+        SnackBar(content: Text(AppLocalizations.of(context).onboardingCreateError('$e'))),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -944,7 +944,7 @@ class _SubscriptionCreationDialogState
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2.5),
                       )
-                    : const Text('Créer'),
+                    : Text(AppLocalizations.of(context).onboardingCreate),
               ),
             ],
           ),
@@ -1153,7 +1153,7 @@ class _CategoryFiltersDialogState
                       setState(() => _selectedCategories.clear());
                     },
                     icon: const Icon(Icons.clear_all),
-                    label: const Text('Tout désélectionner'),
+                    label: Text(AppLocalizations.of(context).deselectAllAction),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -1165,7 +1165,7 @@ class _CategoryFiltersDialogState
                       );
                     },
                     icon: const Icon(Icons.checklist),
-                    label: const Text('Tout sélectionner'),
+                    label: Text(AppLocalizations.of(context).selectAllAction),
                   ),
                 ),
               ],

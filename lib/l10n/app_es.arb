@@ -1296,5 +1296,13 @@
     "scannedDaysAgo":  "Analizado hace {days} días",
     "subscriptionSettingsNote":  "Ajustes propios de esta suscripción — {scanned}",
     "rescanCategories":  "Reanalizar las categorías",
-    "scanningCategories":  "Análisis…"
+    "scanningCategories":  "Análisis…",
+    "onboardingCreate":  "Crear",
+    "onboardingCreateError":  "Error al crear: {error}",
+    "selectAllAction":  "Seleccionar todo",
+    "deselectAllAction":  "Deseleccionar todo",
+    "goToHomeAction":  "Ir al inicio",
+    "continueAnywayAction":  "Continuar de todos modos",
+    "categoryLabel":  "Categoría",
+    "groupLabel":  "Grupo"
 }

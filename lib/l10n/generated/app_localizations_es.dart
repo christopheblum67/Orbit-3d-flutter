@@ -4398,4 +4398,30 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get scanningCategories => 'Análisis…';
+
+  @override
+  String get onboardingCreate => 'Crear';
+
+  @override
+  String onboardingCreateError(String error) {
+    return 'Error al crear: $error';
+  }
+
+  @override
+  String get selectAllAction => 'Seleccionar todo';
+
+  @override
+  String get deselectAllAction => 'Deseleccionar todo';
+
+  @override
+  String get goToHomeAction => 'Ir al inicio';
+
+  @override
+  String get continueAnywayAction => 'Continuar de todos modos';
+
+  @override
+  String get categoryLabel => 'Categoría';
+
+  @override
+  String get groupLabel => 'Grupo';
 }

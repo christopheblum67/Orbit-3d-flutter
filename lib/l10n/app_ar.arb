@@ -1296,5 +1296,13 @@
     "scannedDaysAgo":  "حُلِّل قبل {days} يومًا",
     "subscriptionSettingsNote":  "إعدادات خاصة بهذا الاشتراك — {scanned}",
     "rescanCategories":  "إعادة تحليل الفئات",
-    "scanningCategories":  "جارٍ التحليل…"
+    "scanningCategories":  "جارٍ التحليل…",
+    "onboardingCreate":  "إنشاء",
+    "onboardingCreateError":  "خطأ أثناء الإنشاء: {error}",
+    "selectAllAction":  "تحديد الكل",
+    "deselectAllAction":  "إلغاء تحديد الكل",
+    "goToHomeAction":  "الانتقال إلى الرئيسية",
+    "continueAnywayAction":  "المتابعة على أي حال",
+    "categoryLabel":  "الفئة",
+    "groupLabel":  "المجموعة"
 }

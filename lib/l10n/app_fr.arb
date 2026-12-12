@@ -1976,5 +1976,14 @@
                                                        }
                                   },
     "rescanCategories":  "Réanalyser les catégories",
-    "scanningCategories":  "Analyse…"
+    "scanningCategories":  "Analyse…",
+    "onboardingCreate":  "Créer",
+    "onboardingCreateError":  "Erreur lors de la création : {error}",
+    "@onboardingCreateError":  { "placeholders":  { "error":  { "type":  "String" } } },
+    "selectAllAction":  "Tout sélectionner",
+    "deselectAllAction":  "Tout désélectionner",
+    "goToHomeAction":  "Accéder à l\u0027accueil",
+    "continueAnywayAction":  "Continuer quand même",
+    "categoryLabel":  "Catégorie",
+    "groupLabel":  "Groupe"
 }

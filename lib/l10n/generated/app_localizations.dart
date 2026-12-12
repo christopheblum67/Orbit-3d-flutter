@@ -7749,6 +7749,54 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Analyse…'**
   String get scanningCategories;
+
+  /// No description provided for @onboardingCreate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer'**
+  String get onboardingCreate;
+
+  /// No description provided for @onboardingCreateError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Erreur lors de la création : {error}'**
+  String onboardingCreateError(String error);
+
+  /// No description provided for @selectAllAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout sélectionner'**
+  String get selectAllAction;
+
+  /// No description provided for @deselectAllAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout désélectionner'**
+  String get deselectAllAction;
+
+  /// No description provided for @goToHomeAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Accéder à l\'accueil'**
+  String get goToHomeAction;
+
+  /// No description provided for @continueAnywayAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer quand même'**
+  String get continueAnywayAction;
+
+  /// No description provided for @categoryLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Catégorie'**
+  String get categoryLabel;
+
+  /// No description provided for @groupLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Groupe'**
+  String get groupLabel;
 }
 
 class _AppLocalizationsDelegate

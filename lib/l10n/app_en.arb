@@ -1296,5 +1296,13 @@
     "scannedDaysAgo":  "Scanned {days} days ago",
     "subscriptionSettingsNote":  "Settings specific to this subscription — {scanned}",
     "rescanCategories":  "Rescan categories",
-    "scanningCategories":  "Scanning…"
+    "scanningCategories":  "Scanning…",
+    "onboardingCreate":  "Create",
+    "onboardingCreateError":  "Error while creating: {error}",
+    "selectAllAction":  "Select all",
+    "deselectAllAction":  "Deselect all",
+    "goToHomeAction":  "Go to home",
+    "continueAnywayAction":  "Continue anyway",
+    "categoryLabel":  "Category",
+    "groupLabel":  "Group"
 }
