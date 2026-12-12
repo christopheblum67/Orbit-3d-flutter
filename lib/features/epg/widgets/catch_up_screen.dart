@@ -63,14 +63,18 @@ class CatchUpScreen extends ConsumerWidget {
                 height: 28,
                 width: 28,
                 fit: BoxFit.contain,
-                errorWidget: (_, __, ___) => Icon(Icons.tv,
-                    color: isDark ? Colors.white70 : scheme.onSurfaceVariant,
-                    size: 28,),
+                errorWidget: (_, __, ___) => Icon(
+                  Icons.tv,
+                  color: isDark ? Colors.white70 : scheme.onSurfaceVariant,
+                  size: 28,
+                ),
               )
             else
-              Icon(Icons.tv,
-                  color: isDark ? Colors.white70 : scheme.onSurfaceVariant,
-                  size: 28,),
+              Icon(
+                Icons.tv,
+                color: isDark ? Colors.white70 : scheme.onSurfaceVariant,
+                size: 28,
+              ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -334,7 +338,8 @@ class _DatePickerBar extends StatelessWidget {
                 backgroundColor:
                     isDark ? const Color(0xFF1A1D26) : scheme.surfaceContainer,
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),),
+                  borderRadius: BorderRadius.circular(8),
+                ),
                 side: BorderSide(
                   color: isSelected
                       ? Colors.transparent

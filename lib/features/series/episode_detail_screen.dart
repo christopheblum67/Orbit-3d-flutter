@@ -42,7 +42,8 @@ class EpisodeDetailScreen extends ConsumerStatefulWidget {
 class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
   Series get series => widget.series;
   Episode get episode => widget.episode;
-  bool get _canPlay => widget.offlineTask != null || episode.streamUrl.isNotEmpty;
+  bool get _canPlay =>
+      widget.offlineTask != null || episode.streamUrl.isNotEmpty;
   final FocusNode _resumeFocus = FocusNode(debugLabel: 'Resume episode');
   bool _waitingForResumeFocus = false;
   bool _resumeFocusScheduled = false;
@@ -72,9 +73,13 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
           ModalRoute.of(context)?.isCurrent == true &&
           _waitingForResumeFocus &&
           _canPlay &&
-          ref.read(playbackProgressServiceProvider).get(
-                _progressId(ref.read(currentProfileProvider)?.id ?? ''),
-              )?.hasProgress == true &&
+          ref
+                  .read(playbackProgressServiceProvider)
+                  .get(
+                    _progressId(ref.read(currentProfileProvider)?.id ?? ''),
+                  )
+                  ?.hasProgress ==
+              true &&
           _resumeFocus.context != null &&
           _resumeFocus.canRequestFocus) {
         _waitingForResumeFocus = false;
@@ -190,25 +195,28 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
         actions: [
           FavoriteToggle(entry: _favoriteEntry),
           if (widget.offlineTask != null &&
-              readDownloadSnapshot(widget.offlineTask!) is DownloadEpisodeSnapshot)
+              readDownloadSnapshot(widget.offlineTask!)
+                  is DownloadEpisodeSnapshot)
             IconButton(
               tooltip: l.series,
               icon: const Icon(Icons.info_outline),
               onPressed: () {
                 if (canOpenDownloadedContent(context, widget.offlineTask!)) {
-                  context.push('/series/offline-detail', extra: widget.offlineTask);
+                  context.push('/series/offline-detail',
+                      extra: widget.offlineTask);
                 }
               },
             ),
-          if (widget.offlineTask == null) DownloadButton(
-            mediaItemId: episode.id,
-            title: label,
-            streamUrl: episode.streamUrl,
-            posterUrl: series.coverUrl,
-            contentType: 'series',
-            series: series,
-            episode: episode,
-          ),
+          if (widget.offlineTask == null)
+            DownloadButton(
+              mediaItemId: episode.id,
+              title: label,
+              streamUrl: episode.streamUrl,
+              posterUrl: series.coverUrl,
+              contentType: 'series',
+              series: series,
+              episode: episode,
+            ),
         ],
       ),
       body: SingleChildScrollView(
