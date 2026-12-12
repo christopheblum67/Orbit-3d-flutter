@@ -190,7 +190,7 @@ class _SeriesHeader extends ConsumerWidget {
                   maxVisible: 8,
                   onActorTap: offline
                       ? null
-                      : (actor) => context.push('/actor/detail', extra: actor),
+                      : (actor) => context.pushDetail('/actor/detail', extra: actor),
                 ),
               ),
             )

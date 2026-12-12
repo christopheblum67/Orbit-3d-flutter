@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:orbit_3d_flutter/core/navigation/detail_stack_guard.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_cached_image.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_loading_cinematic.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
@@ -558,12 +559,12 @@ class _FilmographyDetailsState extends ConsumerState<_FilmographyDetails> {
                 Navigator.of(context).pop();
                 if (credit.isTv) {
                   final match = seriesMatches!.single;
-                  router.push(
+                  router.pushDetail(
                     '/series/detail?id=${Uri.encodeComponent(match.id)}'
                     '&title=${Uri.encodeComponent(match.title)}',
                   );
                 } else {
-                  router.push(
+                  router.pushDetail(
                     '/vod/detail?id=${Uri.encodeComponent(movieMatches!.single.id)}',
                   );
                 }

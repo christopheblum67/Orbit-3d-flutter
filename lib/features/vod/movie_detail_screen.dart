@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:orbit_3d_flutter/core/navigation/detail_stack_guard.dart';
 import 'package:orbit_3d_flutter/core/widgets/directional_focus_boundary.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_cached_image.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_loading_cinematic.dart';
@@ -686,7 +687,7 @@ class _MovieDetailContent extends ConsumerWidget {
               title: l.detailCast,
               maxVisible: 12,
               onActorTap: (actor) {
-                context.push('/actor/detail', extra: actor);
+                context.pushDetail('/actor/detail', extra: actor);
               },
             )
           else
@@ -744,7 +745,7 @@ class _MovieDetailContent extends ConsumerWidget {
               title: l.similarMovies,
               async: localSimilarAsync,
               onTap: (m) =>
-                  context.push('/vod/detail?id=${Uri.encodeComponent(m.id)}'),
+                  context.pushDetail('/vod/detail?id=${Uri.encodeComponent(m.id)}'),
             ),
           ],
         ],
@@ -772,7 +773,7 @@ class _MovieDetailContent extends ConsumerWidget {
       }
       for (final movie in movies) {
         if (movie.title.trim().toLowerCase() == normalized) {
-          context.push('/vod/detail?id=${Uri.encodeComponent(movie.id)}');
+          context.pushDetail('/vod/detail?id=${Uri.encodeComponent(movie.id)}');
           return;
         }
       }

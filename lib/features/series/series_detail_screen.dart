@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:orbit_3d_flutter/core/navigation/detail_stack_guard.dart';
 import 'package:orbit_3d_flutter/core/widgets/edge_locked_focus_group.dart';
 import 'package:orbit_3d_flutter/core/widgets/directional_focus_boundary.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_cached_image.dart';
@@ -412,7 +413,7 @@ class _SeriesDetailContentState extends ConsumerState<_SeriesDetailContent> {
               itemWidth: 120,
               imageSize: 80,
               onActorTap: (actor) =>
-                  context.push('/actor/detail', extra: actor),
+                  context.pushDetail('/actor/detail', extra: actor),
             ),
           ),
       ],
