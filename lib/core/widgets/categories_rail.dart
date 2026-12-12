@@ -214,11 +214,11 @@ class _FocusableCategoryTileState extends State<_FocusableCategoryTile> {
         child: Container(
           margin: EdgeInsets.symmetric(
             horizontal: widget.compact ? 4 : 6,
-            vertical: 2,
+            vertical: 1.4,
           ),
           padding: EdgeInsets.symmetric(
             horizontal: widget.compact ? 8 : 16,
-            vertical: widget.compact ? 14 : 10,
+            vertical: widget.compact ? 10 : 7,
           ),
           decoration: BoxDecoration(
             color: showRing
