@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:orbit_3d_flutter/l10n/app_delegates.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_3d_flutter/features/epg/widgets/epg_grid_2d_view.dart';
 import 'package:orbit_3d_flutter/features/epg/widgets/epg_timeline_controller.dart';
@@ -24,7 +25,7 @@ void main() {
   final now = DateTime(2026, 10, 4, 12, 30);
 
   Widget grid(Size size) => MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('fr'),
         home: Scaffold(

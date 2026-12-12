@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:orbit_3d_flutter/core/utils/safe_async.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
 import 'package:orbit_3d_flutter/core/utils/language_label.dart';

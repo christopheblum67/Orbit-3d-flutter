@@ -4,7 +4,7 @@
 ///
 /// Le test envoie une vraie touche clavier (et non un `tap`) : c'est le chemin
 /// `Focus.onKeyEvent` qu'on veut couvrir, pas le geste tactile.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';

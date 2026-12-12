@@ -1,7 +1,8 @@
+import 'package:orbit_3d_flutter/l10n/app_delegates.dart';
 import 'dart:async';
 
 import 'package:cast/cast.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_3d_flutter/features/player/widgets/cast_button.dart';
@@ -37,7 +38,7 @@ void main() {
       overrides: [castServiceProvider.overrideWithValue(service)],
       child: const MaterialApp(
         locale: Locale('en'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: CastButton(streamUrl: '', isLive: false)),
       ),
@@ -59,7 +60,7 @@ void main() {
       overrides: [castServiceProvider.overrideWithValue(service)],
       child: const MaterialApp(
         locale: Locale('en'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: CastButton(streamUrl: '', isLive: false)),
       ),

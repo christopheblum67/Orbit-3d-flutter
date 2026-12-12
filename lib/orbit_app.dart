@@ -1,6 +1,7 @@
+import 'package:orbit_3d_flutter/l10n/app_delegates.dart';
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:orbit_3d_flutter/core/navigation/app_router.dart';
 import 'package:orbit_3d_flutter/core/theme/app_theme.dart';
@@ -82,7 +83,7 @@ class _OrbitAppState extends ConsumerState<OrbitApp> {
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       locale: resolveLocale(),
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       theme: AppTheme.lightTheme(highContrast: advancedSettings.highContrast),
       darkTheme:
           AppTheme.darkTheme(highContrast: advancedSettings.highContrast),

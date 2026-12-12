@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:orbit_3d_flutter/l10n/app_delegates.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_3d_flutter/features/player/playback_error_policy.dart';
 import 'package:orbit_3d_flutter/features/player/widgets/player_error_view.dart';
@@ -12,7 +13,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('en'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: PlayerErrorView(
@@ -46,7 +47,7 @@ void main() {
         tester.pumpWidget(
           MaterialApp(
             locale: const Locale('fr'),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: Scaffold(
               body: PlayerErrorView(

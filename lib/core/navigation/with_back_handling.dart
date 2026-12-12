@@ -4,7 +4,7 @@
 /// Place inside a [GoRoute.pageBuilder] → `MaterialPage(child: WithBackHandling(...))`.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:orbit_3d_flutter/core/navigation/route_meta.dart';

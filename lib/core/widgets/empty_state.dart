@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// État vide moderne : icône dans un cercle dégradé + message + action.
 class EmptyState extends StatelessWidget {

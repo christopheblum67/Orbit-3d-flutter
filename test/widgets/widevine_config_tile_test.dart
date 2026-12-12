@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:orbit_3d_flutter/l10n/app_delegates.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_3d_flutter/drm/widevine/widevine_delegate.dart';
@@ -33,7 +34,7 @@ void main() {
       container: container,
       child: const MaterialApp(
         locale: Locale('fr'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: WidevineConfigTile()),
       ),
@@ -73,7 +74,7 @@ void main() {
       overrides: [activeSubscriptionProvider.overrideWith((ref) => null)],
       child: const MaterialApp(
         locale: Locale('en'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: WidevineConfigTile()),
       ),

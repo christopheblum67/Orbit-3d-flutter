@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:orbit_3d_flutter/core/services/playback_refresh_gate.dart';
 import 'package:orbit_3d_flutter/core/services/screen_awake_manager.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 import 'package:video_player/video_player.dart';

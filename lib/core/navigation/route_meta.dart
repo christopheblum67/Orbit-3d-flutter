@@ -4,7 +4,7 @@
 /// not in widgets. Read via [GoRouterState.meta] or [RouteMetaX].
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 /// Defines how a route reacts to a back request (gesture, button, system).

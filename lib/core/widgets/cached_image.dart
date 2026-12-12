@@ -1,5 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:orbit_3d_flutter/core/utils/image_cache_config.dart';
 
 /// Wrapper `CachedNetworkImage` avec configuration de cache bornée par défaut.

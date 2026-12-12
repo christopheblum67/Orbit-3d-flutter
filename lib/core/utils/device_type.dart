@@ -1,6 +1,6 @@
 import 'dart:io' show Platform;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Catégorisation de la plateforme en cours, pour adapter l'UI
 /// (densité de grille, taille des cartes, navigation D-pad, etc.).

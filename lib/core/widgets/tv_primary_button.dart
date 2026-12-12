@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Bouton d'action principal très lisible au D-pad : au focus, fond ambre,
 /// texte/icône noirs, bordure blanche, agrandissement et halo ambre.

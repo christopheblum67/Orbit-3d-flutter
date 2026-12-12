@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Requests focus when an actionable blocking error appears.
 class ErrorActionFocus extends StatefulWidget {

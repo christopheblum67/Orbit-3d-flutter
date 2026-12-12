@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OrbitLoadingCinematic extends StatefulWidget {
   const OrbitLoadingCinematic({super.key, this.showBanner = true});

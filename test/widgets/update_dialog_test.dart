@@ -1,6 +1,7 @@
+import 'package:orbit_3d_flutter/l10n/app_delegates.dart';
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_3d_flutter/features/settings/widgets/update_dialog.dart';
@@ -46,7 +47,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('fr'),
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       home: Scaffold(
         body: Builder(
             builder: (context) => FilledButton(
@@ -79,7 +80,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('fr'),
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       home: Scaffold(body: UpdateDialog(service: _NoRelease())),
     ));
     await tester.pumpAndSettle();

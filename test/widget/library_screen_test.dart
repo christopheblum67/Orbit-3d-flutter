@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:orbit_3d_flutter/l10n/app_delegates.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_3d_flutter/features/downloads/downloads_screen.dart';
@@ -49,7 +50,7 @@ void main() {
             .overrideWith((ref) => const AsyncData(<DownloadTask>[])),
       ],
       child: MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         // Les assertions lisent des libelles francais : sans locale explicite,
         // le test tournerait en anglais et ne trouverait rien.
@@ -112,7 +113,7 @@ void main() {
       ],
       child: const MaterialApp(
         locale: Locale('fr'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: LibraryScreen(),
       ),

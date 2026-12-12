@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Bouton « ☰ » d'app-bar qui ouvre le tiroir du `Scaffold` qui le contient.
 ///

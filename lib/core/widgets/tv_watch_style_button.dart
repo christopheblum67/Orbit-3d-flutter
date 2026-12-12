@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Bouton d'action dans le même style que « Regarder » sur la TV.
 class TvWatchStyleButton extends StatelessWidget {
