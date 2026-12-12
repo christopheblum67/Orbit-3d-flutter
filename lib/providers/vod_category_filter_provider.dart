@@ -130,6 +130,7 @@ class VodCategoryFilterNotifier extends Notifier<VodCategoryFilter> {
   static const String _keyPrefix = 'vodCategoryPrefs';
 
   SharedPreferences? _prefs;
+  Future<void>? _loading;
 
   @override
   VodCategoryFilter build() {
@@ -140,7 +141,8 @@ class VodCategoryFilterNotifier extends Notifier<VodCategoryFilter> {
     // Premier passage : lecture asynchrone des préférences. L'UI n'affiche
     // aucune catégorie masquée jusqu'à la première écriture — un aller-retour
     // disque au build() bloquerait le premier frame.
-    unawaited(_loadAsync(sub));
+    _loading = _loadAsync(sub);
+    unawaited(_loading);
     return VodCategoryFilter(subscriptionId: sub.id);
   }
 
@@ -170,11 +172,14 @@ class VodCategoryFilterNotifier extends Notifier<VodCategoryFilter> {
           ? null
           : DateTime.fromMillisecondsSinceEpoch(scannedMs),
     );
-    // Ne pas écraser un état plus récent si l'utilisateur a déjà interagi
-    // pendant que la lecture était en cours.
-    if (state.subscriptionId == sub.id && state.hasScanned) return;
+    // Abonnement changé pendant la lecture : cet état est obsolète.
+    if (ref.read(activeSubscriptionProvider)?.id != sub.id) return;
     state = loaded;
   }
+
+  /// Attend la fin de la lecture disque : toute écriture faite avant partirait
+  /// d'un état vide et écraserait les préférences enregistrées.
+  Future<void> _ready() => _loading ?? Future<void>.value();
 
   String _key(String subscriptionId, String field) =>
       '$_keyPrefix.$subscriptionId.$field';
@@ -230,7 +235,8 @@ class VodCategoryFilterNotifier extends Notifier<VodCategoryFilter> {
   }
 
   /// Affiche / masque une catégorie Films pour l'abonnement courant.
-  Future<void> setVodCategoryVisible(String categoryId, bool visible) {
+  Future<void> setVodCategoryVisible(String categoryId, bool visible) async {
+    await _ready();
     final hidden = Set<String>.from(state.hiddenVodCategoryIds);
     if (visible) {
       hidden.remove(categoryId);
@@ -241,7 +247,8 @@ class VodCategoryFilterNotifier extends Notifier<VodCategoryFilter> {
   }
 
   /// Affiche / masque une catégorie Séries pour l'abonnement courant.
-  Future<void> setSeriesCategoryVisible(String categoryId, bool visible) {
+  Future<void> setSeriesCategoryVisible(String categoryId, bool visible) async {
+    await _ready();
     final hidden = Set<String>.from(state.hiddenSeriesCategoryIds);
     if (visible) {
       hidden.remove(categoryId);
@@ -252,7 +259,8 @@ class VodCategoryFilterNotifier extends Notifier<VodCategoryFilter> {
   }
 
   /// Affiche / masque une catégorie Live TV pour l'abonnement courant.
-  Future<void> setLiveCategoryVisible(String categoryKey, bool visible) {
+  Future<void> setLiveCategoryVisible(String categoryKey, bool visible) async {
+    await _ready();
     final hidden = Set<String>.from(state.hiddenLiveCategoryIds);
     if (visible) {
       hidden.remove(categoryKey);
@@ -262,7 +270,8 @@ class VodCategoryFilterNotifier extends Notifier<VodCategoryFilter> {
     return _persist(state.copyWith(hiddenLiveCategoryIds: hidden));
   }
 
-  Future<void> resetToAllVisible() {
+  Future<void> resetToAllVisible() async {
+    await _ready();
     return _persist(
       state.copyWith(
         hiddenVodCategoryIds: const <String>{},
@@ -279,7 +288,8 @@ class VodCategoryFilterNotifier extends Notifier<VodCategoryFilter> {
   Future<bool> rescan({ApiService? api, bool force = false}) async {
     final sub = ref.read(activeSubscriptionProvider);
     if (sub == null) return false;
-    final state = ref.read(vodCategoryFilterProvider);
+    await _ready();
+    final state = this.state;
     // Sans `force`, on respecte le drapeau : un scan déjà effectué pour cet
     // abonnement n'est pas refait. Le rescan lié au changement d'abonnement
     // passe `force: true` pour actualiser une liste potentiellement périmée.
@@ -303,8 +313,11 @@ class VodCategoryFilterNotifier extends Notifier<VodCategoryFilter> {
           .warning('VodCategoryFilter: scan impossible pour ${sub.id}');
       return false;
     }
+    // L'abonnement actif a pu changer pendant les appels réseau.
+    if (ref.read(activeSubscriptionProvider)?.id != sub.id) return false;
+    await _ready();
     await _persist(
-      state.copyWith(
+      this.state.copyWith(
         knownVodCategories: vod.valueOrNull ?? state.knownVodCategories,
         knownSeriesCategories:
             series.valueOrNull ?? state.knownSeriesCategories,
