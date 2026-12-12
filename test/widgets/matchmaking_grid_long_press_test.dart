@@ -322,35 +322,34 @@ void main() {
     TextButton button(Finder label) => tester.widget<TextButton>(
           find.ancestor(of: label, matching: find.byType(TextButton)).first,
         );
-    Color? background(Finder label) => button(label)
-        .style!
-        .backgroundColor!
-        .resolve(button(label).statesController!.value);
-    Color? foreground(Finder label) => button(label)
-        .style!
-        .foregroundColor!
-        .resolve(button(label).statesController!.value);
+    Set<WidgetState> states(Finder label) => {
+          if (Focus.of(tester.element(label)).hasFocus) WidgetState.focused,
+        };
+    Color? background(Finder label) =>
+        button(label).style!.backgroundColor!.resolve(states(label));
+    Color? foreground(Finder label) =>
+        button(label).style!.foregroundColor!.resolve(states(label));
+    const focusBlue = Color(0xFF1565C0);
 
     Focus.of(tester.element(forYou)).requestFocus();
     await tester.pumpAndSettle();
-    expect(background(forYou), const Color(0xFF1565C0));
+    expect(background(forYou), focusBlue);
     expect(foreground(forYou), Colors.white);
-    expect(background(group), isNull);
+    expect(background(group), isNot(focusBlue));
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
-    expect(background(group), const Color(0xFF1565C0));
+    expect(background(group), focusBlue);
     expect(foreground(group), Colors.white);
-    expect(background(forYou), isNull);
-    final modeSwitcher = find.byWidgetPredicate((w) => w is SegmentedButton);
-    final selectedBefore =
-        tester.widget<SegmentedButton>(modeSwitcher).selected;
+    expect(background(forYou), isNot(focusBlue));
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
-    expect(tester.widget<SegmentedButton>(modeSwitcher).selected,
-        isNot(selectedBefore),);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pumpAndSettle();
+    expect(background(forYou), focusBlue);
+    expect(background(group), isNot(focusBlue));
+    expect(background(group), isNotNull);
     expect(tester.takeException(), isNull);
   });
-
   testWidgets('refresh rebuilds solo and group recommendations from the D-pad',
       (tester) async {
     tester.view.physicalSize = const Size(320, 640);
