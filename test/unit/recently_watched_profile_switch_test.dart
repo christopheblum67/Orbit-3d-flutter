@@ -41,7 +41,7 @@ void main() {
     final container = ProviderContainer(overrides: [
       recentlyWatchedServiceProvider.overrideWithValue(service),
       currentProfileProvider.overrideWithBuild((ref, n) => _profile('a')),
-    ]);
+          ],);
     addTearDown(container.dispose);
     container.listen(recentlyWatchedProvider, (_, __) {});
     await Future<void>.delayed(Duration.zero);
