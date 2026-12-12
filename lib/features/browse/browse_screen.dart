@@ -603,12 +603,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
     // exactement le même calcul que le module matchmaking.
     final title = _titleOf(item);
     if (title.isEmpty) return null;
-    // Les modèles complet et compact exposent tous deux `rating`.
-    final rawRating = item is Movie
-        ? item.rating
-        : item is Series
-            ? item.rating
-            : (item as dynamic).rating as double;
+    final rawRating = _ratingOf(item);
     return Recommendation.fromMetadata(
       kind: isSeries ? RecommendationKind.series : RecommendationKind.movie,
       id: item.id as String,

@@ -266,9 +266,9 @@ class ApiService {
   Future<DateTime?> fetchExpiration() async {
     final sub = await _activeSub();
     if (sub['type'] != 'xtream') return null;
-    final baseUrl = sub['baseUrl']!;
-    final username = sub['username']!;
-    final password = sub['password']!;
+    final baseUrl = sub.baseUrl;
+    final username = sub.username;
+    final password = sub.password;
     final url = _playerApiUrl(baseUrl, 'player_api.php', {
       'username': username,
       'password': password,
@@ -378,9 +378,9 @@ class ApiService {
     final sub = await _activeSub();
     if (sub['type'] == 'xtream') {
       return _liveCatalogService.live(
-        sub['baseUrl']!,
-        sub['username']!,
-        sub['password']!,
+        sub.baseUrl,
+        sub.username,
+        sub.password,
       );
     }
     if (sub['type'] == 'm3u') {
@@ -404,9 +404,9 @@ class ApiService {
       return const [];
     }
     return _liveCatalogService.categories(
-      sub['baseUrl']!,
-      sub['username']!,
-      sub['password']!,
+      sub.baseUrl,
+      sub.username,
+      sub.password,
       series: false,
     );
   }
@@ -421,9 +421,9 @@ class ApiService {
       return const [];
     }
     return _liveCatalogService.categories(
-      sub['baseUrl']!,
-      sub['username']!,
-      sub['password']!,
+      sub.baseUrl,
+      sub.username,
+      sub.password,
       series: true,
     );
   }
@@ -520,9 +520,9 @@ class ApiService {
     if (sub['type'] == 'xtream') {
       return _withMediaProcessing(
         () => _mediaCatalogService.movies(
-          sub['baseUrl']!,
-          sub['username']!,
-          sub['password']!,
+          sub.baseUrl,
+          sub.username,
+          sub.password,
         ),
       );
     }
@@ -586,9 +586,9 @@ class ApiService {
     );
     final detail = await service.detail(
       movie,
-      sub['baseUrl']!,
-      sub['username']!,
-      sub['password']!,
+      sub.baseUrl,
+      sub.username,
+      sub.password,
     );
     final data = response?.data;
     final rawInfo = data is Map ? data['info'] : null;
@@ -671,9 +671,9 @@ class ApiService {
     if (sub['type'] != 'xtream' || movieId.isEmpty) return null;
     return _movieDetailService.credits(
       movieId,
-      sub['baseUrl']!,
-      sub['username']!,
-      sub['password']!,
+      sub.baseUrl,
+      sub.username,
+      sub.password,
     );
   }
 
@@ -691,9 +691,9 @@ class ApiService {
     if (sub['type'] == 'xtream') {
       return _withMediaProcessing(
         () => _mediaCatalogService.series(
-          sub['baseUrl']!,
-          sub['username']!,
-          sub['password']!,
+          sub.baseUrl,
+          sub.username,
+          sub.password,
         ),
       );
     }
@@ -731,9 +731,9 @@ class ApiService {
     }
     return _seriesDetailService.fetch(
       seriesId,
-      sub['baseUrl']!,
-      sub['username']!,
-      sub['password']!,
+      sub.baseUrl,
+      sub.username,
+      sub.password,
     );
   }
 
@@ -748,9 +748,9 @@ class ApiService {
     logDiag('RADIO fetch=start source=${sub['type'] ?? 'unknown'}');
     if (sub['type'] == 'xtream') {
       return _radioService.fetch(
-        sub['baseUrl']!,
-        sub['username']!,
-        sub['password']!,
+        sub.baseUrl,
+        sub.username,
+        sub.password,
       );
     }
     if (sub['type'] == 'm3u') {
@@ -856,9 +856,9 @@ class ApiService {
     if (sub['type'] != 'xtream') return const <EPGProgram>[];
     final result = await safeAsync<List<EPGProgram>>(
       () async {
-        final url = _playerApiUrl(sub['baseUrl']!, 'player_api.php', {
-          'username': sub['username']!,
-          'password': sub['password']!,
+        final url = _playerApiUrl(sub.baseUrl, 'player_api.php', {
+          'username': sub.username,
+          'password': sub.password,
           'action': 'get_simple_data_table',
           'stream_id': channel.id,
         });
@@ -910,9 +910,9 @@ class ApiService {
   }) async {
     final sub = await _activeSub();
     if (sub['type'] == 'xtream') {
-      final baseUrl = sub['baseUrl']!;
-      final username = sub['username']!;
-      final password = sub['password']!;
+      final baseUrl = sub.baseUrl;
+      final username = sub.username;
+      final password = sub.password;
       final url = _playerApiUrl(baseUrl, 'xmltv.php', {
         'username': username,
         'password': password,
@@ -1054,9 +1054,9 @@ class ApiService {
         'Recherche non disponible pour ce type d\'abonnement.',
       );
     }
-    final baseUrl = sub['baseUrl']!;
-    final username = sub['username']!;
-    final password = sub['password']!;
+    final baseUrl = sub.baseUrl;
+    final username = sub.username;
+    final password = sub.password;
     final url = _playerApiUrl(baseUrl, 'player_api.php', {
       'username': username,
       'password': password,
@@ -1101,4 +1101,11 @@ class ApiService {
     );
     return result.getOrElse(UnifiedSearchResult.empty());
   }
+}
+
+/// Accès typé aux identifiants Xtream de l'abonnement actif (vide si absent).
+extension _XtreamCredentials on Map<String, String?> {
+  String get baseUrl => this['baseUrl'] ?? '';
+  String get username => this['username'] ?? '';
+  String get password => this['password'] ?? '';
 }
