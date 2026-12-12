@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:orbit_3d_flutter/core/navigation/route_meta.dart';
+import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 
 /// Mixin pour gérer le bouton "retour" sur les écrans avec formulaire.
 ///
@@ -87,7 +88,7 @@ mixin FormBackHandler<T extends StatefulWidget> on State<T> {
             },
             child: TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Annuler'),
+              child: Text(AppLocalizations.of(context).cancel),
             ),
           ),
           Focus(
@@ -114,7 +115,7 @@ mixin FormBackHandler<T extends StatefulWidget> on State<T> {
               style: FilledButton.styleFrom(
                 backgroundColor: Theme.of(context).colorScheme.error,
               ),
-              child: const Text('Quitter'),
+              child: Text(AppLocalizations.of(context).profileLeave),
             ),
           ),
         ],

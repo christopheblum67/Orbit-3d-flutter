@@ -47,4 +47,10 @@ class ScreenAwakeManager {
 
   @visibleForTesting
   Future<void> get pending => _pending;
+
+  @visibleForTesting
+  void resetForTest() {
+    _owners.clear();
+    _pending = SynchronousFuture<void>(null);
+  }
 }

@@ -160,7 +160,7 @@ class _WidevineConfigDialogState extends ConsumerState<_WidevineConfigDialog> {
     final hasConfig = widget.initialConfig != null;
     final legacy = ref.watch(legacyWidevineConfigProvider).value;
     return AlertDialog(
-      title: Text('Widevine — ${widget.subscriptionName}'),
+      title: Text(l.widevineTitle(widget.subscriptionName)),
       content: SingleChildScrollView(
         child: Form(
           key: _formKey,

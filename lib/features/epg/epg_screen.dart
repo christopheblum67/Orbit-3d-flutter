@@ -29,6 +29,7 @@ import 'package:orbit_3d_flutter/features/epg/widgets/epg_headbar.dart';
 import 'package:orbit_3d_flutter/features/epg/widgets/epg_timeline_controller.dart';
 import 'package:orbit_3d_flutter/features/epg/widgets/catch_up_screen.dart';
 import 'package:orbit_3d_flutter/features/epg/widgets/epg_preview_header.dart';
+import 'package:orbit_3d_flutter/features/epg/epg_player_launcher.dart';
 import 'package:orbit_3d_flutter/features/player/player_route_data.dart';
 import 'package:orbit_3d_flutter/providers/advanced_settings_provider.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
@@ -408,9 +409,7 @@ class _EpgScreenState extends ConsumerState<EpgScreen> {
                       autofocus: true,
                       onActivate: () {
                         Navigator.pop(sheetContext);
-                        context.push(
-                          '/player',
-                          extra: PlayerRouteData(
+                        openEpgPlayer(context, PlayerRouteData(
                             streamUrl: channel.streamUrl,
                             title: channel.name,
                             channels: channels,
@@ -424,9 +423,7 @@ class _EpgScreenState extends ConsumerState<EpgScreen> {
                         label: Text(l.watchLive),
                         onPressed: () {
                           Navigator.pop(sheetContext);
-                          context.push(
-                            '/player',
-                            extra: PlayerRouteData(
+                          openEpgPlayer(context, PlayerRouteData(
                               streamUrl: channel.streamUrl,
                               title: channel.name,
                               channels: channels,
@@ -473,7 +470,7 @@ class _EpgScreenState extends ConsumerState<EpgScreen> {
                   );
                 },
                 icon: const Icon(Icons.history),
-                label: const Text('Programmes en replay'),
+                label: Text(l.epgReplayPrograms),
               ),
             ],
           ],
@@ -528,9 +525,7 @@ class _EpgScreenState extends ConsumerState<EpgScreen> {
       );
       return;
     }
-    context.push(
-      '/player',
-      extra: PlayerRouteData(
+    openEpgPlayer(context, PlayerRouteData(
         streamUrl: url,
         title: '${program.title} (replay)',
         contentType: PlaybackContentType.replay,
@@ -586,7 +581,7 @@ class _CategoryFilterBar extends StatelessWidget {
           ),
           for (final category in categories)
             _chip(
-              scheme: scheme,
+                scheme: scheme,
               label: category.name,
               count: category.count,
               selected: selected == category.id,
@@ -607,10 +602,20 @@ class _CategoryFilterBar extends StatelessWidget {
     final isDark = scheme.brightness == Brightness.dark;
     final labelled = count > 0 ? '$label ($count)' : label;
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: TvFocus(
+      padding: const EdgeInsets.only(right: 4),
+      child: Builder(builder: (chipContext) => TvFocus(
         onActivate: onTap,
-        child: FilterChip(
+        onFocusChange: (focused) {
+          if (focused) {
+            Scrollable.ensureVisible(
+              chipContext,
+              alignment: 0.5,
+              duration: const Duration(milliseconds: 150),
+            );
+          }
+        },
+        child: ExcludeFocus(
+          child: FilterChip(
           label: Text(labelled),
           selected: selected,
           onSelected: (_) => onTap(),
@@ -630,7 +635,8 @@ class _CategoryFilterBar extends StatelessWidget {
             fontSize: 12,
           ),
         ),
-      ),
+        ),
+      ),),
     );
   }
 }
@@ -862,9 +868,7 @@ class _EpgGrid2DWrapperState extends ConsumerState<_EpgGrid2DWrapper> {
                 ref.read(epgDataCacheProvider).invalidate();
                 final channel = widget.channelObjects
                     .firstWhere((c) => c.name == channelName);
-                context.push(
-                  '/player',
-                  extra: PlayerRouteData(
+                openEpgPlayer(context, PlayerRouteData(
                     streamUrl: channel.streamUrl,
                     title: channel.name,
                     channels: widget.channelObjects,
@@ -1044,9 +1048,7 @@ class _EpgHeadbarSection extends ConsumerWidget {
                 orElse: () => null,
               ),
           onPlay: () {
-            context.push(
-              '/player',
-              extra: PlayerRouteData(
+            openEpgPlayer(context, PlayerRouteData(
                 streamUrl: channel.streamUrl,
                 title: channel.name,
                 channels: channels,
@@ -1110,9 +1112,7 @@ class _EpgHeadbarSection extends ConsumerWidget {
 
     void watch() {
       Navigator.pop(context);
-      context.push(
-        '/player',
-        extra: PlayerRouteData(
+      openEpgPlayer(context, PlayerRouteData(
           streamUrl: channel.streamUrl,
           title: channel.name,
           channels: channels,
@@ -1174,7 +1174,7 @@ class _EpgHeadbarSection extends ConsumerWidget {
               },
               child: FilledButton.icon(
                 icon: const Icon(Icons.play_arrow),
-                label: Text('Regarder ${channel.name}'),
+                label: Text(AppLocalizations.of(context).epgWatchChannel(channel.name)),
                 onPressed: watch,
               ),
             ),

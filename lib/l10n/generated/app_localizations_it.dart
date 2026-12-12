@@ -9,6 +9,48 @@ class AppLocalizationsIt extends AppLocalizations {
   AppLocalizationsIt([String locale = 'it']) : super(locale);
 
   @override
+  String get commonOk => 'OK';
+
+  @override
+  String get commonSkip => 'Salta';
+
+  @override
+  String get commonIgnore => 'Ignora';
+
+  @override
+  String get radioTitle => 'Radio';
+
+  @override
+  String get multiTvTitle => 'Multi TV';
+
+  @override
+  String get playAction => 'Avvia la riproduzione';
+
+  @override
+  String get epgReplayPrograms => 'Programmi in replay';
+
+  @override
+  String epgWatchChannel(String name) {
+    return 'Guarda $name';
+  }
+
+  @override
+  String get m3uVodTitle => 'VOD M3U';
+
+  @override
+  String get m3uSubscriptionRequired => 'Abbonamento M3U richiesto';
+
+  @override
+  String m3uLoadError(String error) {
+    return 'Errore: $error';
+  }
+
+  @override
+  String widevineTitle(String name) {
+    return 'Widevine — $name';
+  }
+
+  @override
   String get castSearching => 'Ricerca di dispositivi Cast…';
 
   @override
@@ -4058,11 +4100,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get epgBack => 'Indietro';
-
-  @override
-  String epgWatchChannel(Object name) {
-    return 'Guarda $name';
-  }
 
   @override
   String get subtitleNoneServedByPanel =>

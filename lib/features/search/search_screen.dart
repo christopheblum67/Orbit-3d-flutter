@@ -816,7 +816,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               width: double.infinity,
               child: FilledButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Fermer'),
+                child: Text(AppLocalizations.of(context).close),
               ),
             ),
           ],

@@ -10,6 +10,7 @@ import 'package:orbit_3d_flutter/core/widgets/orbit_logo_icon.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
 import 'package:orbit_3d_flutter/features/startup/refresh_progress_screen.dart';
 import 'package:orbit_3d_flutter/features/subscriptions/widgets/connection_error_dialog.dart';
+import 'package:orbit_3d_flutter/services/user_friendly_error.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 import 'package:orbit_3d_flutter/models/subscription.dart';
 import 'package:orbit_3d_flutter/providers/subscription_provider.dart';
@@ -332,6 +333,20 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
       }
     }
 
+    final notifier = ref.read(subscriptionsProvider.notifier);
+    final messenger = ScaffoldMessenger.of(context);
+    var deleting = false;
+    Future<void> confirm(BuildContext dialogContext) async {
+      if (deleting) return;
+      deleting = true;
+      Navigator.pop(dialogContext);
+      try {
+        await notifier.deleteSubscription(sub.id);
+      } catch (error) {
+        messenger.showSnackBar(SnackBar(content: Text(userFriendlyError(error))));
+      }
+    }
+
     await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -352,7 +367,7 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
               return KeyEventResult.ignored;
             },
             child: ExcludeFocus(
-              child: TextButton(
+              child: FilledButton.tonal(
                 onPressed: () => Navigator.pop(ctx),
                 child: Text(AppLocalizations.of(ctx).cancel),
               ),
@@ -361,12 +376,7 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
           TvFocus(
             focusNode: confirmFocus,
             autofocus: true,
-            onActivate: () {
-              ref
-                  .read(subscriptionsProvider.notifier)
-                  .deleteSubscription(sub.id);
-              Navigator.pop(ctx);
-            },
+            onActivate: () => confirm(ctx),
             onKeyEvent: (node, event) {
               if (event is KeyDownEvent &&
                   (event.logicalKey == LogicalKeyboardKey.arrowRight ||
@@ -381,12 +391,7 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
                 style: FilledButton.styleFrom(
                   backgroundColor: Theme.of(ctx).colorScheme.error,
                 ),
-                onPressed: () {
-                  ref
-                      .read(subscriptionsProvider.notifier)
-                      .deleteSubscription(sub.id);
-                  Navigator.pop(ctx);
-                },
+                onPressed: () => confirm(ctx),
                 child: Text(AppLocalizations.of(ctx).profileDelete),
               ),
             ),

@@ -1,5 +1,32 @@
 {
     "@@locale":  "es",
+    "commonOk":  "OK",
+    "commonSkip":  "Saltar",
+    "commonIgnore":  "Ignorar",
+    "radioTitle":  "Radio",
+    "multiTvTitle":  "Multi TV",
+    "playAction":  "Iniciar reproducción",
+    "epgReplayPrograms":  "Programas en replay",
+    "epgWatchChannel":  "Ver {name}",
+    "@epgWatchChannel":  {
+        "placeholders":  {
+            "name":  { "type":  "String" }
+        }
+    },
+    "m3uVodTitle":  "VOD M3U",
+    "m3uSubscriptionRequired":  "Suscripción M3U necesaria",
+    "m3uLoadError":  "Error: {error}",
+    "@m3uLoadError":  {
+        "placeholders":  {
+            "error":  { "type":  "String" }
+        }
+    },
+    "widevineTitle":  "Widevine — {name}",
+    "@widevineTitle":  {
+        "placeholders":  {
+            "name":  { "type":  "String" }
+        }
+    },
     "castSearching":  "Buscando dispositivos Cast…",
     "castReceiverNotReady":  "El receptor aún no está listo",
     "castConnectedTo":  "Conectado a {name}",

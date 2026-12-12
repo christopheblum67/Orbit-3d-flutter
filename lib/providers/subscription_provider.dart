@@ -84,11 +84,29 @@ class SubscriptionsNotifier extends Notifier<List<Subscription>> {
 
   Future<void> deleteSubscription(String id) => _serializeMutation(() async {
         await _ensureLoaded();
+        final wasActive = state.any((s) => s.id == id && s.isActive);
         _activationGeneration++;
         await _storage.deleteSubscription(id);
         if (!ref.mounted) return;
-        state = state.where((s) => s.id != id).toList();
+        var remaining = state.where((s) => s.id != id).toList();
+        Subscription? next;
+        if (wasActive && remaining.isNotEmpty) {
+          next = remaining.first.copyWith(isActive: true);
+          await _storage.saveSubscription(next);
+          if (!ref.mounted) return;
+          final promoted = next;
+          remaining = [
+            for (final s in remaining) s.id == promoted.id ? promoted : s,
+          ];
+        }
+        state = remaining;
         ref.invalidate(activeSubscriptionProvider);
+        if (!wasActive) return;
+        if (next != null) {
+          await _onActiveSubscriptionChanged(next);
+        } else {
+          _resetSubscriptionCaches(ref.read(apiServiceProvider));
+        }
       });
 
   Future<void> setActive(String id) => _serializeMutation(() async {
@@ -128,6 +146,20 @@ class SubscriptionsNotifier extends Notifier<List<Subscription>> {
 
   Future<void> _onActiveSubscriptionChanged(Subscription activated) async {
     final api = ref.read(apiServiceProvider);
+    _resetSubscriptionCaches(api);
+    final lastRefresh = await loadLastRefresh(subscriptionId: activated.id);
+    if (!ref.mounted) return;
+    if (ref.read(activeSubscriptionProvider)?.id != activated.id) return;
+    ref
+        .read(lastRefreshTimestampProvider.notifier)
+        .restoreTimestamp(lastRefresh);
+
+    if (activated.type == SubscriptionType.xtream) {
+      unawaited(refreshValidity(activated.id, api: api));
+    }
+  }
+
+  void _resetSubscriptionCaches(ApiService api) {
     api.onSubscriptionChanged();
 
     ref.invalidate(activeSubscriptionProvider);
@@ -153,16 +185,6 @@ class SubscriptionsNotifier extends Notifier<List<Subscription>> {
     // fraîches pour que `_refreshAll` (bouton « Mettre à jour ») soit
     // re-autorisé immédiatement après un changement d'abonnement.
     ref.read(lastRefreshTimestampProvider.notifier).setTimestamp(null);
-    final lastRefresh = await loadLastRefresh(subscriptionId: activated.id);
-    if (!ref.mounted) return;
-    if (ref.read(activeSubscriptionProvider)?.id != activated.id) return;
-    ref
-        .read(lastRefreshTimestampProvider.notifier)
-        .restoreTimestamp(lastRefresh);
-
-    if (activated.type == SubscriptionType.xtream) {
-      unawaited(refreshValidity(activated.id, api: api));
-    }
   }
 
   Future<void> updateTestResult(

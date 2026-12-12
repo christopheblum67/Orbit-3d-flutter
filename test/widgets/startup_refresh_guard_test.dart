@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:orbit_3d_flutter/features/startup/startup_splash_screen.dart';
@@ -85,6 +86,13 @@ class _PendingEpg extends EPGDataCache {
 }
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+            const MethodChannel('orbit/restart'), (_) async => false,
+      );
+  });
   for (final startup in [true, false]) {
     testWidgets(
         'M3U body milestone updates ${startup ? 'startup' : 'manual refresh'}',
@@ -341,7 +349,8 @@ void main() {
       expect(find.text('Profiles'), fresh ? findsOneWidget : findsNothing);
       expect(loads, fresh ? 0 : 1);
       if (!fresh) {
-        await tester.pump(const Duration(seconds: 60));
+        await tester.pump(const Duration(seconds: 61));
+        await tester.pump();
         expect(find.text('Back to home'), findsOneWidget);
         expect(find.text('Check subscription'), findsOneWidget);
         expect(find.text('Profiles'), findsNothing);
@@ -465,7 +474,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('0 %'), findsNothing);
-      await tester.pump(const Duration(seconds: 60));
+      await tester.pump(const Duration(seconds: 61));
+      await tester.pump();
       expect(find.text('Back to home'), findsOneWidget);
       expect(find.text('Check subscription'), findsOneWidget);
       expect(ApiService.bypassCatalogCache, isTrue);

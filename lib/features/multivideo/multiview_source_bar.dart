@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 
 /// Entrée physique de la TV (HDMI 1, etc.).
 class TvInputSource {
@@ -63,7 +64,7 @@ class SlotSourceBar extends StatelessWidget {
             padding: const EdgeInsets.only(right: 8),
             child: ChoiceChip(
               avatar: const Icon(Icons.cast_connected, size: 18),
-              label: const Text('Orbit IPTV'),
+              label: Text(AppLocalizations.of(context).appTitle),
               selected: url != null && !isInput,
               onSelected: (_) => onPickIptv(),
             ),

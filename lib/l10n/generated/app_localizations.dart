@@ -106,6 +106,78 @@ abstract class AppLocalizations {
     Locale('it')
   ];
 
+  /// No description provided for @commonOk.
+  ///
+  /// In fr, this message translates to:
+  /// **'OK'**
+  String get commonOk;
+
+  /// No description provided for @commonSkip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Passer'**
+  String get commonSkip;
+
+  /// No description provided for @commonIgnore.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ignorer'**
+  String get commonIgnore;
+
+  /// No description provided for @radioTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Radio'**
+  String get radioTitle;
+
+  /// No description provided for @multiTvTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Multi TV'**
+  String get multiTvTitle;
+
+  /// No description provided for @playAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lancer la lecture'**
+  String get playAction;
+
+  /// No description provided for @epgReplayPrograms.
+  ///
+  /// In fr, this message translates to:
+  /// **'Programmes en replay'**
+  String get epgReplayPrograms;
+
+  /// No description provided for @epgWatchChannel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Regarder {name}'**
+  String epgWatchChannel(String name);
+
+  /// No description provided for @m3uVodTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'VOD M3U'**
+  String get m3uVodTitle;
+
+  /// No description provided for @m3uSubscriptionRequired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Abonnement M3U requis'**
+  String get m3uSubscriptionRequired;
+
+  /// No description provided for @m3uLoadError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Erreur : {error}'**
+  String m3uLoadError(String error);
+
+  /// No description provided for @widevineTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Widevine — {name}'**
+  String widevineTitle(String name);
+
   /// No description provided for @castSearching.
   ///
   /// In fr, this message translates to:
@@ -7143,12 +7215,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Retour'**
   String get epgBack;
-
-  /// No description provided for @epgWatchChannel.
-  ///
-  /// In fr, this message translates to:
-  /// **'Regarder {name}'**
-  String epgWatchChannel(Object name);
 
   /// No description provided for @subtitleNoneServedByPanel.
   ///

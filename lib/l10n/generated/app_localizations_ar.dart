@@ -9,6 +9,48 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get commonOk => 'موافق';
+
+  @override
+  String get commonSkip => 'تخطي';
+
+  @override
+  String get commonIgnore => 'تجاهل';
+
+  @override
+  String get radioTitle => 'الراديو';
+
+  @override
+  String get multiTvTitle => 'تلفاز متعدد';
+
+  @override
+  String get playAction => 'بدء التشغيل';
+
+  @override
+  String get epgReplayPrograms => 'برامج الإعادة';
+
+  @override
+  String epgWatchChannel(String name) {
+    return 'شاهد $name';
+  }
+
+  @override
+  String get m3uVodTitle => 'VOD M3U';
+
+  @override
+  String get m3uSubscriptionRequired => 'اشتراك M3U مطلوب';
+
+  @override
+  String m3uLoadError(String error) {
+    return 'خطأ: $error';
+  }
+
+  @override
+  String widevineTitle(String name) {
+    return 'Widevine — $name';
+  }
+
+  @override
   String get castSearching => 'جارٍ البحث عن أجهزة Cast…';
 
   @override
@@ -3937,11 +3979,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get epgBack => 'رجوع';
-
-  @override
-  String epgWatchChannel(Object name) {
-    return 'شاهد $name';
-  }
 
   @override
   String get subtitleNoneServedByPanel =>

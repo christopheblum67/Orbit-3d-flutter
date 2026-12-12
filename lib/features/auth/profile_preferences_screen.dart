@@ -228,7 +228,7 @@ class _ProfilePreferencesScreenState
             },
             child: SwitchListTile(
               secondary: const Icon(Icons.grid_view_rounded),
-              title: const Text('Multi TV'),
+              title: Text(l.multiTvTitle),
               subtitle: Text(l.preferenceMultiTvHelp),
               value: profile?.multiTvEnabled ?? true,
               onChanged: profile == null ? null : setMultiTv,

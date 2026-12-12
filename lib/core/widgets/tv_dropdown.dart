@@ -206,6 +206,7 @@ class _TvDropdownState<T> extends State<TvDropdown<T>> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    if (widget.items.isEmpty) return const SizedBox.shrink();
     final selectedItem = widget.items.firstWhere(
       (item) => item.value == widget.value,
       orElse: () => widget.items.first,

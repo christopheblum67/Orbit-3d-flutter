@@ -933,7 +933,7 @@ class _SubscriptionCreationDialogState
             children: [
               TextButton(
                 onPressed: _saving ? null : widget.onCancel,
-                child: const Text('Annuler'),
+                child: Text(AppLocalizations.of(context).cancel),
               ),
               const SizedBox(width: 12),
               FilledButton(
@@ -1184,7 +1184,7 @@ class _CategoryFiltersDialogState
                   onActivate: widget.onSkip,
                   child: TextButton(
                     onPressed: widget.onSkip,
-                    child: const Text('Ignorer'),
+                    child: Text(AppLocalizations.of(context).commonIgnore),
                   ),
                 ),
               ),
@@ -1194,7 +1194,7 @@ class _CategoryFiltersDialogState
                   onActivate: widget.onSaved,
                   child: FilledButton(
                     onPressed: widget.onSaved,
-                    child: const Text('Enregistrer'),
+                    child: Text(AppLocalizations.of(context).profileSaveAction),
                   ),
                 ),
               ),

@@ -14,6 +14,7 @@ import 'package:orbit_3d_flutter/models/subscription.dart';
 import 'package:orbit_3d_flutter/providers/advanced_settings_provider.dart';
 import 'package:orbit_3d_flutter/providers/favorites_provider.dart';
 import 'package:orbit_3d_flutter/providers/recently_watched_provider.dart';
+import 'package:orbit_3d_flutter/features/epg/epg_player_launcher.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
 import 'package:orbit_3d_flutter/services/api_service.dart';
 
@@ -38,6 +39,7 @@ class _Api extends ApiService {
 }
 
 void main() {
+  setUp(resetEpgPlayerLockForTest);
   final channel = Channel(
     id: '1',
     name: 'Test TV',
@@ -185,7 +187,7 @@ void main() {
       (tester) async {
     await open(tester);
     await selectProgram(tester);
-    await tester.tap(find.text('Programmes en replay'));
+    await tester.tap(find.text('Replay programs'));
     await tester.pumpAndSettle();
     expect(find.byType(CatchUpScreen), findsOneWidget);
     await tester.tap(find.byIcon(Icons.replay).last);

@@ -11,6 +11,7 @@ import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 import 'package:orbit_3d_flutter/services/user_friendly_error.dart';
 import 'package:orbit_3d_flutter/core/widgets/cached_image.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_loading_cinematic.dart';
+import 'package:orbit_3d_flutter/features/epg/epg_player_launcher.dart';
 import 'package:orbit_3d_flutter/features/player/player_route_data.dart';
 import 'package:orbit_3d_flutter/providers/advanced_settings_provider.dart';
 
@@ -275,9 +276,7 @@ class _CatchUpContentState extends ConsumerState<_CatchUpContent> {
     }
 
     if (!context.mounted) return;
-    context.push(
-      '/player',
-      extra: PlayerRouteData(
+    openEpgPlayer(context, PlayerRouteData(
         streamUrl: url,
         title: '${program.title} (replay)',
         contentType: PlaybackContentType.replay,

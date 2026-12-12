@@ -1,5 +1,32 @@
 {
     "@@locale":  "de",
+    "commonOk":  "OK",
+    "commonSkip":  "Überspringen",
+    "commonIgnore":  "Ignorieren",
+    "radioTitle":  "Radio",
+    "multiTvTitle":  "Multi-TV",
+    "playAction":  "Wiedergabe starten",
+    "epgReplayPrograms":  "Replay-Programme",
+    "epgWatchChannel":  "{name} ansehen",
+    "@epgWatchChannel":  {
+        "placeholders":  {
+            "name":  { "type":  "String" }
+        }
+    },
+    "m3uVodTitle":  "M3U-VOD",
+    "m3uSubscriptionRequired":  "M3U-Abonnement erforderlich",
+    "m3uLoadError":  "Fehler: {error}",
+    "@m3uLoadError":  {
+        "placeholders":  {
+            "error":  { "type":  "String" }
+        }
+    },
+    "widevineTitle":  "Widevine — {name}",
+    "@widevineTitle":  {
+        "placeholders":  {
+            "name":  { "type":  "String" }
+        }
+    },
     "castSearching":  "Suche nach Cast-Geräten…",
     "castReceiverNotReady":  "Empfänger ist noch nicht bereit",
     "castConnectedTo":  "Mit {name} verbunden",

@@ -319,7 +319,7 @@ extension _RecoveryActions on _CloudProfileRecoveryScreenState {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('OK'),
+              child: Text(AppLocalizations.of(context).commonOk),
             ),
           ],
         ),

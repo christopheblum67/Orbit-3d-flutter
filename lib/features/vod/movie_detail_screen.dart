@@ -635,7 +635,7 @@ class _MovieDetailContent extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: 20),
-                  Text('Synopsis',
+                  Text(l.browseSynopsis,
                       style: textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.w700),),
                   const SizedBox(height: 8),

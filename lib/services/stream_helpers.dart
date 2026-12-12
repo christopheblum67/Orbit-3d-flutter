@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:orbit_3d_flutter/core/utils/safe_async.dart';
 
 Future<void> _probeTail = Future<void>.value();
@@ -15,6 +16,12 @@ void releasePlayerSession() {
 }
 
 Future<void> waitForProbesIdle() => _probeTail;
+
+@visibleForTesting
+void resetProbeStateForTest() {
+  _probeTail = SynchronousFuture<void>(null);
+  _playerSessions = 0;
+}
 
 /// Exécute les sondes de pistes (contrôleur vidéo temporaire) l'une après
 /// l'autre, et seulement si aucun lecteur n'est ouvert ([fallback] sinon).

@@ -407,7 +407,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen>
                             }
                           },
                     icon: const Icon(Icons.save_outlined),
-                    label: const Text('Enregistrer'),
+                    label: Text(l.profileSaveAction),
                   ),
                   const SizedBox(height: 24),
                 ],

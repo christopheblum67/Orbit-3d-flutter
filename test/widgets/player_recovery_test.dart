@@ -1,4 +1,6 @@
 import 'package:orbit_3d_flutter/l10n/app_delegates.dart';
+import 'package:orbit_3d_flutter/services/stream_helpers.dart';
+import 'package:orbit_3d_flutter/core/services/screen_awake_manager.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -207,6 +209,10 @@ class _VideoPlatform extends VideoPlayerPlatform {
 }
 
 void main() {
+  setUp(() {
+    resetProbeStateForTest();
+    ScreenAwakeManager.instance.resetForTest();
+  });
   for (final type in PlaybackContentType.values) {
     testWidgets('stream details hide the ${type.name} footer', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
@@ -419,35 +425,37 @@ void main() {
     });
   }
 
+  // Le relais local n'est utilise que pour les flux proteges (en-tetes
+  // fournis) ; sans en-tetes le flux est lu en direct.
   for (final config in [
     (
-      enabled: false,
       type: PlaybackContentType.vod,
       url: 'https://example.test/video.mp4?secret=abc',
+      headers: null,
       proxied: false
     ),
     (
-      enabled: true,
       type: PlaybackContentType.vod,
       url: 'https://example.test/video.mp4?secret=abc',
+      headers: {'X-Token': 'abc'},
       proxied: true
     ),
     (
-      enabled: true,
       type: PlaybackContentType.series,
       url: 'https://example.test/video.mp4?secret=abc',
+      headers: {'X-Token': 'abc'},
       proxied: true
     ),
     (
-      enabled: true,
       type: PlaybackContentType.live,
       url: 'https://example.test/video.mp4?secret=abc',
+      headers: null,
       proxied: false
     ),
     (
-      enabled: true,
       type: PlaybackContentType.vod,
       url: 'https://example.test/video.mpd',
+      headers: null,
       proxied: false
     ),
   ]) {
@@ -492,9 +500,6 @@ void main() {
         activeSubscriptionProvider.overrideWithValue(null),
       ],);
       addTearDown(container.dispose);
-      await container
-          .read(advancedSettingsProvider.notifier)
-          .setLocalVideoProxy(config.enabled);
       await tester.runAsync(() async {
         await tester.pumpWidget(UncontrolledProviderScope(
           container: container,
@@ -505,6 +510,7 @@ void main() {
             home: PlayerScreen(
               streamUrl: config.url,
               contentType: config.type,
+              headers: config.headers,
             ),
           ),
         ),);

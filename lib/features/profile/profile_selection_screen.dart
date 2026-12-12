@@ -11,6 +11,7 @@ import 'package:orbit_3d_flutter/features/profile/pin_pad_screen.dart';
 import 'package:orbit_3d_flutter/models/subscription.dart';
 import 'package:orbit_3d_flutter/models/user_profile.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
+import 'package:orbit_3d_flutter/services/user_friendly_error.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 
 /// Sprint 2 — Sélecteur de profil :
@@ -154,24 +155,35 @@ class _ProfileSelectionScreenState
       return;
     }
     if (!await _authorize(profile) || !mounted) return;
-    showDialog<void>(
+    final storage = ref.read(storageServiceProvider);
+    final currentProfile = ref.read(currentProfileProvider.notifier);
+    final profileType = ref.read(profileTypeProvider.notifier);
+    final messenger = ScaffoldMessenger.of(context);
+    var deleting = false;
+    Future<void> deleteProfile(BuildContext dialogContext) async {
+      if (deleting) return;
+      deleting = true;
+      Navigator.of(dialogContext).pop();
+      try {
+        await storage.deleteProfile(profile.id);
+        if (profile.id == storage.getSetting('last_profile_id')) {
+          await storage.setSetting('last_profile_id', null);
+        }
+        if (ref.read(currentProfileProvider)?.id == profile.id) {
+          currentProfile.setUserProfile(null);
+          profileType.clear();
+        }
+      } catch (error) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(userFriendlyError(error))),
+        );
+      }
+      if (mounted) ref.invalidate(profilesProvider);
+    }
+
+    await showDialog<void>(
       context: context,
       builder: (dialogContext) {
-        Future<void> deleteProfile() async {
-          Navigator.of(dialogContext).pop();
-          final storage = ref.read(storageServiceProvider);
-          await storage.deleteProfile(profile.id);
-          if (profile.id == storage.getSetting('last_profile_id')) {
-            await storage.setSetting('last_profile_id', null);
-          }
-          final current = ref.read(currentProfileProvider);
-          if (current?.id == profile.id) {
-            ref.read(currentProfileProvider.notifier).setUserProfile(null);
-            ref.read(profileTypeProvider.notifier).clear();
-          }
-          ref.invalidate(profilesProvider);
-        }
-
         return AlertDialog(
           title: Text(l.deleteProfileConfirm),
           content: Text(l.profileDeleteBody(profile.firstName)),
@@ -179,20 +191,23 @@ class _ProfileSelectionScreenState
             TvFocus(
               autofocus: true,
               onActivate: () => Navigator.of(dialogContext).pop(),
-              child: TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: Text(l.cancel),
+              child: ExcludeFocus(
+                child: FilledButton.tonal(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: Text(l.cancel),
+                ),
               ),
             ),
             TvFocus(
-              onActivate: deleteProfile,
-              child: FilledButton.tonal(
-                style: FilledButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.errorContainer,
-                  foregroundColor: Theme.of(context).colorScheme.onErrorContainer,
+              onActivate: () => deleteProfile(dialogContext),
+              child: ExcludeFocus(
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                  ),
+                  onPressed: () => deleteProfile(dialogContext),
+                  child: Text(l.profileDelete),
                 ),
-                onPressed: deleteProfile,
-                child: Text(l.profileDelete),
               ),
             ),
           ],

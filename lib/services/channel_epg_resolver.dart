@@ -62,7 +62,16 @@ class ChannelEpgResolver {
         break;
       }
     }
-    await sources.loadFull();
+    // Zapping : un guide global lent ne doit pas bloquer la barre du lecteur
+    // sur « programme en cours de chargement » ; le repli court prend le relais.
+    if (allowNetworkFallback) {
+      await sources.loadFull().timeout(
+        const Duration(seconds: 4),
+        onTimeout: () {},
+      );
+    } else {
+      await sources.loadFull();
+    }
 
     final candidates = channel == null
         ? <String>[channelId]

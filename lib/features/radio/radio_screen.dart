@@ -36,7 +36,7 @@ class _RadioScreenState extends ConsumerState<RadioScreen> {
                 onPressed: () => context.pop(),
               )
             : null,
-        title: const Text('Radio'),
+        title: Text(l.radioTitle),
       ),
       body: radiosAsync.when(
         data: (radios) {

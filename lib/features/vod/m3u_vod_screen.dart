@@ -36,8 +36,8 @@ class _M3uVodScreenState extends ConsumerState<M3uVodScreen> {
     // Pour M3U uniquement
     if (sub == null || sub.type != SubscriptionType.m3u) {
       return Scaffold(
-        appBar: AppBar(title: const Text('VOD M3U')),
-        body: const Center(child: Text('Abonnement M3U requis')),
+        appBar: AppBar(title: Text(AppLocalizations.of(context).m3uVodTitle)),
+        body: Center(child: Text(AppLocalizations.of(context).m3uSubscriptionRequired)),
       );
     }
 
@@ -83,7 +83,7 @@ class _M3uVodScreenState extends ConsumerState<M3uVodScreen> {
                 onPressed: () => context.pop(),
               )
             : null,
-        title: const Text('VOD M3U'),
+        title: Text(AppLocalizations.of(context).m3uVodTitle),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(48),
           child: TvFocus(
@@ -110,7 +110,7 @@ class _M3uVodScreenState extends ConsumerState<M3uVodScreen> {
       ),
       body: vodAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, st) => Center(child: Text('Erreur: $e')),
+        error: (e, st) => Center(child: Text(AppLocalizations.of(context).m3uLoadError('$e'))),
         data: (_) {
           if (currentList.isEmpty) {
             return Center(
@@ -431,7 +431,7 @@ class M3uVodDetailScreen extends ConsumerWidget {
                         width: double.infinity,
                         child: FilledButton.icon(
                           icon: const Icon(Icons.play_arrow_rounded),
-                          label: const Text('Lancer la lecture'),
+                          label: Text(AppLocalizations.of(context).playAction),
                           onPressed: () => _playChannel(context, channel),
                           style: FilledButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 16),

@@ -1,5 +1,32 @@
 {
     "@@locale":  "it",
+    "commonOk":  "OK",
+    "commonSkip":  "Salta",
+    "commonIgnore":  "Ignora",
+    "radioTitle":  "Radio",
+    "multiTvTitle":  "Multi TV",
+    "playAction":  "Avvia la riproduzione",
+    "epgReplayPrograms":  "Programmi in replay",
+    "epgWatchChannel":  "Guarda {name}",
+    "@epgWatchChannel":  {
+        "placeholders":  {
+            "name":  { "type":  "String" }
+        }
+    },
+    "m3uVodTitle":  "VOD M3U",
+    "m3uSubscriptionRequired":  "Abbonamento M3U richiesto",
+    "m3uLoadError":  "Errore: {error}",
+    "@m3uLoadError":  {
+        "placeholders":  {
+            "error":  { "type":  "String" }
+        }
+    },
+    "widevineTitle":  "Widevine — {name}",
+    "@widevineTitle":  {
+        "placeholders":  {
+            "name":  { "type":  "String" }
+        }
+    },
     "castSearching":  "Ricerca di dispositivi Cast…",
     "castReceiverNotReady":  "Il ricevitore non è ancora pronto",
     "castConnectedTo":  "Connesso a {name}",

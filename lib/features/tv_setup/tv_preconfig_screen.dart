@@ -200,7 +200,7 @@ class _TvPreconfigScreenState extends ConsumerState<TvPreconfigScreen> {
                     child: OutlinedButton.icon(
                       onPressed: _skip,
                       icon: const Icon(Icons.skip_next_rounded),
-                      label: const Text('Passer'),
+                      label: Text(AppLocalizations.of(context).commonSkip),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 24,

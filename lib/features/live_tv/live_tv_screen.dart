@@ -58,7 +58,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
   /// Vrai tant que le lecteur plein écran recouvre cette route : l'aperçu live
   /// reste monté dessous et doublerait sinon le flux (et le son).
   bool _playerOpen = false;
-  String? _focusChannelId;
+  String? _gridFocusId;
   int _focusNonce = 0;
   final TextEditingController _searchController = TextEditingController();
   String _search = '';
@@ -216,15 +216,8 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                       orElse: () => categoryGroups.first,
                     )
                     .name;
-                final focusId = _focusChannelId;
-                if (focusId != null) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    _focusChannelId = null;
-                  });
-                }
                 return ChannelBrowseView(
                   key: ValueKey('browse-$_focusNonce'),
-                  focusChannelId: focusId,
                   channels: visibleChannels,
                   selected: visibleChannels.any((c) => c.id == selected.id)
                       ? selected
@@ -243,6 +236,12 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                 );
               }
 
+              final gridFocusId = _gridFocusId;
+              if (gridFocusId != null) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  _gridFocusId = null;
+                });
+              }
               final query = _search.trim().toLowerCase();
               final filteredChannels = query.isEmpty
                   ? visibleChannels
@@ -256,7 +255,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                     CategoriesRail(
                       categories: categoryGroups,
                       selectedId: _selectedGroup,
-                      focusSelectedOnMount:
+                      focusSelectedOnMount: _gridFocusId == null &&
                           ref.read(tvModeNotifierProvider).enabled,
                       onSelected: (id) => setState(() {
                         _selectedGroup = id;
@@ -290,7 +289,20 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                                 )
                               : DirectionalFocusBoundary(
                                   lockedAxis: Axis.vertical,
-                                  child: GridView.builder(
+                                  child: LayoutBuilder(
+                                    builder: (context, box) => GridView.builder(
+                                    key: ValueKey('grid-$_focusNonce'),
+                                    controller: gridFocusId == null
+                                        ? null
+                                        : ScrollController(
+                                            initialScrollOffset: _gridOffsetFor(
+                                              filteredChannels.indexWhere(
+                                                (c) => c.id == gridFocusId,
+                                              ),
+                                              box.maxWidth,
+                                              context.isTv,
+                                            ),
+                                          ),
                                     padding: channelGridPadding,
                                     // Delegate partagé avec le Replay : même tuile, même
                                     // taille sur les deux écrans.
@@ -312,11 +324,13 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                                           subtitle: channel.groupLabel,
                                           streamUrl: channel.streamUrl,
                                         ),
+                                        autofocus: channel.id == gridFocusId,
                                         onTap: () => _openChannel(channel),
                                         onFocus: () =>
                                             unawaited(_prewarm(channel)),
                                       );
                                     },
+                                  ),
                                   ),
                                 ),
                         ),
@@ -361,6 +375,19 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
         ),
     ];
     return categories;
+  }
+
+  /// Décalage de défilement approximatif pour amener la rangée de [index] dans
+  /// la zone construite, afin que son focus automatique puisse s'appliquer.
+  double _gridOffsetFor(int index, double width, bool isTv) {
+    if (index < 0) return 0;
+    final inner = width - 16;
+    final cols = isTv ? 5 : (inner / 133).ceil().clamp(1, 100);
+    final spacing = isTv ? 20.0 : 8.0;
+    final tileW = (inner - spacing * (cols - 1)) / cols;
+    final rowH = tileW / 0.67 + spacing;
+    final row = index ~/ cols;
+    return row > 1 ? (row - 1) * rowH : 0;
   }
 
   /// Ferme la vue de navigation et revient à la grille.
@@ -523,9 +550,11 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
       _playerOpen = false;
       if (last != null) {
         _selectedGroup = grouped ? lastGroup : '';
-        _browsingChannel = last;
-        _browsingSelected = last;
-        _focusChannelId = last.id;
+        // Retour sur la grille, dans la bonne catégorie, avec le focus sur
+        // la dernière chaîne regardée.
+        _browsingChannel = null;
+        _browsingSelected = null;
+        _gridFocusId = last.id;
         _focusNonce++;
       }
     });

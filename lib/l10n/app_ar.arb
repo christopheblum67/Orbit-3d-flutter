@@ -1,5 +1,32 @@
 {
     "@@locale":  "ar",
+    "commonOk":  "موافق",
+    "commonSkip":  "تخطي",
+    "commonIgnore":  "تجاهل",
+    "radioTitle":  "الراديو",
+    "multiTvTitle":  "تلفاز متعدد",
+    "playAction":  "بدء التشغيل",
+    "epgReplayPrograms":  "برامج الإعادة",
+    "epgWatchChannel":  "شاهد {name}",
+    "@epgWatchChannel":  {
+        "placeholders":  {
+            "name":  { "type":  "String" }
+        }
+    },
+    "m3uVodTitle":  "VOD M3U",
+    "m3uSubscriptionRequired":  "اشتراك M3U مطلوب",
+    "m3uLoadError":  "خطأ: {error}",
+    "@m3uLoadError":  {
+        "placeholders":  {
+            "error":  { "type":  "String" }
+        }
+    },
+    "widevineTitle":  "Widevine — {name}",
+    "@widevineTitle":  {
+        "placeholders":  {
+            "name":  { "type":  "String" }
+        }
+    },
     "castSearching":  "جارٍ البحث عن أجهزة Cast…",
     "castReceiverNotReady":  "جهاز الاستقبال غير جاهز بعد",
     "castConnectedTo":  "متصل بـ {name}",
