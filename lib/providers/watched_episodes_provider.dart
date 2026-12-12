@@ -35,6 +35,7 @@ class WatchedEpisodesNotifier
   void _load() {
     final profile = ref.read(currentProfileProvider);
     if (profile == null) {
+      _loadCallGen++;
       state = const {};
       return;
     }

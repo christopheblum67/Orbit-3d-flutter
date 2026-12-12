@@ -27,16 +27,24 @@ class RecentlyWatchedNotifier extends Notifier<Map<String, RecentEntry>> {
   void _load() {
     final profile = ref.read(currentProfileProvider);
     if (profile == null) {
+      _loadGen++;
       state = const {};
       return;
     }
     _loadForProfile(profile.id);
   }
 
+  int _loadGen = 0;
+
   Future<void> _loadForProfile(String profileId) async {
+    final gen = ++_loadGen;
     final service = ref.read(recentlyWatchedServiceProvider);
     final entries = await service.loadForProfile(profileId);
-    if (!ref.mounted) return;
+    if (!ref.mounted ||
+        gen != _loadGen ||
+        ref.read(currentProfileProvider)?.id != profileId) {
+      return;
+    }
     state = {for (final e in entries) e.key: e};
     if (entries.isNotEmpty) {
       _lastWatchedAt = entries
