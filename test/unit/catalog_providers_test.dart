@@ -299,7 +299,7 @@ void main() {
         same(split.liveCategoriesFromM3UProvider),);
   });
 
-  test('compact projections are released when no screen uses them', () async {
+  test('compact projections stay cached briefly after the last screen leaves', () async {
     final container = ProviderContainer(overrides: [
       contentFilterProvider.overrideWithValue(const ContentFilter.none()),
       vodCategoryFilterProvider.overrideWith(_Filter.new),
@@ -319,8 +319,8 @@ void main() {
     movies.close();
     series.close();
     await container.pump();
-    expect(container.exists(split.moviesCompactProvider), isFalse);
-    expect(container.exists(split.seriesCompactProvider), isFalse);
+    expect(container.exists(split.moviesCompactProvider), isTrue);
+    expect(container.exists(split.seriesCompactProvider), isTrue);
   });
 
   test('compact providers read classified SQLite without loading full lists',

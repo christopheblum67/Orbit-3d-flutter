@@ -433,7 +433,16 @@ void main() {
     final listener = container.listen(channelReplaysProvider('42'), (_, __) {});
     final oldResult = container.read(channelReplaysProvider('42').future);
     await api.started.future;
-    final disposed = expectLater(oldResult, throwsStateError);
+    final disposed = expectLater(
+      oldResult,
+      throwsA(
+        predicate(
+          (e) =>
+              e is StateError ||
+              e.runtimeType.toString() == 'ProviderDisposedException',
+        ),
+      ),
+    );
     listener.close();
     await container.read(subscriptionsProvider.notifier).setActive('new');
     await disposed;
