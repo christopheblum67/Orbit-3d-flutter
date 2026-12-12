@@ -283,13 +283,13 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
     required IconData icon,
     required String title,
     required List<MediaCategory> categories,
-    required List<dynamic> items,
+    required List<Object> items,
     required bool isSeries,
-    required List<dynamic> allItems,
+    required List<Object> allItems,
   }) {
     final l = AppLocalizations.of(context);
     final scorer = ref.watch(profileAffinityScorerProvider);
-    final List<dynamic> visible;
+    final List<Object> visible;
     if (_selectedSortMode == SortMode.affinity ||
         _selectedSortMode == SortMode.affinityAsc) {
       // Tri par affinité : on réutilise le score de la tuile (même tuile, même
@@ -300,7 +300,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
       } else {
         final descending = _selectedSortMode != SortMode.affinityAsc;
         final tmdb = ref.read(tmdbAffinityServiceProvider);
-        final ordered = sortByAffinityDesc<dynamic>(
+        final ordered = sortByAffinityDesc<Object>(
           items,
           descending: descending,
           score: (e) =>
@@ -327,12 +327,12 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
           libraryManager.applySort(mediaItems, _selectedSortMode);
       final capped = sortedItems.take(kBrowseGridCap).toList();
 
-      final byId = <String, dynamic>{
+      final byId = <String, Object>{
         for (final e in items)
-          if (e.id.isNotEmpty) e.id: e,
+          if (_idOf(e).isNotEmpty) _idOf(e): e,
       };
       visible =
-          capped.map<dynamic>((item) => byId[item.id] ?? items.first).toList();
+          capped.map<Object>((item) => byId[item.id] ?? items.first).toList();
     }
 
     final contentType = isSeries ? ContentType.series : ContentType.vod;
@@ -345,7 +345,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
     final visibleAllItems = hidden.isEmpty
         ? allItems
         : allItems
-            .where((e) => !hidden.contains(e.categoryId as String))
+            .where((e) => !hidden.contains(_categoryIdOf(e)))
             .toList(growable: false);
     final visibleCategories =
         categories.where((c) => !hidden.contains(c.id)).toList(growable: false);
@@ -366,18 +366,18 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
       MediaCategory(
         id: 'fav',
         name: l.favorites,
-        count: visibleAllItems.where((e) => favIds.contains(e.id)).length,
+        count: visibleAllItems.where((e) => favIds.contains(_idOf(e))).length,
       ),
       MediaCategory(
         id: 'recent',
         name: l.recentlyWatched,
-        count: visibleAllItems.where((e) => recentIds.contains(e.id)).length,
+        count: visibleAllItems.where((e) => recentIds.contains(_idOf(e))).length,
       ),
       ...visibleCategories,
     ];
 
     final indexById = <String, int>{
-      for (var i = 0; i < visible.length; i++) visible[i].id as String: i,
+      for (var i = 0; i < visible.length; i++) _idOf(visible[i]): i,
     };
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -441,7 +441,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
                                     visible[index],
                                     isSeries,
                                     scorer,
-                                    key: ValueKey(visible[index].id as String),
+                                    key: ValueKey(_idOf(visible[index])),
                                   ),
                                   childCount: visible.length,
                                   findChildIndexCallback: (key) =>
@@ -467,7 +467,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
     );
   }
 
-  MediaItem _toMediaItem(dynamic e, {required bool isSeries}) {
+  MediaItem _toMediaItem(Object e, {required bool isSeries}) {
     // Les écrans de navigation travaillent désormais sur les modèles compacts
     // ([MovieCompact] / [SeriesCompact]) : l'URL de stream est reconstruite
     // à la volée par le modèle complet, absent ici par économie de RAM.
@@ -525,7 +525,23 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
     );
   }
 
-  String _titleOf(dynamic item) {
+  String _idOf(Object item) {
+    if (item is MovieCompact) return item.id;
+    if (item is SeriesCompact) return item.id;
+    if (item is Series) return item.id;
+    if (item is Movie) return item.id;
+    return '';
+  }
+
+  String _categoryIdOf(Object item) {
+    if (item is MovieCompact) return item.categoryId;
+    if (item is SeriesCompact) return item.categoryId;
+    if (item is Series) return item.categoryId;
+    if (item is Movie) return item.categoryId;
+    return '';
+  }
+
+  String _titleOf(Object item) {
     if (item is MovieCompact) return item.title;
     if (item is SeriesCompact) return item.title;
     if (item is Series) return item.title;
@@ -533,7 +549,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
     return '';
   }
 
-  String _posterOf(dynamic item) {
+  String _posterOf(Object item) {
     if (item is MovieCompact) return item.posterUrl;
     if (item is SeriesCompact) return item.coverUrl;
     if (item is Series) return item.coverUrl;
@@ -541,7 +557,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
     return '';
   }
 
-  int _yearOf(dynamic item) {
+  int _yearOf(Object item) {
     if (item is MovieCompact) return item.year;
     if (item is SeriesCompact) return item.year;
     if (item is Series) return item.year;
@@ -549,7 +565,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
     return 0;
   }
 
-  String _genreOf(dynamic item) {
+  String _genreOf(Object item) {
     if (item is MovieCompact) return item.genre;
     if (item is SeriesCompact) return item.genre;
     if (item is Series) return item.genre;
@@ -557,7 +573,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
     return '';
   }
 
-  double _ratingOf(dynamic item) {
+  double _ratingOf(Object item) {
     if (item is MovieCompact) return item.rating;
     if (item is SeriesCompact) return item.rating;
     if (item is Series) return item.rating;
@@ -565,7 +581,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
     return 0.0;
   }
 
-  String _pegiLabelOf(dynamic item) {
+  String _pegiLabelOf(Object item) {
     if (item is SeriesCompact) return item.pegiLabel ?? '';
     if (item is MovieCompact) return item.pegiLabel ?? '';
     if (item is Series) return item.pegiLabel ?? '';
@@ -573,7 +589,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
     return '';
   }
 
-  bool _isNewOf(dynamic item) {
+  bool _isNewOf(Object item) {
     if (item is SeriesCompact) return item.isNew;
     if (item is MovieCompact) return item.isNew;
     if (item is Series) return item.isNew;
@@ -584,14 +600,14 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
   /// Même score pour le tri et les badges.
   int? _affinityPercentForWith(
     ProfileAffinityScorer scorer,
-    dynamic item,
+    Object item,
     bool isSeries,
   ) {
     final reco = _recommendationFor(item, isSeries);
     return reco == null ? null : scorer.percentFor(reco);
   }
 
-  Recommendation? _recommendationFor(dynamic item, bool isSeries) {
+  Recommendation? _recommendationFor(Object item, bool isSeries) {
     if (item is Movie) {
       return Recommendation(kind: RecommendationKind.movie, movie: item);
     }
@@ -606,7 +622,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
     final rawRating = _ratingOf(item);
     return Recommendation.fromMetadata(
       kind: isSeries ? RecommendationKind.series : RecommendationKind.movie,
-      id: item.id as String,
+      id: _idOf(item),
       title: title,
       year: _yearOf(item),
       genre: _genreOf(item),
@@ -615,7 +631,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
   }
 
   Widget _buildCard(
-    dynamic item,
+    Object item,
     bool isSeries,
     ProfileAffinityScorer? scorer, {
     Key? key,
@@ -630,13 +646,13 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
     void onOpen() {
       if (isSeries) {
         context.push(
-          '/series/detail?id=${Uri.encodeComponent(item.id)}'
+          '/series/detail?id=${Uri.encodeComponent(_idOf(item))}'
           '&title=${Uri.encodeComponent(_titleOf(item))}',
         );
       } else {
         // Modèle compact : on passe l'identifiant, l'écran de détail recharge
         // la fiche complète (et l'URL de stream) depuis le panel.
-        context.push('/vod/detail?id=${Uri.encodeComponent(item.id)}');
+        context.push('/vod/detail?id=${Uri.encodeComponent(_idOf(item))}');
       }
     }
 
@@ -652,7 +668,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
           ref,
           FavoriteEntry(
             type: type,
-            id: item.id,
+            id: _idOf(item),
             title: title,
             posterUrl: poster,
             subtitle: year > 0 ? '$year' : genre,
@@ -660,11 +676,11 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
         );
         return;
       }
-      final wasFavorite = notifier.isFavorite(type, item.id);
+      final wasFavorite = notifier.isFavorite(type, _idOf(item));
       notifier.toggle(
         FavoriteEntry(
           type: type,
-          id: item.id,
+          id: _idOf(item),
           title: title,
           posterUrl: poster,
           subtitle: year > 0 ? '$year' : genre,
@@ -714,7 +730,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
         favoriteOverlay: FavoriteToggle.overlay(
           entry: FavoriteEntry(
             type: type,
-            id: item.id,
+            id: _idOf(item),
             title: cardTitle,
             posterUrl: poster,
             subtitle: year > 0 ? '$year' : genre,
