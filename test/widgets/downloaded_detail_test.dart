@@ -19,6 +19,8 @@ import 'package:orbit_3d_flutter/models/movie_detail.dart';
 import 'package:orbit_3d_flutter/models/series.dart';
 import 'package:orbit_3d_flutter/models/series_detail.dart';
 import 'package:orbit_3d_flutter/models/subscription.dart';
+import 'package:orbit_3d_flutter/models/user_preferences.dart';
+import 'package:orbit_3d_flutter/providers/preferences_provider.dart';
 import 'package:orbit_3d_flutter/providers/favorites_provider.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
 import 'package:orbit_3d_flutter/providers/vod_category_filter_provider.dart';
@@ -110,6 +112,7 @@ void main() {
     app.router.go('/episode/detail', extra: (snapshot, task));
     await tester.pumpWidget(ProviderScope(
       overrides: [
+        preferencesProvider.overrideWithBuild((ref, notifier) => const UserPreferences()),
         activeSubscriptionProvider.overrideWith((ref) => null),
         currentProfileProvider.overrideWithBuild((ref, notifier) => null),
         favoritesProvider.overrideWithBuild((ref, notifier) => {}),
@@ -178,6 +181,7 @@ void main() {
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
+        preferencesProvider.overrideWithBuild((ref, notifier) => const UserPreferences()),
         activeSubscriptionProvider.overrideWith((ref) => ref.watch(active)),
         currentProfileProvider.overrideWithBuild((ref, notifier) => null),
         favoritesProvider.overrideWithBuild((ref, notifier) => {}),
@@ -243,6 +247,7 @@ void main() {
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
+        preferencesProvider.overrideWithBuild((ref, notifier) => const UserPreferences()),
         activeSubscriptionProvider.overrideWith((ref) => null),
         currentProfileProvider.overrideWithBuild((ref, notifier) => null),
         favoritesProvider.overrideWithBuild((ref, notifier) => {}),
@@ -309,6 +314,7 @@ void main() {
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
+        preferencesProvider.overrideWithBuild((ref, notifier) => const UserPreferences()),
         activeSubscriptionProvider.overrideWith((ref) => null),
         currentProfileProvider.overrideWithBuild((ref, notifier) => null),
         favoritesProvider.overrideWithBuild((ref, notifier) => {}),
@@ -365,6 +371,7 @@ void main() {
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
+        preferencesProvider.overrideWithBuild((ref, notifier) => const UserPreferences()),
         activeSubscriptionProvider.overrideWith((ref) => null),
         currentProfileProvider.overrideWithBuild((ref, notifier) => null),
         favoritesProvider.overrideWithBuild((ref, notifier) => {}),
@@ -395,6 +402,7 @@ void main() {
     final legacy = _task(_movie('Ancien'), snapshot: false);
     await tester.pumpWidget(ProviderScope(
       overrides: [
+        preferencesProvider.overrideWithBuild((ref, notifier) => const UserPreferences()),
         activeSubscriptionProvider.overrideWith((ref) => null),
         contentFilterProvider.overrideWith((ref) => ContentFilter(
               hiddenContentIds: const {},
@@ -525,6 +533,7 @@ void main() {
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
+        preferencesProvider.overrideWithBuild((ref, notifier) => const UserPreferences()),
         activeSubscriptionProvider.overrideWith((ref) => null),
         currentProfileProvider.overrideWithBuild((ref, notifier) => null),
         favoritesProvider.overrideWithBuild((ref, notifier) => {}),
@@ -580,6 +589,7 @@ void main() {
     final unknown = _task(_movie('Ancien'), snapshot: false);
     await tester.pumpWidget(ProviderScope(
       overrides: [
+        preferencesProvider.overrideWithBuild((ref, notifier) => const UserPreferences()),
         activeSubscriptionProvider.overrideWith((ref) => null),
         contentFilterProvider.overrideWith((ref) => const ContentFilter.none()),
         vodCategoryFilterProvider.overrideWith(_HiddenCategoryFilter.new),
@@ -635,6 +645,7 @@ void main() {
     final safe = makeTask('Autorisé', makeSeries('Une famille'));
     await tester.pumpWidget(ProviderScope(
       overrides: [
+        preferencesProvider.overrideWithBuild((ref, notifier) => const UserPreferences()),
         activeSubscriptionProvider.overrideWith((ref) => null),
         contentFilterProvider.overrideWith((ref) => ContentFilter(
               hiddenContentIds: const {},
