@@ -15,7 +15,8 @@ import 'package:orbit_3d_flutter/models/subscription.dart';
 
 final deviceHardwareDetectionProvider =
     Provider<Future<HardwareSpecs> Function()>(
-        (ref) => HardwareDetectorService.analyze,);
+  (ref) => HardwareDetectorService.analyze,
+);
 
 /// Sprint Phase 1 — Configuration du premier lancement.
 ///
@@ -107,10 +108,12 @@ class _OnboardingConfigScreenState
     final memory = specs.totalRamMb <= 0
         ? l.onboardingUnknownMemory
         : specs.totalRamMb >= 1024
-            ? l.onboardingMemoryGb(NumberFormat.decimalPatternDigits(
-                locale: l.localeName,
-                decimalDigits: 1,
-              ).format(specs.totalRamMb / 1024),)
+            ? l.onboardingMemoryGb(
+                NumberFormat.decimalPatternDigits(
+                  locale: l.localeName,
+                  decimalDigits: 1,
+                ).format(specs.totalRamMb / 1024),
+              )
             : l.onboardingMemoryMb(specs.totalRamMb.toString());
     final connection = switch (specs.connection) {
       ConnectionKind.ethernet => 'Ethernet',
@@ -588,7 +591,6 @@ class _SubscriptionCreationDialogState
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
 
     return AlertDialog(
@@ -657,8 +659,10 @@ class _SubscriptionCreationDialogState
                             const ButtonSegment(
                               value: SubscriptionType.m3u,
                               label: Text('M3U Playlist'),
-                              icon: Icon(Icons.playlist_play_outlined,
-                                  size: 18,),
+                              icon: Icon(
+                                Icons.playlist_play_outlined,
+                                size: 18,
+                              ),
                             ),
                           ],
                           selected: {_type},
@@ -669,7 +673,9 @@ class _SubscriptionCreationDialogState
                           style: ButtonStyle(
                             padding: WidgetStateProperty.all(
                               const EdgeInsets.symmetric(
-                                  horizontal: 24, vertical: 14,),
+                                horizontal: 24,
+                                vertical: 14,
+                              ),
                             ),
                           ),
                         ),
@@ -1012,7 +1018,6 @@ class _CategoryFiltersDialogState
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
 
     return AlertDialog(
@@ -1155,8 +1160,9 @@ class _CategoryFiltersDialogState
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () {
-                      setState(() =>
-                          _selectedCategories = List.from(_allCategories),);
+                      setState(
+                        () => _selectedCategories = List.from(_allCategories),
+                      );
                     },
                     icon: const Icon(Icons.checklist),
                     label: const Text('Tout sélectionner'),

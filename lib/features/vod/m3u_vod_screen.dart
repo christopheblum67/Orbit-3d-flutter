@@ -193,21 +193,6 @@ class _M3uVodScreenState extends ConsumerState<M3uVodScreen> {
     _openDetail(channel);
   }
 
-  Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.video_library_outlined, size: 64, color: Theme.of(context).colorScheme.onSurfaceVariant),
-          const SizedBox(height: 16),
-          Text(
-            _query.isEmpty ? 'Aucun contenu VOD détecté' : 'Aucun résultat pour "$_query"',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildChannelGrid(List<Channel> channels) {
     return GridView.builder(

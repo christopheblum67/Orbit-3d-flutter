@@ -100,9 +100,9 @@ void main() {
 
   testWidgets('TV pairing explains the verification step in English',
       (tester) async {
-    await tester.pumpWidget(_TestApp(
-      locale: const Locale('en'),
-      home: const TvPairingScreen(),
+    await tester.pumpWidget(const _TestApp(
+      locale: Locale('en'),
+      home: TvPairingScreen(),
     ),);
     expect(find.text('Link this TV'), findsOneWidget);
     expect(find.textContaining('Compare the displayed codes'), findsOneWidget);

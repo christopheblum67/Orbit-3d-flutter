@@ -203,7 +203,7 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
               onPressed: () {
                 if (canOpenDownloadedContent(context, widget.offlineTask!)) {
                   context.push('/series/offline-detail',
-                      extra: widget.offlineTask);
+                      extra: widget.offlineTask,);
                 }
               },
             ),

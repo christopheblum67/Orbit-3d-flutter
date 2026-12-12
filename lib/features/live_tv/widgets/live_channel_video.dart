@@ -80,7 +80,6 @@ class _LiveChannelVideoState extends ConsumerState<LiveChannelVideo> {
   Timer? _startTimer;
   int _generation = 0;
   bool _failed = false;
-  bool _decoderUnsupported = false;
   String? _failureMessage;
   PlaybackRefreshLease? _refreshLease;
 
@@ -172,7 +171,6 @@ class _LiveChannelVideoState extends ConsumerState<LiveChannelVideo> {
     _startTimer?.cancel();
     _disposeController();
     _failed = false;
-    _decoderUnsupported = false;
     _failureMessage = null;
     final gen = ++_generation;
     if (mounted) setState(() {});
@@ -247,7 +245,6 @@ class _LiveChannelVideoState extends ConsumerState<LiveChannelVideo> {
       if (mounted) {
         setState(() {
           _failed = true;
-          _decoderUnsupported = decoderError;
           _failureMessage = failure.message;
         });
       }

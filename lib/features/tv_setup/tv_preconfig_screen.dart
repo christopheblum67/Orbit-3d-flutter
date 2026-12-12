@@ -10,7 +10,6 @@ import 'package:orbit_3d_flutter/models/subscription.dart';
 import 'package:orbit_3d_flutter/models/user_profile.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
 import 'package:orbit_3d_flutter/providers/tv_mode_provider.dart';
-import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 
 /// Écran de pré-configuration TV — s'affiche au premier lancement sur TV
 ///
@@ -66,7 +65,8 @@ class _TvPreconfigScreenState extends ConsumerState<TvPreconfigScreen> {
       _setStep(3);
       await _finalizeConfig();
     } catch (e, st) {
-      LoggerService.instance.error('TV Preconfig error', error: e, stackTrace: st);
+      LoggerService.instance
+          .error('TV Preconfig error', error: e, stackTrace: st);
       if (mounted) {
         setState(() => _error = e.toString());
       }
@@ -164,9 +164,6 @@ class _TvPreconfigScreenState extends ConsumerState<TvPreconfigScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final isTv = ref.watch(tvModeProvider);
 
     if (_skipRequested) {
       return const SizedBox.shrink();
@@ -189,9 +186,8 @@ class _TvPreconfigScreenState extends ConsumerState<TvPreconfigScreen> {
               // Barre de progression des étapes
               _buildProgressBar(),
               Expanded(
-                child: _isLoading
-                    ? _buildLoadingStep()
-                    : _buildCompleteScreen(),
+                child:
+                    _isLoading ? _buildLoadingStep() : _buildCompleteScreen(),
               ),
               // Bouton "Ignorer" en bas
               if (_isLoading)
@@ -332,7 +328,8 @@ class _TvPreconfigScreenState extends ConsumerState<TvPreconfigScreen> {
             ),
           ),
         ],
-      ),);
+      ),
+    );
   }
 
   String _getStepDescription(int step) {

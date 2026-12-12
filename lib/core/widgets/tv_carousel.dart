@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
@@ -117,7 +116,8 @@ class _TvCarouselState extends State<TvCarousel> {
   }
 
   void _moveFocus(int direction) {
-    final newIndex = (_focusedIndex + direction).clamp(0, widget.items.length - 1);
+    final newIndex =
+        (_focusedIndex + direction).clamp(0, widget.items.length - 1);
     if (newIndex != _focusedIndex) {
       setState(() {
         _focusedIndex = newIndex;
@@ -138,8 +138,6 @@ class _TvCarouselState extends State<TvCarousel> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
     return FocusScope(
       node: _focusScopeNode,
       autofocus: widget.autoFocus,
@@ -159,14 +157,14 @@ class _TvCarouselState extends State<TvCarousel> {
           itemCount: widget.items.length,
           physics: const PageScrollPhysics(),
           itemBuilder: (context, index) {
-            final rel = index - _currentPage;
             final isFocused = index == _focusedIndex;
 
             Widget itemWidget = widget.itemBuilder(context, index, isFocused);
 
             // Effet 3D optionnel sur l'élément centré
             if (widget.enable3DEffect) {
-              final rel = index - (_pageController.page ?? _currentPage.toDouble());
+              final rel =
+                  index - (_pageController.page ?? _currentPage.toDouble());
               final scale = (1 - (rel.abs() * 0.22)).clamp(0.75, 1.0);
               final opacity = (1 - (rel.abs() * 0.35)).clamp(0.4, 1.0);
               final rotationY = (rel * 0.45).clamp(-0.7, 0.7);

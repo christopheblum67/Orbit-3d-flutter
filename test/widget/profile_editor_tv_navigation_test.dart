@@ -369,7 +369,7 @@ void main() {
       matching: find.byType(EditableText),
     );
     final name = tester.widget<EditableText>(editable);
-    name.controller!.text = 'Camille';
+    name.controller.text = 'Camille';
     name.focusNode.requestFocus();
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);

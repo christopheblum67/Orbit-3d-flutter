@@ -157,7 +157,7 @@ class EpgResolverService {
     final cached = _getCached(epgChannelId);
     if (cached != null) {
       final now = DateTime.now();
-      final filtered = _filterByTime(cached, DateTime.now(), includePast);
+      final filtered = _filterByTime(cached, now, includePast);
       if (filtered.isNotEmpty) {
         LoggerService.instance.debug('EPG: cache hit for $epgChannelId');
         return filtered;
