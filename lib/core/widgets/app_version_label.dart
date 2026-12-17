@@ -19,7 +19,7 @@ class AppVersionLabel extends ConsumerWidget {
       version,
       style: TextStyle(
         color: Theme.of(context).colorScheme.onSurfaceVariant,
-        fontSize: 10,
+        fontSize: 12,
       ),
     );
   }

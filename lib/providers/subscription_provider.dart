@@ -215,7 +215,7 @@ class SubscriptionsNotifier extends Notifier<List<Subscription>> {
       });
 
   /// Récupère la date d'expiration du compte (Xtream) et la persiste sur
-  /// l'abonnement afin que `validityLabel` affiche une vraie valeur.
+  /// l'abonnement afin que `daysUntilExpiry` affiche une vraie valeur.
   /// Sans effet pour les playlists M3U (aucune validité serveur).
   Future<void> refreshValidity(String id, {ApiService? api}) async {
     try {

@@ -80,13 +80,16 @@ Future<void> _bootstrap() async {
   // adaptateur, Hive refuse la tâche à l'écriture (« Cannot write, unknown
   // type: Duration »). Constaté en écrivant une vraie tâche dans un test.
   Hive.registerAdapter<Duration>(DurationAdapter());
-  // Le home utilise DateFormat(... 'fr_FR') : la locale doit être initialisée,
-  // sinon format() lève DateFormat/LocaleDataException et l'accueil ne rend rien.
-  await safeAsync(
-    () => initializeDateFormatting('fr_FR'),
-    context: 'initializeDateFormatting',
-    fallbackValue: null,
-  );
+  // Le home formate l'heure et la date dans la langue de l'interface : les
+  // symboles de chaque langue gérée doivent être initialisés, sinon format()
+  // lève DateFormat/LocaleDataException et l'accueil ne rend rien.
+  for (final locale in const ['fr_FR', 'en', 'es', 'de', 'it', 'ar']) {
+    await safeAsync(
+      () => initializeDateFormatting(locale),
+      context: 'initializeDateFormatting($locale)',
+      fallbackValue: null,
+    );
+  }
   final storageService = StorageService();
   await storageService.init();
   final favoritesService = FavoritesService();

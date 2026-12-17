@@ -168,7 +168,10 @@ void main() {
         expect(find.text('Manage subscription'), findsNothing);
         expect(find.text('Gestion Abonnement'), findsNothing);
         if (subscription != null) {
-          expect(find.text(subscription.validityLabel), findsOneWidget);
+          expect(
+            find.text('${subscription.daysUntilExpiry} days left'),
+            findsOneWidget,
+          );
         }
 
         await key(LogicalKeyboardKey.arrowDown);
@@ -395,7 +398,7 @@ void main() {
         tester.widget<PageView>(find.byType(PageView)).controller!;
     expect(controller.viewportFraction, 0.38);
     expect(controller.page, closeTo(1, 0.01));
-    await tester.tap(find.text('Films'));
+    await tester.tap(find.text('Movies'));
     await tester.pumpAndSettle();
     expect(find.text('VOD ouverte'), findsOneWidget);
     expect(tester.takeException(), isNull);

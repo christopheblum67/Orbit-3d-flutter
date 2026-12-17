@@ -14,11 +14,22 @@ import 'package:orbit_3d_flutter/core/services/refresh_freshness.dart';
 import 'package:orbit_3d_flutter/core/utils/startup_poster_warmup.dart';
 import 'package:orbit_3d_flutter/core/widgets/profile_avatar.dart';
 import 'package:orbit_3d_flutter/features/startup/refresh_progress_screen.dart';
+import 'package:orbit_3d_flutter/models/subscription.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
 import 'package:orbit_3d_flutter/providers/favorites_provider.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 
 part 'home_screen_widgets.dart';
+
+/// Dernière tuile du carrousel sélectionnée, conservée entre deux visites de
+/// l'accueil : au retour d'une section, le focus revient sur la tuile quittée
+/// au lieu de repartir sur la première.
+class HomeCarouselMemory {
+  int index = 0;
+}
+
+final homeCarouselMemoryProvider =
+    Provider<HomeCarouselMemory>((ref) => HomeCarouselMemory());
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -49,6 +60,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   final FocusNode _settingsFocus = FocusNode(debugLabel: 'Home settings');
   double _currentPage = 0.0;
   String? _focusedCarouselRoute;
+  late final HomeCarouselMemory _memory = ref.read(homeCarouselMemoryProvider);
   int _focusMoveGeneration = 0;
   bool _autoRefreshing = false;
   // Première arrivée sur l'accueil = lancement de l'appli (utile quand le
@@ -64,6 +76,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void initState() {
     super.initState();
     _launchedAt ??= DateTime.now();
+    _currentPage = _memory.index.toDouble();
     WidgetsBinding.instance.addObserver(this);
     // GARDE-FOU « à jour depuis » : le démarrage rapide (profil restauré →
     // /home) court-circuite l'écran de démarrage, donc ni le catalogue ni
@@ -263,67 +276,60 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   }
 
   Future<void> _confirmExit(BuildContext context) async {
+    final l = AppLocalizations.of(context);
     final shouldExit = await showDialog<bool>(
       context: context,
       barrierDismissible: true,
-      builder: (context) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(
-              Icons.power_settings_new_rounded,
-              color: Colors.redAccent,
-              size: 26,
-            ),
-            SizedBox(width: 10),
-            Text(
-              'Quitter Orbit IPTV',
-              style: TextStyle(color: Colors.white, fontSize: 18),
-            ),
-          ],
-        ),
-        content: const Text(
-          'Voulez-vous vraiment fermer l\'application ?',
-          style: TextStyle(color: Colors.white70, fontSize: 15),
-        ),
-        backgroundColor: const Color(0xFF16181E),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text(
-              'Non',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
+      builder: (dialogContext) {
+        final scheme = Theme.of(dialogContext).colorScheme;
+        ButtonStyle style(Color foreground) => ButtonStyle(
+              foregroundColor: WidgetStatePropertyAll(foreground),
+              textStyle: const WidgetStatePropertyAll(
+                TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
               ),
-            ),
-          ),
-          TextButton(
-            autofocus: true,
-            style: ButtonStyle(
-              side: WidgetStateProperty.resolveWith(
+              padding: const WidgetStatePropertyAll(
+                EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+              ),
+              backgroundColor: WidgetStateProperty.resolveWith(
                 (states) => states.contains(WidgetState.focused)
-                    ? const BorderSide(color: Colors.white, width: 3)
+                    ? scheme.primary.withValues(alpha: 0.18)
                     : null,
               ),
-            ),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFF6B6B),
-                borderRadius: BorderRadius.circular(8),
+              side: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.focused)
+                    ? BorderSide(color: scheme.primary, width: 3)
+                    : const BorderSide(color: Colors.transparent, width: 3),
               ),
-              child: const Text(
-                'Oui',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
+            );
+        return AlertDialog(
+          icon: Icon(
+            Icons.power_settings_new_rounded,
+            color: scheme.primary,
+            size: 32,
           ),
-        ],
-      ),
+          title: Text(l.exitDialogTitle),
+          content: Text(
+            l.exitDialogMessage,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 16),
+          ),
+          actionsAlignment: MainAxisAlignment.center,
+          actions: [
+            // Le bouton sûr reçoit le focus : un OK réflexe ne quitte pas.
+            TextButton(
+              autofocus: true,
+              style: style(scheme.onSurface),
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l.exitStayAction),
+            ),
+            TextButton(
+              style: style(scheme.error),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l.exitConfirmAction),
+            ),
+          ],
+        );
+      },
     );
     if (shouldExit == true && context.mounted) {
       SystemNavigator.pop();
@@ -365,6 +371,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             child: Column(
               children: [
                 Expanded(child: _buildOrbitCarousel(items)),
+                _PositionDots(count: items.length, position: _currentPage),
                 _buildBottomBar(context, items),
               ],
             ),
@@ -509,10 +516,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 key: ValueKey(_carouselItemKey(item)),
                 focusNode: _focusNodeFor(item),
                 enableTvEffects: false,
-                autofocus: index == 0,
+                autofocus: index == _currentPage.round().clamp(0, items.length - 1),
                 onFocusChange: (hasFocus) {
                   if (hasFocus) {
                     _focusedCarouselRoute = _carouselItemKey(item);
+                    _memory.index = index;
                   }
                   if (mounted) setState(() {});
                 },
@@ -604,9 +612,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: (size * 0.045).clamp(10.0, 13.0),
+                              fontSize: (size * 0.05).clamp(13.0, 15.0),
                               color: isDark
-                                  ? Colors.white.withValues(alpha: 0.5)
+                                  ? Colors.white.withValues(alpha: 0.7)
                                   : scheme.onSurfaceVariant,
                             ),
                           ),
@@ -634,7 +642,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               color: isDark
                                   ? Colors.white70
                                   : scheme.onSurfaceVariant,
-                              fontSize: 10,
+                              fontSize: 12,
                               fontWeight: FontWeight.w700,
                             ),
                           ),

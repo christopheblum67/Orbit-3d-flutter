@@ -2016,5 +2016,83 @@
     "goToHomeAction":  "Accéder à l\u0027accueil",
     "continueAnywayAction":  "Continuer quand même",
     "categoryLabel":  "Catégorie",
-    "groupLabel":  "Groupe"
+    "groupLabel":  "Groupe",
+    "exitDialogTitle":  "Quitter Orbit IPTV ?",
+    "exitDialogMessage":  "Voulez-vous vraiment fermer l\u0027application ?",
+    "exitStayAction":  "Rester",
+    "exitConfirmAction":  "Quitter",
+    "subscriptionNoLimit":  "Sans limite",
+    "subscriptionExpired":  "Expiré",
+    "subscriptionExpiresToday":  "Expire aujourd\u0027hui",
+    "subscriptionDaysLeft":  "{days, plural, one{{days} jour restant} other{{days} jours restants}}",
+    "@subscriptionDaysLeft":  {
+                                  "placeholders":  {
+                                                       "days":  {
+                                                                    "type":  "int"
+                                                                }
+                                                   }
+                              },
+    "movieBudgetLabel":  "Budget : {amount}",
+    "@movieBudgetLabel":  {
+                              "placeholders":  {
+                                                   "amount":  {
+                                                                  "type":  "String"
+                                                              }
+                                               }
+                          },
+    "movieRevenueLabel":  "Recettes : {amount}",
+    "@movieRevenueLabel":  {
+                               "placeholders":  {
+                                                    "amount":  {
+                                                                   "type":  "String"
+                                                               }
+                                                }
+                           },
+    "movieProductionLabel":  "Production : {companies}",
+    "@movieProductionLabel":  {
+                                  "placeholders":  {
+                                                       "companies":  {
+                                                                         "type":  "String"
+                                                                     }
+                                                   }
+                              },
+    "elapsedTimeLabel":  "Écoulé : {time}",
+    "@elapsedTimeLabel":  {
+                              "placeholders":  {
+                                                   "time":  {
+                                                                "type":  "String"
+                                                            }
+                                               }
+                          },
+    "remainingTimeLabel":  "Restant : {time}",
+    "@remainingTimeLabel":  {
+                                "placeholders":  {
+                                                     "time":  {
+                                                                  "type":  "String"
+                                                              }
+                                                 }
+                            },
+    "playerLiveInProgress":  "Lecture live en cours",
+    "actorUnavailable":  "Acteur non disponible",
+    "profileAdultVerified":  "Profil adulte vérifié",
+    "castAsCharacter":  "Dans le rôle de {character}",
+    "@castAsCharacter":  {
+                             "placeholders":  {
+                                                  "character":  {
+                                                                    "type":  "String"
+                                                                }
+                                              }
+                         },
+    "castGuestBadge":  "Invité",
+    "homePositionLabel":  "{current} sur {total}",
+    "@homePositionLabel":  {
+                               "placeholders":  {
+                                                    "current":  {
+                                                                    "type":  "int"
+                                                                },
+                                                    "total":  {
+                                                                  "type":  "int"
+                                                              }
+                                                }
+                           }
 }

@@ -4400,4 +4400,83 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupLabel => 'Group';
+
+  @override
+  String get exitDialogTitle => 'Quit Orbit IPTV?';
+
+  @override
+  String get exitDialogMessage => 'Do you really want to close the app?';
+
+  @override
+  String get exitStayAction => 'Stay';
+
+  @override
+  String get exitConfirmAction => 'Quit';
+
+  @override
+  String get subscriptionNoLimit => 'No limit';
+
+  @override
+  String get subscriptionExpired => 'Expired';
+
+  @override
+  String get subscriptionExpiresToday => 'Expires today';
+
+  @override
+  String subscriptionDaysLeft(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days left',
+      one: '$days day left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String movieBudgetLabel(String amount) {
+    return 'Budget: $amount';
+  }
+
+  @override
+  String movieRevenueLabel(String amount) {
+    return 'Revenue: $amount';
+  }
+
+  @override
+  String movieProductionLabel(String companies) {
+    return 'Production: $companies';
+  }
+
+  @override
+  String elapsedTimeLabel(String time) {
+    return 'Elapsed: $time';
+  }
+
+  @override
+  String remainingTimeLabel(String time) {
+    return 'Remaining: $time';
+  }
+
+  @override
+  String get playerLiveInProgress => 'Live playback in progress';
+
+  @override
+  String get actorUnavailable => 'Actor not available';
+
+  @override
+  String get profileAdultVerified => 'Adult profile verified';
+
+  @override
+  String castAsCharacter(String character) {
+    return 'As $character';
+  }
+
+  @override
+  String get castGuestBadge => 'Guest';
+
+  @override
+  String homePositionLabel(int current, int total) {
+    return '$current of $total';
+  }
 }

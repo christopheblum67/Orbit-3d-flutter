@@ -166,19 +166,14 @@ class Subscription extends HiveObject {
     );
   }
 
-  String get validityLabel {
-    if (validUntil == null) return 'Sans limite';
-    final now = DateTime.now();
-    final diff = validUntil!.difference(now);
-    if (diff.isNegative) return 'Expiré';
-    final days = diff.inDays;
-    if (days <= 0) return 'Expire aujourd\'hui';
-    return '$days ${days == 1 ? 'jour' : 'jours'} restant${days > 1 ? 's' : ''}';
-  }
-
-  String get validUntilLabel {
-    if (validUntil == null) return 'Date de validité non définie';
-    return 'Valide jusqu\'au ${validUntil!.day.toString().padLeft(2, '0')}/${validUntil!.month.toString().padLeft(2, '0')}/${validUntil!.year}';
+  /// Jours entiers avant expiration : `null` sans limite, `-1` si expiré,
+  /// `0` le jour même.
+  int? get daysUntilExpiry {
+    final until = validUntil;
+    if (until == null) return null;
+    final diff = until.difference(DateTime.now());
+    if (diff.isNegative) return -1;
+    return diff.inDays;
   }
 
   Map<String, String?> toSubscriptionManagerFormat() {

@@ -4342,4 +4342,85 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get groupLabel => 'المجموعة';
+
+  @override
+  String get exitDialogTitle => 'الخروج من Orbit IPTV؟';
+
+  @override
+  String get exitDialogMessage => 'هل تريد حقًا إغلاق التطبيق؟';
+
+  @override
+  String get exitStayAction => 'البقاء';
+
+  @override
+  String get exitConfirmAction => 'خروج';
+
+  @override
+  String get subscriptionNoLimit => 'بلا حد';
+
+  @override
+  String get subscriptionExpired => 'منتهي';
+
+  @override
+  String get subscriptionExpiresToday => 'ينتهي اليوم';
+
+  @override
+  String subscriptionDaysLeft(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'باقي $days يومًا',
+      few: 'باقي $days أيام',
+      two: 'باقي يومان',
+      one: 'باقي يوم واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String movieBudgetLabel(String amount) {
+    return 'الميزانية: $amount';
+  }
+
+  @override
+  String movieRevenueLabel(String amount) {
+    return 'الإيرادات: $amount';
+  }
+
+  @override
+  String movieProductionLabel(String companies) {
+    return 'الإنتاج: $companies';
+  }
+
+  @override
+  String elapsedTimeLabel(String time) {
+    return 'المنقضي: $time';
+  }
+
+  @override
+  String remainingTimeLabel(String time) {
+    return 'المتبقي: $time';
+  }
+
+  @override
+  String get playerLiveInProgress => 'جارٍ التشغيل المباشر';
+
+  @override
+  String get actorUnavailable => 'الممثل غير متاح';
+
+  @override
+  String get profileAdultVerified => 'تم التحقق من ملف البالغ';
+
+  @override
+  String castAsCharacter(String character) {
+    return 'بدور $character';
+  }
+
+  @override
+  String get castGuestBadge => 'ضيف';
+
+  @override
+  String homePositionLabel(int current, int total) {
+    return '$current من $total';
+  }
 }

@@ -9,12 +9,21 @@ class _SubStatusChip extends ConsumerWidget {
   final VoidCallback onOpenSubscriptions;
   final FocusNode focusNode;
 
+  static String _validityText(Subscription sub, AppLocalizations l) {
+    final days = sub.daysUntilExpiry;
+    if (days == null) return l.subscriptionNoLimit;
+    if (days < 0) return l.subscriptionExpired;
+    if (days == 0) return l.subscriptionExpiresToday;
+    return l.subscriptionDaysLeft(days);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sub = ref.watch(activeSubscriptionProvider);
     final scheme = Theme.of(context).colorScheme;
     final name = sub?.name ?? '';
-    final validity = sub?.validityLabel ?? '';
+    final validity =
+        sub == null ? '' : _validityText(sub, AppLocalizations.of(context));
     if (name.isEmpty) {
       return _NoSubscriptionChip(
         focusNode: focusNode,
@@ -29,7 +38,7 @@ class _SubStatusChip extends ConsumerWidget {
         child: Tooltip(
           message: AppLocalizations.of(context).homeChangeSubscription,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
               color: scheme.primaryContainer.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(8),
@@ -45,7 +54,7 @@ class _SubStatusChip extends ConsumerWidget {
                   name,
                   style: TextStyle(
                     color: scheme.primary,
-                    fontSize: 13,
+                    fontSize: 15,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -53,8 +62,8 @@ class _SubStatusChip extends ConsumerWidget {
                   Text(
                     validity,
                     style: TextStyle(
-                      color: scheme.primary.withValues(alpha: 0.7),
-                      fontSize: 10,
+                      color: scheme.primary.withValues(alpha: 0.85),
+                      fontSize: 13,
                     ),
                   ),
               ],
@@ -102,9 +111,9 @@ class _NoSubscriptionChip extends StatelessWidget {
                   AppLocalizations.of(context).homeNoSubscription,
                   style: TextStyle(
                     color: isDark
-                        ? Colors.white.withValues(alpha: 0.5)
+                        ? Colors.white.withValues(alpha: 0.7)
                         : scheme.onSurfaceVariant,
-                    fontSize: 13,
+                    fontSize: 15,
                   ),
                 ),
               ],
@@ -174,7 +183,7 @@ class _ProfileShortcut extends ConsumerWidget {
                     style: TextStyle(
                       color:
                           isDark ? Colors.white : theme.colorScheme.onSurface,
-                      fontSize: 13,
+                      fontSize: 15,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -263,7 +272,7 @@ class _OrbitItem {
         refreshCategory: _RefreshCategory.live,
       ),
       _OrbitItem(
-        title: 'Films',
+        title: l.films,
         icon: Icons.movie_outlined,
         color: const Color(0xFF8A72FF),
         subtitle: l.newAnd4K,
@@ -301,7 +310,7 @@ class _OrbitItem {
         route: '/matchmaking',
       ),
       _OrbitItem(
-        title: 'Replay',
+        title: l.replay,
         icon: Icons.replay_rounded,
         color: const Color(0xFFFFB300),
         subtitle: l.catchUpTv,
@@ -324,6 +333,49 @@ class _OrbitItem {
         route: '/radio',
       ),
     ];
+  }
+}
+
+/// Pastilles de position du carrousel : indiquent « où l'on en est » sur les
+/// 8-9 tuiles sans ajouter de focus.
+class _PositionDots extends StatelessWidget {
+  const _PositionDots({required this.count, required this.position});
+
+  final int count;
+  final double position;
+
+  @override
+  Widget build(BuildContext context) {
+    if (count < 2) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    final current = position.round().clamp(0, count - 1);
+    return Semantics(
+      label: AppLocalizations.of(context)
+          .homePositionLabel(current + 1, count),
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          textDirection: TextDirection.ltr,
+          children: [
+            for (var i = 0; i < count; i++)
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                width: i == current ? 22 : 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: i == current
+                      ? scheme.primary
+                      : scheme.onSurface.withValues(alpha: 0.28),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -410,7 +462,7 @@ class _LastRefreshLabelState extends ConsumerState<_LastRefreshLabel> {
         color: Theme.of(context).brightness == Brightness.dark
             ? Colors.white70
             : Theme.of(context).colorScheme.onSurfaceVariant,
-        fontSize: 11,
+        fontSize: 13,
       ),
     );
   }

@@ -7887,6 +7887,120 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Groupe'**
   String get groupLabel;
+
+  /// No description provided for @exitDialogTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quitter Orbit IPTV ?'**
+  String get exitDialogTitle;
+
+  /// No description provided for @exitDialogMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voulez-vous vraiment fermer l\'application ?'**
+  String get exitDialogMessage;
+
+  /// No description provided for @exitStayAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rester'**
+  String get exitStayAction;
+
+  /// No description provided for @exitConfirmAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quitter'**
+  String get exitConfirmAction;
+
+  /// No description provided for @subscriptionNoLimit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sans limite'**
+  String get subscriptionNoLimit;
+
+  /// No description provided for @subscriptionExpired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Expiré'**
+  String get subscriptionExpired;
+
+  /// No description provided for @subscriptionExpiresToday.
+  ///
+  /// In fr, this message translates to:
+  /// **'Expire aujourd\'hui'**
+  String get subscriptionExpiresToday;
+
+  /// No description provided for @subscriptionDaysLeft.
+  ///
+  /// In fr, this message translates to:
+  /// **'{days, plural, one{{days} jour restant} other{{days} jours restants}}'**
+  String subscriptionDaysLeft(int days);
+
+  /// No description provided for @movieBudgetLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Budget : {amount}'**
+  String movieBudgetLabel(String amount);
+
+  /// No description provided for @movieRevenueLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Recettes : {amount}'**
+  String movieRevenueLabel(String amount);
+
+  /// No description provided for @movieProductionLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Production : {companies}'**
+  String movieProductionLabel(String companies);
+
+  /// No description provided for @elapsedTimeLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Écoulé : {time}'**
+  String elapsedTimeLabel(String time);
+
+  /// No description provided for @remainingTimeLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Restant : {time}'**
+  String remainingTimeLabel(String time);
+
+  /// No description provided for @playerLiveInProgress.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lecture live en cours'**
+  String get playerLiveInProgress;
+
+  /// No description provided for @actorUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Acteur non disponible'**
+  String get actorUnavailable;
+
+  /// No description provided for @profileAdultVerified.
+  ///
+  /// In fr, this message translates to:
+  /// **'Profil adulte vérifié'**
+  String get profileAdultVerified;
+
+  /// No description provided for @castAsCharacter.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dans le rôle de {character}'**
+  String castAsCharacter(String character);
+
+  /// No description provided for @castGuestBadge.
+  ///
+  /// In fr, this message translates to:
+  /// **'Invité'**
+  String get castGuestBadge;
+
+  /// No description provided for @homePositionLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'{current} sur {total}'**
+  String homePositionLabel(int current, int total);
 }
 
 class _AppLocalizationsDelegate

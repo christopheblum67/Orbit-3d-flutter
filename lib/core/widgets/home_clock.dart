@@ -32,15 +32,26 @@ class _HomeClockState extends State<HomeClock> {
   static String _capitalize(String s) =>
       s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
+  /// Format dans la langue de l'interface ; retombe sur la locale par défaut si
+  /// les symboles de date de cette langue ne sont pas chargés.
+  static String _format(String pattern, String locale, DateTime date) {
+    try {
+      return DateFormat(pattern, locale).format(date);
+    } catch (_) {
+      return DateFormat(pattern).format(date);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final date = _capitalize(DateFormat('EEE d MMM', 'fr_FR').format(_now));
-    final time = DateFormat('HH:mm', 'fr_FR').format(_now);
+    final locale = Localizations.localeOf(context).toString();
+    final date = _capitalize(_format('EEE d MMM', locale, _now));
+    final time = _format('HH:mm', locale, _now);
     final scheme = Theme.of(context).colorScheme;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.schedule_rounded, size: 18, color: Color(0xFF00CFE8)),
+        const Icon(Icons.schedule_rounded, size: 20, color: Color(0xFF00CFE8)),
         const SizedBox(width: 6),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -50,7 +61,7 @@ class _HomeClockState extends State<HomeClock> {
               time,
               style: TextStyle(
                 color: scheme.onSurface,
-                fontSize: 15,
+                fontSize: 17,
                 fontWeight: FontWeight.w800,
                 height: 1.0,
               ),
@@ -59,7 +70,7 @@ class _HomeClockState extends State<HomeClock> {
               date,
               style: TextStyle(
                 color: scheme.onSurfaceVariant,
-                fontSize: 11,
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
                 height: 1.2,
               ),

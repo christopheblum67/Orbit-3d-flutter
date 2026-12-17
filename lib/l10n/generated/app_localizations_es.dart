@@ -4474,4 +4474,83 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get groupLabel => 'Grupo';
+
+  @override
+  String get exitDialogTitle => '¿Salir de Orbit IPTV?';
+
+  @override
+  String get exitDialogMessage => '¿Seguro que quieres cerrar la aplicación?';
+
+  @override
+  String get exitStayAction => 'Quedarme';
+
+  @override
+  String get exitConfirmAction => 'Salir';
+
+  @override
+  String get subscriptionNoLimit => 'Sin límite';
+
+  @override
+  String get subscriptionExpired => 'Caducada';
+
+  @override
+  String get subscriptionExpiresToday => 'Caduca hoy';
+
+  @override
+  String subscriptionDaysLeft(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Quedan $days días',
+      one: 'Queda $days día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String movieBudgetLabel(String amount) {
+    return 'Presupuesto: $amount';
+  }
+
+  @override
+  String movieRevenueLabel(String amount) {
+    return 'Recaudación: $amount';
+  }
+
+  @override
+  String movieProductionLabel(String companies) {
+    return 'Producción: $companies';
+  }
+
+  @override
+  String elapsedTimeLabel(String time) {
+    return 'Transcurrido: $time';
+  }
+
+  @override
+  String remainingTimeLabel(String time) {
+    return 'Restante: $time';
+  }
+
+  @override
+  String get playerLiveInProgress => 'Reproducción en directo en curso';
+
+  @override
+  String get actorUnavailable => 'Actor no disponible';
+
+  @override
+  String get profileAdultVerified => 'Perfil adulto verificado';
+
+  @override
+  String castAsCharacter(String character) {
+    return 'En el papel de $character';
+  }
+
+  @override
+  String get castGuestBadge => 'Invitado';
+
+  @override
+  String homePositionLabel(int current, int total) {
+    return '$current de $total';
+  }
 }
