@@ -398,6 +398,9 @@ class _EpisodeTile extends ConsumerWidget {
     final autoWatched = progress?.hasProgress == true &&
         progressFraction >= _autoWatchedThreshold;
     final isVu = watched || autoWatched;
+    // En mode TV (pas de toucher), la coche n'apparaît que sur un épisode vu :
+    // un cercle coché vide sur chaque tuile se lisait comme « déjà vu ».
+    final showCheck = isVu || !ref.watch(tvModeProvider);
     // En cours : progression existante, sous le seuil de 80 %.
     final inProgress =
         progress?.hasProgress == true && progressFraction > 0 && !autoWatched;
@@ -572,36 +575,37 @@ class _EpisodeTile extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    Positioned(
-                      right: 0,
-                      bottom: 0,
-                      child: ExcludeFocus(
-                        child: GestureDetector(
-                          onLongPress: onLongPress,
-                          child: TooltipTheme(
-                            data: const TooltipThemeData(
-                              triggerMode: TooltipTriggerMode.manual,
-                            ),
-                            child: IconButton(
-                              tooltip: isVu
-                                  ? l.episodeMarkUnwatched
-                                  : l.episodeMarkWatched,
-                              onPressed: () => setWatched(!isVu),
-                              icon: Icon(
-                                isVu
-                                    ? Icons.check_circle
-                                    : Icons.check_circle_outline,
-                                color: isVu
-                                    ? _watchedGreen
-                                    : series.coverUrl.isNotEmpty
-                                        ? Colors.white
-                                        : scheme.onSurfaceVariant,
+                    if (showCheck)
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: ExcludeFocus(
+                          child: GestureDetector(
+                            onLongPress: onLongPress,
+                            child: TooltipTheme(
+                              data: const TooltipThemeData(
+                                triggerMode: TooltipTriggerMode.manual,
+                              ),
+                              child: IconButton(
+                                tooltip: isVu
+                                    ? l.episodeMarkUnwatched
+                                    : l.episodeMarkWatched,
+                                onPressed: () => setWatched(!isVu),
+                                icon: Icon(
+                                  isVu
+                                      ? Icons.check_circle
+                                      : Icons.check_circle_outline,
+                                  color: isVu
+                                      ? _watchedGreen
+                                      : series.coverUrl.isNotEmpty
+                                          ? Colors.white
+                                          : scheme.onSurfaceVariant,
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:orbit_3d_flutter/core/widgets/keywords_panel.dart';
 import 'package:orbit_3d_flutter/features/vod/movie_detail_screen.dart';
 import 'package:orbit_3d_flutter/l10n/app_delegates.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
@@ -68,6 +69,17 @@ Future<void> _pumpDetail(
 }
 
 void main() {
+  test('keywordPanelItems prefers keywords, falls back to genres, caps items',
+      () {
+    expect(keywordPanelItems(['a', 'b'], 'Action'), ['a', 'b']);
+    expect(keywordPanelItems(const [], 'Action, Drame | Sci-Fi'),
+        ['Action', 'Drame', 'Sci-Fi'],);
+    expect(
+      keywordPanelItems([for (var i = 0; i < 30; i++) '$i'], '').length,
+      15,
+    );
+  });
+
   testWidgets('wide screens put the keywords to the right of the poster',
       (tester) async {
     await _pumpDetail(

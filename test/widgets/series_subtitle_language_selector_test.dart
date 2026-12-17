@@ -48,7 +48,7 @@ void main() {
 
   for (final subtitles in [false, true]) {
     testWidgets(
-        'selection hint is compact for ${subtitles ? 'subtitles' : 'audio'}',
+        'no clipped hint is shown for ${subtitles ? 'subtitles' : 'audio'}',
         (tester) async {
       await tester.pumpWidget(ProviderScope(
         child: _TestApp(
@@ -69,13 +69,12 @@ void main() {
       final field = tester.widget<DropdownButtonFormField<String>>(
         find.byType(DropdownButtonFormField<String>),
       );
-      expect(field.decoration.hintText, 'Sélectionner une langue');
-      expect(field.decoration.hintStyle?.fontSize, 12);
+      expect(field.decoration.hintText, isNull);
       expect(tester.takeException(), isNull);
     });
 
     testWidgets(
-        'menu and selected language are compact for ${subtitles ? 'subtitles' : 'audio'}',
+        'menu and selected language are readable (14 px) for ${subtitles ? 'subtitles' : 'audio'}',
         (tester) async {
       await tester.pumpWidget(ProviderScope(
         child: _TestApp(
@@ -100,7 +99,7 @@ void main() {
       final optionStyle = DefaultTextStyle.of(tester.element(option))
           .style
           .merge(tester.widget<Text>(option).style);
-      expect(optionStyle.fontSize, 12);
+      expect(optionStyle.fontSize, 14);
 
       await tester.tap(option);
       await tester.pumpAndSettle();
@@ -108,7 +107,7 @@ void main() {
       final selectedStyle = DefaultTextStyle.of(tester.element(selected))
           .style
           .merge(tester.widget<Text>(selected).style);
-      expect(selectedStyle.fontSize, 12);
+      expect(selectedStyle.fontSize, 14);
       expect(tester.takeException(), isNull);
     });
   }

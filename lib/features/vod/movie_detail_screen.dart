@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:orbit_3d_flutter/core/navigation/detail_stack_guard.dart';
 import 'package:orbit_3d_flutter/core/widgets/directional_focus_boundary.dart';
+import 'package:orbit_3d_flutter/core/widgets/keywords_panel.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_cached_image.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_loading_cinematic.dart';
 import 'package:orbit_3d_flutter/features/vod/widgets/movie_playback_actions.dart';
@@ -266,44 +267,6 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
   }
 }
 
-/// Bloc « Mots-clés » / « Genres » : titre + puces à largeur naturelle qui se
-/// répartissent en grille sur la largeur disponible.
-class _KeywordsPanel extends StatelessWidget {
-  const _KeywordsPanel({required this.title, required this.items});
-
-  final String title;
-  final List<String> items;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final kw in items)
-              Chip(
-                label: Text(kw),
-                labelStyle: textTheme.labelSmall,
-                backgroundColor: scheme.surfaceContainerHighest,
-                side: BorderSide.none,
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
 class _MovieDetailContent extends ConsumerWidget {
   const _MovieDetailContent({
     required this.detail,
@@ -407,15 +370,7 @@ class _MovieDetailContent extends ConsumerWidget {
     // sous le synopsis.
     final keywordsTitle =
         detail.keywords.isNotEmpty ? l.detailKeywords : l.detailGenres;
-    final keywordItems = (detail.keywords.isNotEmpty
-            ? detail.keywords
-            : detail.genre
-                .split(RegExp(r'[,|/]'))
-                .map((g) => g.trim())
-                .where((g) => g.isNotEmpty)
-                .toList())
-        .take(15)
-        .toList();
+    final keywordItems = keywordPanelItems(detail.keywords, detail.genre);
     final keywordsBeside =
         keywordItems.isNotEmpty && MediaQuery.sizeOf(context).width >= 900;
 
@@ -660,7 +615,7 @@ class _MovieDetailContent extends ConsumerWidget {
                 const SizedBox(width: 24),
                 SizedBox(
                   width: 340,
-                  child: _KeywordsPanel(
+                  child: KeywordsPanel(
                     title: keywordsTitle,
                     items: keywordItems,
                   ),
@@ -724,7 +679,7 @@ class _MovieDetailContent extends ConsumerWidget {
           // Mots-clés sous le synopsis quand l'écran est trop étroit
           if (keywordItems.isNotEmpty && !keywordsBeside) ...[
             const SizedBox(height: 20),
-            _KeywordsPanel(title: keywordsTitle, items: keywordItems),
+            KeywordsPanel(title: keywordsTitle, items: keywordItems),
           ],
           // Distribution (Cast) - Carrousel horizontal
           const SizedBox(height: 24),

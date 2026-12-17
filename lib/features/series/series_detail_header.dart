@@ -38,6 +38,14 @@ class _SeriesHeader extends ConsumerWidget {
     ];
     final extraMeta = extraMetaParts.join('  •  ');
 
+    // Mots-clés (ou genres à défaut) : sur grand écran ils occupent la zone
+    // libre à droite des infos, comme sur la fiche film.
+    final keywordsTitle =
+        series.keywords.isNotEmpty ? l.detailKeywords : l.detailGenres;
+    final keywordItems = keywordPanelItems(series.keywords, series.genre);
+    final keywordsBeside =
+        keywordItems.isNotEmpty && MediaQuery.sizeOf(context).width >= 900;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
       child: Column(
@@ -114,52 +122,48 @@ class _SeriesHeader extends ConsumerWidget {
                         ),
                       ),
                     ],
-                    // Badge source de données
+                    // Source des données : simple mention, pas un bouton
                     if (series.dataSource != 'xtream') ...[
                       const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _getSourceColor(series.dataSource)
-                              .withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: _getSourceColor(series.dataSource)
-                                .withValues(alpha: 0.3),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            series.aiGenerated
+                                ? Icons.psychology_outlined
+                                : Icons.data_usage_outlined,
+                            size: 14,
+                            color: scheme.onSurfaceVariant,
                           ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              series.aiGenerated
-                                  ? Icons.psychology_outlined
-                                  : Icons.data_usage_outlined,
-                              size: 12,
-                              color: _getSourceColor(series.dataSource),
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
                               series.aiGenerated
                                   ? l.detailAiData
                                   : l.detailSourceData(
                                       series.dataSource.toUpperCase(),
                                     ),
-                              style: textTheme.labelSmall?.copyWith(
-                                color: _getSourceColor(series.dataSource),
-                                fontWeight: FontWeight.w600,
+                              style: textTheme.labelMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
                               ),
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ],
                   ],
                 ),
               ),
+              if (keywordsBeside) ...[
+                const SizedBox(width: 24),
+                SizedBox(
+                  width: 340,
+                  child: KeywordsPanel(
+                    title: keywordsTitle,
+                    items: keywordItems,
+                  ),
+                ),
+              ],
             ],
           ),
           if (series.description.isNotEmpty && offline)
@@ -333,21 +337,6 @@ class _SeriesHeader extends ConsumerWidget {
         return l.seriesStatusPlanned;
       default:
         return status;
-    }
-  }
-
-  Color _getSourceColor(String source) {
-    switch (source.toLowerCase()) {
-      case 'tvmaze':
-        return Colors.blue;
-      case 'tmdb':
-        return Colors.green;
-      case 'omdb':
-        return Colors.orange;
-      case 'ai':
-        return Colors.purple;
-      default:
-        return Colors.grey;
     }
   }
 

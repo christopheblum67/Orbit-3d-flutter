@@ -15,6 +15,7 @@ import 'package:orbit_3d_flutter/models/watched_episode.dart';
 import 'package:orbit_3d_flutter/features/favorites/widgets/favorite_toggle.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
 import 'package:orbit_3d_flutter/providers/advanced_settings_provider.dart';
+import 'package:orbit_3d_flutter/providers/tv_mode_provider.dart';
 import 'package:orbit_3d_flutter/services/playback_progress_service.dart';
 import 'package:orbit_3d_flutter/providers/watched_episodes_provider.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
@@ -86,7 +87,7 @@ class OfflineSeriesDetailScreen extends ConsumerWidget {
           : a.$1.episode.episodeNumber.compareTo(b.$1.episode.episodeNumber);
     });
     return Scaffold(
-      appBar: AppBar(title: Text(series.title)),
+      appBar: AppBar(),
       body: ListView(
         children: [
           _SeriesHeader(
@@ -183,7 +184,7 @@ class SeriesDetailScreen extends ConsumerWidget {
                     ),
                   )
                 : null,
-            title: Text(title.isEmpty ? baseSeries.title : title),
+            // Le titre est déjà affiché dans l'en-tête de la fiche.
             actions: [
               FavoriteToggle(
                 entry: FavoriteEntry(
