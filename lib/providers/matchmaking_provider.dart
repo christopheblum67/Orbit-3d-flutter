@@ -1246,7 +1246,14 @@ final matchmakingSnapshotProvider = FutureProvider.autoDispose
   if (raw == null) return const <ScoredReco>[];
   final saved = <String, List<String>>{};
   final order = <String>[];
-  for (final row in (jsonDecode(raw) as List).cast<String>()) {
+  Object? decodedSnapshot;
+  try {
+    decodedSnapshot = jsonDecode(raw);
+  } catch (_) {
+    return const <ScoredReco>[];
+  }
+  if (decodedSnapshot is! List) return const <ScoredReco>[];
+  for (final row in decodedSnapshot.whereType<String>()) {
     final parts = row.split('|');
     if (parts.length < 4) continue;
     saved[parts[0]] = parts;

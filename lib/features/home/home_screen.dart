@@ -434,8 +434,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final subscriptionId = ref.read(activeSubscriptionProvider)?.id;
     try {
       if (!mounted) return;
-      final responded =
-          await runSilentRefresh(ref: ref, isMounted: () => mounted);
+      // Indépendante de l'écran d'accueil : quitter /home (navigation go)
+      // ne doit pas interrompre la mise à jour en cours.
+      final container = ProviderScope.containerOf(context, listen: false);
+      final responded = await runSilentRefresh(
+        container: container,
+        isMounted: () =>
+            container.read(activeSubscriptionProvider)?.id == subscriptionId,
+      );
       if (!mounted ||
           ref.read(activeSubscriptionProvider)?.id != subscriptionId) {
         return;

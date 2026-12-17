@@ -111,8 +111,8 @@ class CastPlaybackService {
       }
       final apps = status['applications'];
       if (apps is List && apps.isNotEmpty) {
-        final app = apps.first as Map;
-        final displayName = app['displayName'];
+        final app = apps.first;
+        final displayName = app is Map ? app['displayName'] : null;
         if (displayName is String && displayName.isNotEmpty) {
           _messageController.add(CastReceiverMessage(displayName));
         }

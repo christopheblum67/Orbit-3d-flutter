@@ -188,14 +188,26 @@ class MediaLibraryManager extends ChangeNotifier {
 
   List<MediaItem> get recentlyWatched => _historyItems;
 
+  static MediaItem? _tryDecodeItem(String raw) {
+    try {
+      final decoded = jsonDecode(raw);
+      return decoded is Map<String, dynamic> ? MediaItem.fromJson(decoded) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Initialisation et chargement du stockage local
   Future<void> init(List<MediaItem> rawPlaylist) async {
     final prefs = await SharedPreferences.getInstance();
 
     // Historique des contenus regardés.
     final historyJson = prefs.getStringList(_historyKey) ?? [];
-    _historyItems =
-        historyJson.map((str) => MediaItem.fromJson(jsonDecode(str))).toList();
+    // Une entrée corrompue est ignorée au lieu de bloquer tout l'historique.
+    _historyItems = [
+      for (final str in historyJson)
+        if (_tryDecodeItem(str) case final item?) item,
+    ];
 
     notifyListeners();
   }

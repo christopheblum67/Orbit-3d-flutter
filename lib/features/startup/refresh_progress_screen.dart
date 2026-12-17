@@ -60,13 +60,13 @@ class _CatalogRefreshLease {
 /// Régénère les six sources sans aucune fenêtre : utilisé au lancement quand
 /// les données sont périmées. Rend `true` si au moins une source a répondu.
 Future<bool> runSilentRefresh({
-  required WidgetRef ref,
+  required ProviderContainer container,
   required bool Function() isMounted,
 }) async {
   final controller = RefreshStepsController(steps: _refreshSteps);
   try {
     final responded = await performCatalogRefresh(
-      ref: ref,
+      ref: container,
       controller: controller,
       isMounted: isMounted,
       mode: 'silent',
@@ -80,7 +80,7 @@ Future<bool> runSilentRefresh({
 /// Invalide puis recharge les sources, et horodate la mise à jour si au moins
 /// l'une a répondu. Rend le nombre de sources ayant répondu.
 Future<int> performCatalogRefresh({
-  required WidgetRef ref,
+  required ProviderContainer ref,
   required RefreshStepsController controller,
   required bool Function() isMounted,
   String mode = 'manual',
@@ -93,7 +93,7 @@ Future<int> performCatalogRefresh({
     );
 
 Future<int> _performCatalogRefresh({
-  required WidgetRef ref,
+  required ProviderContainer ref,
   required RefreshStepsController controller,
   required bool Function() isMounted,
   String mode = 'manual',
@@ -162,7 +162,7 @@ Future<int> _performCatalogRefresh({
 }
 
 Future<List<dynamic>> _refreshEpg(
-  WidgetRef ref,
+  ProviderContainer ref,
   bool Function() isMounted,
 ) async {
   final cache = ref.read(epgDataCacheProvider);
@@ -242,7 +242,7 @@ class _RefreshProgressScreenState extends ConsumerState<RefreshProgressScreen> {
 
   Future<void> _run() async {
     final responded = await _performCatalogRefresh(
-      ref: ref,
+      ref: ProviderScope.containerOf(context, listen: false),
       controller: _controller,
       isMounted: () => mounted && !_leaving,
       lease: _lease,
