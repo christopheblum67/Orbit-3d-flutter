@@ -46,4 +46,28 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getStringList('vodCategoryPrefs.sub.hiddenVod'), ['a']);
   });
+
+  test('corrupt cached categories do not break loading', () async {
+    SharedPreferences.setMockInitialValues({
+      'vodCategoryPrefs.sub.vod': '{not json',
+      'vodCategoryPrefs.sub.hiddenVod': ['a'],
+    });
+    final sub = Subscription(
+      id: 'sub',
+      name: 'Test',
+      type: SubscriptionType.m3u,
+      createdAt: DateTime(2020),
+    );
+    final container = ProviderContainer(
+      overrides: [activeSubscriptionProvider.overrideWithValue(sub)],
+    );
+    addTearDown(container.dispose);
+
+    container.read(vodCategoryFilterProvider);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    final state = container.read(vodCategoryFilterProvider);
+    expect(state.knownVodCategories, isEmpty);
+    expect(state.hiddenVodCategoryIds, {'a'});
+  });
 }

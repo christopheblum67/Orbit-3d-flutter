@@ -226,7 +226,12 @@ class VodCategoryFilterNotifier extends Notifier<VodCategoryFilter> {
 
   static List<MediaCategory> _decodeCategories(String? raw) {
     if (raw == null || raw.isEmpty) return const <MediaCategory>[];
-    final decoded = jsonDecode(raw);
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(raw);
+    } on FormatException {
+      return const <MediaCategory>[];
+    }
     if (decoded is! List) return const <MediaCategory>[];
     return decoded
         .whereType<Map<String, dynamic>>()
