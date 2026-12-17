@@ -45,6 +45,35 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('loads the thumbnail for small decodes and the original otherwise',
+      (tester) async {
+    const original = 'https://image.tmdb.org/t/p/original/a.jpg';
+    Future<String> loadedUrl({int? memCacheWidth}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: SizedBox(
+              width: 200,
+              height: 300,
+              child: OrbitCachedImage(
+                imageUrl: original,
+                memCacheWidth: memCacheWidth,
+              ),
+            ),
+          ),
+        ),
+      );
+      return tester
+          .widget<CachedNetworkImage>(find.byType(CachedNetworkImage))
+          .imageUrl;
+    }
+
+    expect(await loadedUrl(memCacheWidth: 320),
+        'https://image.tmdb.org/t/p/w500/a.jpg');
+    expect(await loadedUrl(memCacheWidth: 1280), original);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('retries a transient failure once, but not a permanent failure',
       (tester) async {
     await tester.pumpWidget(

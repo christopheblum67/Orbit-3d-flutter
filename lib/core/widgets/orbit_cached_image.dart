@@ -10,7 +10,7 @@ import 'package:orbit_3d_flutter/core/utils/poster_metrics.dart';
 
 /// Wrapper `CachedNetworkImage` avec gestion de cache bornée (disque + mémoire).
 ///
-/// Utilise `OrbitCacheManager` (5000 objets max, TTL 30 jours).
+/// Utilise `OrbitCacheManager` (8000 objets / 300 Mo max, TTL 30 jours).
 /// Placeholder/error unifiés pour cohérence UX.
 /// Supporte l'injection d'en-têtes HTTP (ex. cookies Cloudflare) via [httpHeaders].
 class OrbitCachedImage extends StatefulWidget {
@@ -27,8 +27,6 @@ class OrbitCachedImage extends StatefulWidget {
     this.fadeInDuration = const Duration(milliseconds: 200),
     this.fadeOutDuration = const Duration(milliseconds: 100),
     this.filterQuality = FilterQuality.medium,
-    this.maxWidthDiskCache,
-    this.maxHeightDiskCache,
     this.httpHeaders,
   });
 
@@ -43,8 +41,6 @@ class OrbitCachedImage extends StatefulWidget {
   final Duration fadeInDuration;
   final Duration fadeOutDuration;
   final FilterQuality filterQuality;
-  final int? maxWidthDiskCache;
-  final int? maxHeightDiskCache;
   final Map<String, String>? httpHeaders;
 
   @override
@@ -156,7 +152,7 @@ class _OrbitCachedImageState extends State<OrbitCachedImage> {
             );
     return CachedNetworkImage(
       key: ValueKey(_attempt),
-      imageUrl: widget.imageUrl,
+      imageUrl: imageUrlForDecodeWidth(widget.imageUrl, decodeWidth),
       httpHeaders: widget.httpHeaders,
       width: widget.width,
       height: widget.height,
@@ -187,8 +183,6 @@ class _OrbitCachedImageState extends State<OrbitCachedImage> {
       fadeInDuration: widget.fadeInDuration,
       fadeOutDuration: widget.fadeOutDuration,
       filterQuality: widget.filterQuality,
-      maxWidthDiskCache: widget.maxWidthDiskCache ?? 800,
-      maxHeightDiskCache: widget.maxHeightDiskCache ?? 800,
       cacheManager: OrbitCacheManager.shared,
     );
   }

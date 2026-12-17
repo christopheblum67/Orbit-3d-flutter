@@ -7,6 +7,7 @@ import 'package:orbit_3d_flutter/core/widgets/poster_warmup_gate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:orbit_3d_flutter/core/utils/app_log.dart';
+import 'package:orbit_3d_flutter/core/utils/focus_dwell_warmer.dart';
 import 'package:orbit_3d_flutter/core/utils/poster_prefetcher.dart';
 import 'package:orbit_3d_flutter/core/widgets/dpad_search_field.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_cached_image.dart';
@@ -44,6 +45,11 @@ part 'vod_screen_tiles.dart';
 class VodScreen extends ConsumerStatefulWidget {
   const VodScreen({super.key});
 
+  /// Désactive le préchauffage des fiches films dans les tests (il lit les
+  /// services TMDB, qui ouvrent une boîte Hive).
+  @visibleForTesting
+  static bool detailWarmEnabled = true;
+
   @override
   ConsumerState<VodScreen> createState() => _VodScreenState();
 }
@@ -70,6 +76,8 @@ class _VodScreenState extends ConsumerState<VodScreen> {
   final Map<MovieGenreQuery, String> _resolvedGenres = {};
   String _dbQuery = '';
   final PosterPrefetcher _prefetcher = PosterPrefetcher();
+  late final FocusDwellWarmer<Movie> _detailWarmer =
+      FocusDwellWarmer<Movie>(warm: _warmMovieDetail);
   Timer? _prefetchDebounce;
   ({
     String subKey,
@@ -93,6 +101,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
     _queryDebounce?.cancel();
     _prefetchDebounce?.cancel();
     _prefetcher.cancel();
+    _detailWarmer.dispose();
     _affinitySortDebounce?.cancel();
     _pager?.invalidate();
     _dbScroll.dispose();
@@ -101,6 +110,26 @@ class _VodScreenState extends ConsumerState<VodScreen> {
   }
 
   Map<String, String>? _posterHeaders(String url) => posterHeadersFor(ref, url);
+
+  /// Charge la fiche du film resté sélectionné (elle reste 5 min en mémoire,
+  /// l'écran de détail s'ouvre donc instantanément) et précharge les photos
+  /// des premiers acteurs.
+  Future<void> _warmMovieDetail(Movie movie) async {
+    if (!mounted || !VodScreen.detailWarmEnabled) return;
+    final subscription = ref.listenManual(movieDetailProvider(movie), (_, __) {});
+    try {
+      final detail = await ref
+          .read(movieDetailProvider(movie).future)
+          .timeout(const Duration(seconds: 10));
+      if (!mounted) return;
+      _prefetcher.enqueue(
+        detail.cast.take(12).map((a) => a.profileUrl).where((u) => u.isNotEmpty),
+        headersFor: _posterHeaders,
+      );
+    } finally {
+      subscription.close();
+    }
+  }
 
   int _warmGeneration = 0;
 
@@ -929,6 +958,8 @@ class _VodScreenState extends ConsumerState<VodScreen> {
                                       : _realGenreOf(tmdb, movie, enrichments),
                                   onGenreResolved: _onGenreResolved,
                                   slowTmdbFallback: index < 15,
+                                  onFocusChange: (focused) => _detailWarmer
+                                      .focusChanged(movie, focused),
                                 );
                               },
                             ),

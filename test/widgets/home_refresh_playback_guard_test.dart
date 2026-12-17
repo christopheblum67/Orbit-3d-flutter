@@ -22,6 +22,7 @@ class _EmptyEpgCache extends EPGDataCache {
 }
 
 void main() {
+  setUpAll(() => HomeScreen.posterWarmupDelay = null);
   testWidgets('defers completion bubble until returning from player',
       (tester) async {
     final pending = Completer<List<Channel>>();

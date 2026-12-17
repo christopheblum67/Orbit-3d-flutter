@@ -4,7 +4,7 @@ import 'package:orbit_3d_flutter/core/utils/image_cache_config.dart';
 
 /// Wrapper `CachedNetworkImage` avec configuration de cache bornée par défaut.
 ///
-/// - Disque : limite via `maxNrOfCacheObjects` (5000 objets) + TTL 30 jours
+/// - Disque : 8000 objets / 300 Mo max (`OrbitCacheManager`) + TTL 30 jours
 /// - Placeholder/error centralisés pour cohérence UX.
 class CachedImage extends StatelessWidget {
   const CachedImage({
@@ -44,7 +44,7 @@ class CachedImage extends StatelessWidget {
     }
 
     return CachedNetworkImage(
-      imageUrl: imageUrl,
+      imageUrl: imageUrlForDecodeWidth(imageUrl, memCacheWidth),
       width: width,
       height: height,
       fit: fit,
@@ -68,8 +68,6 @@ class CachedImage extends StatelessWidget {
       fadeInDuration: fadeInDuration,
       fadeOutDuration: fadeOutDuration,
       filterQuality: filterQuality,
-      maxWidthDiskCache: 800,
-      maxHeightDiskCache: 800,
       // Instance partagée : `Config` était reconstruite à chaque `build`.
       // Même clé disque `orbit_image_cache`, donc aucun changement de cache.
       cacheManager: OrbitCacheManager.shared,

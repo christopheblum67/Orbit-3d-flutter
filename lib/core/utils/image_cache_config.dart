@@ -5,6 +5,98 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+/// Clé (donc nom de dossier) du cache disque des images.
+const String kOrbitImageCacheKey = 'orbit_image_cache';
+
+/// Taille disque maximale du cache d'images ; au-delà, les fichiers les plus
+/// anciens sont supprimés par [OrbitCacheManager.trimToBudget].
+const int kOrbitImageCacheBudgetBytes = 300 * 1024 * 1024;
+
+/// Largeur de décodage (pixels) en deçà de laquelle une image TMDB surdimensionnée
+/// est demandée en [kThumbnailTmdbWidth].
+const int kThumbnailMaxDecodeWidth = 640;
+
+/// Largeur TMDB (`w500`) utilisée pour les vignettes d'affiches.
+const int kThumbnailTmdbWidth = 500;
+
+final RegExp _tmdbSizedImage = RegExp(
+  r'^(https?://image\.tmdb\.org/t/p/)'
+  r'(original|w(\d+)(?:_and_h\d+\w*)?)'
+  r'(/[^?#]+)((?:[?#].*)?)$',
+);
+
+/// Remplace une taille TMDB surdimensionnée (`original`, `w780`, `w1280`,
+/// `w600_and_h900_bestv2`…) par `w500`.
+///
+/// Les fournisseurs Xtream pointent souvent vers l'original (jusqu'à 2 Mo) alors
+/// qu'une tuile TV décode 320 px : l'original gonflait le cache disque et
+/// ralentissait chaque premier affichage. TMDB sert toute image dans toute
+/// taille, avec le même ratio. Les autres URL et les tailles déjà ≤ `w500`
+/// (acteurs `w185`, profils `h632`…) restent inchangées.
+String thumbnailImageUrl(String url) {
+  final match = _tmdbSizedImage.firstMatch(url);
+  if (match == null) return url;
+  final width = match.group(2) == 'original' ? null : int.tryParse(match.group(3)!);
+  if (width != null && width <= kThumbnailTmdbWidth) return url;
+  return '${match.group(1)}w$kThumbnailTmdbWidth${match.group(4)}${match.group(5)}';
+}
+
+/// URL effectivement chargée pour une image décodée à [decodeWidth] pixels :
+/// la vignette quand le décodage est petit, l'URL d'origine sinon (fonds).
+String imageUrlForDecodeWidth(String url, int? decodeWidth) =>
+    decodeWidth != null && decodeWidth <= kThumbnailMaxDecodeWidth
+        ? thumbnailImageUrl(url)
+        : url;
+
+/// Supprime les fichiers les plus anciens de [directory] jusqu'à ce que le total
+/// passe sous [maxBytes] ; renvoie les octets libérés.
+///
+/// Les fichiers plus récents que [minAge] (téléchargement possiblement en
+/// cours) et les fichiers de base (`.db`, `.json`, `-journal`) sont ignorés.
+/// Supprimer un fichier est sûr : `flutter_cache_manager` retire de lui-même
+/// l'entrée dont le fichier a disparu.
+Future<int> trimDirectoryToBytes(
+  Directory directory,
+  int maxBytes, {
+  Duration minAge = const Duration(minutes: 2),
+}) async {
+  if (!await directory.exists()) return 0;
+  final files = <({File file, int length, DateTime modified})>[];
+  var total = 0;
+  await for (final entity in directory.list(followLinks: false)) {
+    if (entity is! File) continue;
+    final name = p.basename(entity.path);
+    if (name.endsWith('.db') ||
+        name.endsWith('.json') ||
+        name.endsWith('-journal')) {
+      continue;
+    }
+    try {
+      final stat = await entity.stat();
+      files.add((file: entity, length: stat.size, modified: stat.modified));
+      total += stat.size;
+    } catch (_) {
+      // Fichier supprimé entre-temps.
+    }
+  }
+  if (total <= maxBytes) return 0;
+  files.sort((a, b) => a.modified.compareTo(b.modified));
+  final cutoff = DateTime.now().subtract(minAge);
+  var freed = 0;
+  for (final entry in files) {
+    if (total - freed <= maxBytes || entry.modified.isAfter(cutoff)) break;
+    try {
+      await entry.file.delete();
+      freed += entry.length;
+    } catch (_) {
+      // Fichier en cours d'utilisation : il sera retenté au prochain passage.
+    }
+  }
+  return freed;
+}
 
 /// Follows redirects explicitly so request headers never cross an origin.
 class OriginBoundImageFileService extends FileService {
@@ -69,18 +161,40 @@ void configureOrbitImageCache(TargetPlatform platform) {
 /// Cache disque borné des pochettes/stickers (TVmaze/OMDB/TMDB), partagé par
 /// toutes les instances [OrbitCachedImage] (y compris les flux en streaming).
 ///
-/// Limite de 5000 objets et TTL de 30 jours ; la clé disque `orbit_image_cache`
-/// est cohérente avec `snackCacheCleared` (vidage des caches dans les réglages).
+/// Limite de 8000 objets, TTL de 30 jours et budget de
+/// [kOrbitImageCacheBudgetBytes] (voir [trimToBudget]) ; la clé disque
+/// `orbit_image_cache` est cohérente avec `snackCacheCleared` (vidage des
+/// caches dans les réglages).
+///
+/// Le cache stocke le fichier tel que reçu : `maxWidthDiskCache` n'est honoré
+/// que par `ImageCacheManager`, d'où la réduction à la source via
+/// [thumbnailImageUrl].
 class OrbitCacheManager extends CacheManager {
   OrbitCacheManager()
       : super(
           Config(
-            'orbit_image_cache',
+            kOrbitImageCacheKey,
             stalePeriod: const Duration(days: 30),
-            maxNrOfCacheObjects: 10000,
+            maxNrOfCacheObjects: 8000,
             fileService: OriginBoundImageFileService(),
           ),
         );
+
+  /// Ramène le dossier du cache sous [maxBytes] en supprimant les plus anciens
+  /// fichiers. Sans effet sur le web ; n'échoue jamais.
+  Future<int> trimToBudget({int maxBytes = kOrbitImageCacheBudgetBytes}) async {
+    if (kIsWeb) return 0;
+    try {
+      final base = await getTemporaryDirectory();
+      return await trimDirectoryToBytes(
+        Directory(p.join(base.path, kOrbitImageCacheKey)),
+        maxBytes,
+      );
+    } catch (e) {
+      debugPrint('[OrbitCacheManager] trim ignored: $e');
+      return 0;
+    }
+  }
 
   /// Instance unique partagée par tous les widgets d'image.
   ///

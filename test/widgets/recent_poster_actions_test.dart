@@ -76,6 +76,7 @@ class _Filters extends VodCategoryFilterNotifier {
 }
 
 void main() {
+  setUpAll(() => VodScreen.detailWarmEnabled = false);
   for (final screen in ['vod', 'series', 'browse', 'browse-series']) {
     for (final language in ['fr', 'en', 'de', 'es', 'it', 'ar']) {
       for (final size in [

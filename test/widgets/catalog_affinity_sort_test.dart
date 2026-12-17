@@ -44,6 +44,7 @@ class _Tmdb implements TmdbService {
 }
 
 void main() {
+  setUpAll(() => VodScreen.detailWarmEnabled = false);
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   for (final isMovie in [true, false]) {

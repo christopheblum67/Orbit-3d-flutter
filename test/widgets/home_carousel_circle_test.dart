@@ -16,6 +16,7 @@ import 'package:orbit_3d_flutter/providers/favorites_provider.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
 
 void main() {
+  setUpAll(() => HomeScreen.posterWarmupDelay = null);
   testWidgets('home follows light and dark themes without losing contrast',
       (tester) async {
     final router = GoRouter(routes: [

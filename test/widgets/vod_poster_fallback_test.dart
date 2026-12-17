@@ -31,6 +31,7 @@ class _Filters extends VodCategoryFilterNotifier {
 }
 
 void main() {
+  setUpAll(() => VodScreen.detailWarmEnabled = false);
   testWidgets('a failed catalog poster tries Xtream then TMDB', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final movie = Movie.fromMap({

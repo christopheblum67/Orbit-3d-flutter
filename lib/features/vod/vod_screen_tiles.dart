@@ -94,7 +94,11 @@ class _VodTile extends ConsumerWidget {
     required this.cachedGenre,
     required this.onGenreResolved,
     this.slowTmdbFallback = false,
+    this.onFocusChange,
   });
+
+  /// Notifie les changements de focus de la tuile (préchauffage de la fiche).
+  final void Function(bool focused)? onFocusChange;
 
   /// Les premières tuiles d'une catégorie basculent sur l'affiche TMDB si la
   /// jaquette du fournisseur tarde.
@@ -174,6 +178,7 @@ class _VodTile extends ConsumerWidget {
 
     return TvFocus(
       onActivate: onOpen,
+      onFocusChange: onFocusChange,
       onLongPress: isRecentCategory ? onLongPress : null,
       fillFocusBackground: true,
       child: MediaCard(

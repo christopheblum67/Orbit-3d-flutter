@@ -34,6 +34,7 @@ class _Filters extends VodCategoryFilterNotifier {
 }
 
 void main() {
+  setUpAll(() => VodScreen.detailWarmEnabled = false);
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   for (final isMovie in [true, false]) {

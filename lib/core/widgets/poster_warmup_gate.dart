@@ -81,8 +81,14 @@ class _PosterWarmupGateState extends State<PosterWarmupGate> {
   Future<void> _warm(String url) async {
     try {
       final cache = OrbitCacheManager.shared;
-      if (await cache.getFileFromCache(url) == null) {
-        await cache.downloadFile(url, authHeaders: widget.headersFor?.call(url));
+      // Même clé que `OrbitCachedImage` : sans cela l'image resterait à
+      // télécharger au moment de l'affichage.
+      final key = thumbnailImageUrl(url);
+      if (await cache.getFileFromCache(key) == null) {
+        await cache.downloadFile(
+          key,
+          authHeaders: widget.headersFor?.call(url),
+        );
       }
     } catch (_) {
       // Préchargement opportuniste : l'erreur sera retentée à l'affichage.

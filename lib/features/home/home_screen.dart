@@ -11,6 +11,7 @@ import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
 import 'package:orbit_3d_flutter/core/widgets/home_clock.dart';
 import 'package:orbit_3d_flutter/core/widgets/app_version_label.dart';
 import 'package:orbit_3d_flutter/core/services/refresh_freshness.dart';
+import 'package:orbit_3d_flutter/core/utils/startup_poster_warmup.dart';
 import 'package:orbit_3d_flutter/core/widgets/profile_avatar.dart';
 import 'package:orbit_3d_flutter/features/startup/refresh_progress_screen.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
@@ -26,6 +27,11 @@ class HomeScreen extends ConsumerStatefulWidget {
   /// activé le démarrage rapide.
   @visibleForTesting
   static Duration startupRefreshDelay = const Duration(minutes: 1);
+
+  /// Délai avant le préchauffage du cache d'affiches (laisse l'accueil
+  /// s'afficher d'abord) ; `null` le désactive.
+  @visibleForTesting
+  static Duration? posterWarmupDelay = const Duration(seconds: 3);
 
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
@@ -49,6 +55,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   // profil a désactivé le démarrage rapide).
   static DateTime? _launchedAt;
   Timer? _startupRefreshTimer;
+  Timer? _posterWarmupTimer;
   DateTime? _lastSilentRefreshAttempt;
   String? _pendingRefreshMessage;
   String? _pendingRefreshSubscriptionId;
@@ -67,7 +74,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       if (mounted) {
         _showPendingRefreshMessage();
         _autoRefreshIfStale();
+        _schedulePosterWarmup();
       }
+    });
+  }
+
+  /// Préchauffe le cache d'affiches (Films, Séries, favoris) pendant que
+  /// l'utilisateur est encore sur l'accueil.
+  void _schedulePosterWarmup() {
+    final delay = HomeScreen.posterWarmupDelay;
+    if (delay == null || _posterWarmupTimer != null) return;
+    _posterWarmupTimer = Timer(delay, () {
+      if (mounted) unawaited(startStartupPosterWarmup(ref));
     });
   }
 
@@ -160,6 +178,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _startupRefreshTimer?.cancel();
+    _posterWarmupTimer?.cancel();
     _router?.routeInformationProvider.removeListener(_onRouteChanged);
     _pageController?.dispose();
     for (final focusNode in _carouselFocusNodes.values) {
