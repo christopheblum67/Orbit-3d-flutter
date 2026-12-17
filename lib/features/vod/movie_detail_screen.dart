@@ -266,6 +266,44 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
   }
 }
 
+/// Bloc « Mots-clés » / « Genres » : titre + puces à largeur naturelle qui se
+/// répartissent en grille sur la largeur disponible.
+class _KeywordsPanel extends StatelessWidget {
+  const _KeywordsPanel({required this.title, required this.items});
+
+  final String title;
+  final List<String> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final kw in items)
+              Chip(
+                label: Text(kw),
+                labelStyle: textTheme.labelSmall,
+                backgroundColor: scheme.surfaceContainerHighest,
+                side: BorderSide.none,
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 class _MovieDetailContent extends ConsumerWidget {
   const _MovieDetailContent({
     required this.detail,
@@ -363,6 +401,23 @@ class _MovieDetailContent extends ConsumerWidget {
       if (detail.voteCount > 0) '${detail.voteCount} votes',
     ];
     final meta = metaParts.join('  •  ');
+
+    // Mots-clés (ou genres en repli quand aucune métadonnée TMDB). Sur grand
+    // écran ils occupent la zone libre à droite des infos, sinon ils restent
+    // sous le synopsis.
+    final keywordsTitle =
+        detail.keywords.isNotEmpty ? l.detailKeywords : l.detailGenres;
+    final keywordItems = (detail.keywords.isNotEmpty
+            ? detail.keywords
+            : detail.genre
+                .split(RegExp(r'[,|/]'))
+                .map((g) => g.trim())
+                .where((g) => g.isNotEmpty)
+                .toList())
+        .take(15)
+        .toList();
+    final keywordsBeside =
+        keywordItems.isNotEmpty && MediaQuery.sizeOf(context).width >= 900;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -593,6 +648,16 @@ class _MovieDetailContent extends ConsumerWidget {
                   ],
                 ),
               ),
+              if (keywordsBeside) ...[
+                const SizedBox(width: 24),
+                SizedBox(
+                  width: 340,
+                  child: _KeywordsPanel(
+                    title: keywordsTitle,
+                    items: keywordItems,
+                  ),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 20),
@@ -648,37 +713,10 @@ class _MovieDetailContent extends ConsumerWidget {
                   ),
                 ],
               ),
-          // Mots-clés (ou genres en repli quand aucune métadonnée TMDB)
-          if (detail.keywords.isNotEmpty ||
-              (detail.keywords.isEmpty && detail.genre.trim().isNotEmpty)) ...[
+          // Mots-clés sous le synopsis quand l'écran est trop étroit
+          if (keywordItems.isNotEmpty && !keywordsBeside) ...[
             const SizedBox(height: 20),
-            Text(
-              detail.keywords.isNotEmpty ? l.detailKeywords : l.detailGenres,
-              style:
-                  textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: (detail.keywords.isNotEmpty
-                      ? detail.keywords
-                      : detail.genre
-                          .split(RegExp(r'[,|/]'))
-                          .map((g) => g.trim())
-                          .where((g) => g.isNotEmpty)
-                          .toList())
-                  .take(15)
-                  .map(
-                    (kw) => Chip(
-                      label: Text(kw),
-                      labelStyle: textTheme.labelSmall,
-                      backgroundColor: scheme.surfaceContainerHighest,
-                      side: BorderSide.none,
-                    ),
-                  )
-                  .toList(),
-            ),
+            _KeywordsPanel(title: keywordsTitle, items: keywordItems),
           ],
           // Distribution (Cast) - Carrousel horizontal
           const SizedBox(height: 24),
