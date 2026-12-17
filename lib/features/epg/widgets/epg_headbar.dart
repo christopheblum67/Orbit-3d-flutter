@@ -467,7 +467,7 @@ class _ActionButtonsWidget extends StatelessWidget {
         _ActionButton(
           icon: Icons.info_outline,
           activeColor: scheme.primary,
-          label: 'Info',
+          label: l.epgInfoAction,
           isActive: false,
           onTap: onInfo,
         ),

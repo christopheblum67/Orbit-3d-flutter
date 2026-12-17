@@ -230,6 +230,7 @@ class _CatchUpContentState extends ConsumerState<_CatchUpContent> {
   Future<void> _playReplay(EPGProgram program) async {
     final sub = ref.read(activeSubscriptionProvider);
     if (!context.mounted) return;
+    final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
 
     if (sub == null ||
@@ -238,11 +239,9 @@ class _CatchUpContentState extends ConsumerState<_CatchUpContent> {
         sub.username == null ||
         sub.password == null) {
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Replay indisponible : non pris en charge par cet abonnement (M3U).',
-          ),
-          duration: Duration(seconds: 3),
+        SnackBar(
+          content: Text(l.replayUnsupportedM3u),
+          duration: const Duration(seconds: 3),
         ),
       );
       return;
@@ -278,7 +277,7 @@ class _CatchUpContentState extends ConsumerState<_CatchUpContent> {
     if (!context.mounted) return;
     openEpgPlayer(context, PlayerRouteData(
         streamUrl: url,
-        title: '${program.title} (replay)',
+        title: '${program.title} (${l.replay})',
         contentType: PlaybackContentType.replay,
       ),
     );

@@ -7252,6 +7252,24 @@ abstract class AppLocalizations {
   /// **'Replay'**
   String get replay;
 
+  /// No description provided for @replayUnsupportedM3u.
+  ///
+  /// In fr, this message translates to:
+  /// **'Replay indisponible : non pris en charge par cet abonnement (M3U).'**
+  String get replayUnsupportedM3u;
+
+  /// No description provided for @detailTrailerAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bande-annonce'**
+  String get detailTrailerAction;
+
+  /// No description provided for @epgInfoAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Info'**
+  String get epgInfoAction;
+
   /// No description provided for @myContent.
   ///
   /// In fr, this message translates to:

@@ -4127,6 +4127,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get replay => 'Replay';
 
   @override
+  String get replayUnsupportedM3u =>
+      'Replay nicht verfügbar: Von diesem Abonnement (M3U) nicht unterstützt.';
+
+  @override
+  String get detailTrailerAction => 'Trailer';
+
+  @override
+  String get epgInfoAction => 'Info';
+
+  @override
   String get myContent => 'Meine Inhalte';
 
   @override

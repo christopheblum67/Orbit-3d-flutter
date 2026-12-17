@@ -4002,6 +4002,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get replay => 'إعادة';
 
   @override
+  String get replayUnsupportedM3u =>
+      'الإعادة غير متاحة: هذا الاشتراك (M3U) لا يدعمها.';
+
+  @override
+  String get detailTrailerAction => 'إعلان';
+
+  @override
+  String get epgInfoAction => 'معلومات';
+
+  @override
   String get myContent => 'محتواي';
 
   @override

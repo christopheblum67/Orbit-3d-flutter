@@ -495,11 +495,9 @@ class _EpgScreenState extends ConsumerState<EpgScreen> {
         sub.username == null ||
         sub.password == null) {
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Replay indisponible : non pris en charge par cet abonnement (M3U).',
-          ),
-          duration: Duration(seconds: 3),
+        SnackBar(
+          content: Text(l.replayUnsupportedM3u),
+          duration: const Duration(seconds: 3),
         ),
       );
       return;
@@ -527,7 +525,7 @@ class _EpgScreenState extends ConsumerState<EpgScreen> {
     }
     openEpgPlayer(context, PlayerRouteData(
         streamUrl: url,
-        title: '${program.title} (replay)',
+        title: '${program.title} (${l.replay})',
         contentType: PlaybackContentType.replay,
       ),
     );
@@ -567,7 +565,7 @@ class _CategoryFilterBar extends StatelessWidget {
         children: [
           _chip(
             scheme: scheme,
-            label: 'Favoris',
+            label: l.favorites,
             count: favCount,
             selected: selected == 'fav',
             onTap: () => onSelected('fav'),

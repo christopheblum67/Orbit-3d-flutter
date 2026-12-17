@@ -4060,6 +4060,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get replay => 'Replay';
 
   @override
+  String get replayUnsupportedM3u =>
+      'Replay unavailable: not supported by this subscription (M3U).';
+
+  @override
+  String get detailTrailerAction => 'Trailer';
+
+  @override
+  String get epgInfoAction => 'Info';
+
+  @override
   String get myContent => 'My content';
 
   @override

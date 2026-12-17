@@ -50,7 +50,7 @@ class MoviePlaybackActions extends StatelessWidget {
               MediaActionButton(
                 onPressed: onTrailer,
                 icon: Icons.play_circle_outline,
-                label: 'Bande-annonce',
+                label: AppLocalizations.of(context).detailTrailerAction,
                 isTvLayout: isTvLayout,
               ),
           ],
