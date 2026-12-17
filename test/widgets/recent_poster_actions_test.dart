@@ -235,19 +235,19 @@ void main() {
               container.read(favoritesProvider.notifier).isFavorite(type, '42'),
               isTrue,);
           expect(recent.entries.containsKey(watched.key), isTrue);
-          await tester.longPress(find.byType(MediaCard));
+          await tester.longPressAt(tester.getTopLeft(find.byType(MediaCard)) + const Offset(8, 8));
           await tester.pumpAndSettle();
           await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
           await tester.pumpAndSettle();
           await tester.sendKeyEvent(LogicalKeyboardKey.select);
           await tester.pumpAndSettle();
           expect(favorites.entries, hasLength(1));
-          await tester.longPress(find.byType(MediaCard));
+          await tester.longPressAt(tester.getTopLeft(find.byType(MediaCard)) + const Offset(8, 8));
           await tester.pumpAndSettle();
           await tester.sendKeyEvent(LogicalKeyboardKey.escape);
           await tester.pumpAndSettle();
           expect(recent.entries.containsKey(watched.key), isTrue);
-          await tester.longPress(find.byType(MediaCard));
+          await tester.longPressAt(tester.getTopLeft(find.byType(MediaCard)) + const Offset(8, 8));
           await tester.pumpAndSettle();
           await tester.sendKeyEvent(LogicalKeyboardKey.select);
           await tester.pumpAndSettle();

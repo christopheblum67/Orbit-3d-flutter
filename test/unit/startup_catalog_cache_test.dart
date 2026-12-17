@@ -91,7 +91,7 @@ void main() {
     await cache.write('vod', 'panel|user', bytes);
     expect(await cache.freshSha256('vod', 'panel|user'),
         sha256.convert(bytes).toString(),);
-    final file = File('${dir.path}\\${cache.fileNameFor('vod', 'panel|user')}');
+    final file = File('${dir.path}/${cache.fileNameFor('vod', 'panel|user')}');
     await file
         .setLastModified(DateTime.now().subtract(const Duration(hours: 7)));
     expect(await cache.freshSha256('vod', 'panel|user'), isNull);
@@ -132,7 +132,7 @@ void main() {
       test('startup uses only a complete fresh index: $kind $scenario',
           () async {
         final dir = await Directory.systemTemp.createTemp('startup_catalog_');
-        final dbPath = '${dir.path}\\catalog.db';
+        final dbPath = '${dir.path}/catalog.db';
         addTearDown(() async {
           await (await databaseFactory.openDatabase(dbPath)).close();
           await dir.delete(recursive: true);
@@ -160,7 +160,7 @@ void main() {
         }
         await cache.write(name, key, source);
         if (scenario == 'stale') {
-          await File('${dir.path}\\${cache.fileNameFor(name, key)}')
+          await File('${dir.path}/${cache.fileNameFor(name, key)}')
               .setLastModified(
                   DateTime.now().subtract(const Duration(hours: 7)),);
         }
