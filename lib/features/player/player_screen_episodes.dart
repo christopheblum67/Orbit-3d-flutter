@@ -50,6 +50,7 @@ extension _PlayerEpisodeLogic on PlayerScreenState {
         !_completionHandled &&
         widget.contentType == PlaybackContentType.series) {
       _completionHandled = true;
+      _markCurrentEpisodeWatched();
       _offerNextEpisode();
     }
     if (controller == null || !controller.value.hasError) return;
@@ -60,6 +61,17 @@ extension _PlayerEpisodeLogic on PlayerScreenState {
     debugPrint('Orbit3D video error');
     _lastErrorDescription = controller.value.errorDescription;
     _handleActiveError();
+  }
+
+  /// Fin de lecture atteinte : l'épisode est « vu », même après une reprise
+  /// (la position sauvegardée peut alors être périmée).
+  void _markCurrentEpisodeWatched() {
+    final series = widget.series;
+    final episode = widget.episode;
+    if (series == null || episode == null || widget.isLocalFile) return;
+    unawaited(
+      _watchedEpisodes.record(series, episode).catchError((Object _) {}),
+    );
   }
 
   void _offerNextEpisode() {

@@ -209,19 +209,26 @@ class _ResetEpisodeDialog extends StatefulWidget {
     required this.title,
     required this.message,
     required this.resetLabel,
+    this.markWatchedLabel,
   });
 
   final String title;
   final String message;
   final String resetLabel;
 
+  /// Seconde action : forcer « vu » sans réinitialiser (épisode déjà entamé).
+  final String? markWatchedLabel;
+
   @override
   State<_ResetEpisodeDialog> createState() => _ResetEpisodeDialogState();
 }
 
+enum _EpisodeAction { cancel, reset, markWatched }
+
 class _ResetEpisodeDialogState extends State<_ResetEpisodeDialog> {
   final _cancelFocus = FocusNode();
   final _resetFocus = FocusNode();
+  final _watchedFocus = FocusNode();
   late final Set<LogicalKeyboardKey> _openingKeys;
 
   @override
@@ -242,8 +249,16 @@ class _ResetEpisodeDialogState extends State<_ResetEpisodeDialog> {
   void dispose() {
     _cancelFocus.dispose();
     _resetFocus.dispose();
+    _watchedFocus.dispose();
     super.dispose();
   }
+
+  List<(FocusNode, _EpisodeAction)> get _buttons => [
+        (_cancelFocus, _EpisodeAction.cancel),
+        if (widget.markWatchedLabel != null)
+          (_watchedFocus, _EpisodeAction.markWatched),
+        (_resetFocus, _EpisodeAction.reset),
+      ];
 
   KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
     if (_openingKeys.contains(event.logicalKey)) {
@@ -252,27 +267,27 @@ class _ResetEpisodeDialogState extends State<_ResetEpisodeDialog> {
     }
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     final key = event.logicalKey;
-    final towardReset = Directionality.of(context) == TextDirection.ltr
-        ? LogicalKeyboardKey.arrowRight
-        : LogicalKeyboardKey.arrowLeft;
-    final towardCancel = Directionality.of(context) == TextDirection.ltr
-        ? LogicalKeyboardKey.arrowLeft
-        : LogicalKeyboardKey.arrowRight;
-    if (key == towardReset && _cancelFocus.hasFocus) {
-      _resetFocus.requestFocus();
+    final ltr = Directionality.of(context) == TextDirection.ltr;
+    final forward =
+        ltr ? LogicalKeyboardKey.arrowRight : LogicalKeyboardKey.arrowLeft;
+    final backward =
+        ltr ? LogicalKeyboardKey.arrowLeft : LogicalKeyboardKey.arrowRight;
+    final buttons = _buttons;
+    final index = buttons.indexWhere((b) => b.$1.hasFocus);
+    if (index < 0) return KeyEventResult.ignored;
+    if (key == forward && index < buttons.length - 1) {
+      buttons[index + 1].$1.requestFocus();
       return KeyEventResult.handled;
     }
-    if (key == towardCancel && _resetFocus.hasFocus) {
-      _cancelFocus.requestFocus();
+    if (key == backward && index > 0) {
+      buttons[index - 1].$1.requestFocus();
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.select ||
         key == LogicalKeyboardKey.enter ||
         key == LogicalKeyboardKey.gameButtonA) {
-      if (_cancelFocus.hasFocus || _resetFocus.hasFocus) {
-        Navigator.of(context).pop(_resetFocus.hasFocus);
-        return KeyEventResult.handled;
-      }
+      Navigator.of(context).pop(buttons[index].$2);
+      return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
   }
@@ -289,12 +304,19 @@ class _ResetEpisodeDialogState extends State<_ResetEpisodeDialog> {
           TextButton(
             autofocus: true,
             focusNode: _cancelFocus,
-            onPressed: () => Navigator.of(context).pop(false),
+            onPressed: () => Navigator.of(context).pop(_EpisodeAction.cancel),
             child: Text(AppLocalizations.of(context).cancel),
           ),
+          if (widget.markWatchedLabel != null)
+            TextButton(
+              focusNode: _watchedFocus,
+              onPressed: () =>
+                  Navigator.of(context).pop(_EpisodeAction.markWatched),
+              child: Text(widget.markWatchedLabel!),
+            ),
           TextButton(
             focusNode: _resetFocus,
-            onPressed: () => Navigator.of(context).pop(true),
+            onPressed: () => Navigator.of(context).pop(_EpisodeAction.reset),
             child: Text(widget.resetLabel),
           ),
         ],
@@ -302,6 +324,7 @@ class _ResetEpisodeDialogState extends State<_ResetEpisodeDialog> {
     );
   }
 }
+
 
 String _episodeCleanTitle(Series series, Episode episode) {
   var title = episode.title.trim();
@@ -384,7 +407,7 @@ class _EpisodeTile extends ConsumerWidget {
       context.push('/episode/detail', extra: (series, episode));
     }
 
-    Future<void> setWatched(bool value) async {
+    Future<void> setWatched(bool value, {bool clearProgress = false}) async {
       if (profileId.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l.episodeSelectProfile)),
@@ -402,6 +425,9 @@ class _EpisodeTile extends ConsumerWidget {
         final progressService = ref.read(playbackProgressServiceProvider);
         if (value) {
           await watchedNotifier.record(series, episode);
+          if (clearProgress && progress?.hasProgress == true) {
+            await progressService.clear(progressId);
+          }
         } else {
           if (watched) {
             await watchedNotifier.toggle(series, episode);
@@ -421,7 +447,8 @@ class _EpisodeTile extends ConsumerWidget {
 
     Future<void> onLongPress() async {
       final hasProgress = progress?.hasProgress == true;
-      final confirmed = await showDialog<bool>(
+      final canForceWatched = isVu && inProgress;
+      final action = await showDialog<_EpisodeAction>(
         context: context,
         builder: (_) => _ResetEpisodeDialog(
           title: isVu ? l.episodeResetQuestion : l.episodeMarkWatchedQuestion,
@@ -431,11 +458,16 @@ class _EpisodeTile extends ConsumerWidget {
                   ? l.episodeMarkUnwatchedMessage(label)
                   : l.episodeMarkWatchedMessage(label),
           resetLabel: isVu ? l.reset : l.episodeMarkWatched,
+          markWatchedLabel: canForceWatched ? l.episodeMarkWatched : null,
         ),
       );
 
-      if (confirmed != true) return;
+      if (action == null || action == _EpisodeAction.cancel) return;
       if (!context.mounted) return;
+      if (action == _EpisodeAction.markWatched) {
+        await setWatched(true, clearProgress: true);
+        return;
+      }
       await setWatched(!isVu);
     }
 
