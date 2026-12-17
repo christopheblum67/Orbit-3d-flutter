@@ -376,6 +376,7 @@ class LiveFooterBar extends ConsumerWidget {
                 onNext,
                 tooltip: l.nextChannel,
               ),
+            if (showSeek && player != null) _FooterSpeedButton(controller: player),
             const SizedBox(width: 8),
             _fbNightFocus(onPressed: onToggleNightFocus, ref: ref, l: l),
             if (showAudioSync && onAudioSync != null)
@@ -542,6 +543,7 @@ class VodFooterBar extends ConsumerWidget {
               tooltip: l.forward30s,
               color: Colors.white,
             ),
+            _FooterSpeedButton(controller: controller),
             const SizedBox(width: 8),
             _fbNightFocus(onPressed: onToggleNightFocus, ref: ref, l: l),
             if (showAudioSync && onAudioSync != null)
@@ -562,6 +564,73 @@ class VodFooterBar extends ConsumerWidget {
   }
 }
 
+/// Bouton unique de vitesse de lecture : chaque appui passe à la vitesse
+/// suivante (1x → 1.25x → 1.5x → 2x → 0.75x → 1x).
+class _FooterSpeedButton extends StatelessWidget {
+  const _FooterSpeedButton({required this.controller});
+
+  final VideoPlayerController controller;
+
+  static const _speeds = [1.0, 1.25, 1.5, 2.0, 0.75];
+
+  static String _label(double speed) {
+    final text = speed == speed.roundToDouble()
+        ? speed.toStringAsFixed(0)
+        : speed.toString();
+    return '${text}x';
+  }
+
+  Future<void> _cycle() async {
+    final current = controller.value.playbackSpeed;
+    final index = _speeds.indexWhere((s) => (s - current).abs() < 0.01);
+    final next = _speeds[(index + 1) % _speeds.length];
+    try {
+      await controller.setPlaybackSpeed(next);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<VideoPlayerValue>(
+      valueListenable: controller,
+      builder: (context, value, _) {
+        final speed = value.playbackSpeed;
+        final accelerated = (speed - 1).abs() > 0.01;
+        return TextButton(
+          onPressed: _cycle,
+          style: ButtonStyle(
+            visualDensity: VisualDensity.compact,
+            minimumSize: const WidgetStatePropertyAll(Size(44, 38)),
+            padding: const WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: 8),
+            ),
+            foregroundColor: WidgetStateProperty.resolveWith(
+              (s) => s.contains(WidgetState.focused)
+                  ? Colors.black
+                  : accelerated
+                      ? const Color(0xFFFFC107)
+                      : Colors.white,
+            ),
+            backgroundColor: WidgetStateProperty.resolveWith(
+              (s) => s.contains(WidgetState.focused)
+                  ? const Color(0xFFFFC107)
+                  : null,
+            ),
+            side: WidgetStateProperty.resolveWith(
+              (s) => s.contains(WidgetState.focused)
+                  ? const BorderSide(color: Colors.white, width: 2)
+                  : null,
+            ),
+          ),
+          child: Text(
+            _label(speed),
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+          ),
+        );
+      },
+    );
+  }
+}
 /// Icône de configuration du flux dans la barre de lecture.
 class FooterStreamDetails extends StatelessWidget {
   const FooterStreamDetails({
