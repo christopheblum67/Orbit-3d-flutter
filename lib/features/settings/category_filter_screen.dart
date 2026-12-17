@@ -134,7 +134,7 @@ class _CategoryFilterScreenState extends ConsumerState<CategoryFilterScreen>
                       }
                     },
                     labelStyle:
-                        widget.embedded ? const TextStyle(fontSize: 12) : null,
+                        widget.embedded ? const TextStyle(fontSize: 14) : null,
                     tabs: [
                       _focusTab(
                           0, l.liveTv, filter.hiddenLiveCategoryIds.length,),

@@ -13,6 +13,7 @@ class ChannelTile extends StatelessWidget {
     this.imageUrl,
     this.trailing,
     this.isActive = false,
+    this.focused = false,
     this.onTap,
     this.onLongPress,
   });
@@ -23,6 +24,10 @@ class ChannelTile extends StatelessWidget {
   final String? imageUrl;
   final Widget? trailing;
   final bool isActive;
+
+  /// Cadre de focus dessiné dans la tuile : une ligne pleine largeur ne doit
+  /// pas être agrandie par `TvFocus` (elle déborderait de l'écran).
+  final bool focused;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
@@ -33,13 +38,22 @@ class ChannelTile extends StatelessWidget {
       duration: const Duration(milliseconds: 200),
       curve: Curves.easeOut,
       decoration: BoxDecoration(
-        color:
-            isActive ? scheme.secondaryContainer : scheme.surfaceContainerLow,
+        color: focused
+            ? Color.alphaBlend(
+                scheme.primary.withValues(alpha: 0.12),
+                scheme.surfaceContainerLow,
+              )
+            : isActive
+                ? scheme.secondaryContainer
+                : scheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(AppConstants.radiusLg),
         border: Border.all(
-          color: isActive
-              ? scheme.primary.withValues(alpha: 0.5)
-              : scheme.outlineVariant.withValues(alpha: 0.5),
+          color: focused
+              ? scheme.primary
+              : isActive
+                  ? scheme.primary.withValues(alpha: 0.5)
+                  : scheme.outlineVariant.withValues(alpha: 0.5),
+          width: focused ? 3 : 1,
         ),
       ),
       child: Material(

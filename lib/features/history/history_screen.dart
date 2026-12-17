@@ -26,7 +26,12 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   }
 
   Future<void> _loadHistory() async {
-    setState(() => _historyResult = null);
+    // Un rafraîchissement garde la liste (et le focus) à l'écran : le
+    // chargement plein écran n'est montré qu'à la première ouverture ou
+    // après une erreur.
+    if (_historyResult == null || _historyResult!.isFailure) {
+      setState(() => _historyResult = null);
+    }
     final result = await safeAsync<List<HistoryEntry>>(
       () async {
         final service = ref.read(historyServiceProvider);

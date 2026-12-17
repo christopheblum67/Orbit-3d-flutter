@@ -199,7 +199,11 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
                 ),
               )
             : null,
-        title: Text(movie.title.isEmpty ? 'Détail' : movie.title),
+        // Le titre est déjà affiché dans l'en-tête de la fiche ; il ne reste dans
+        // la barre que pendant le chargement ou en cas d'erreur.
+        title: detail != null || movie.title.isEmpty
+            ? null
+            : Text(movie.title),
         actions: [
           Focus(
             canRequestFocus: !context.canPop(),

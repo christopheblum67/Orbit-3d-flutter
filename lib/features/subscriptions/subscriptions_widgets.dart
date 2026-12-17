@@ -401,7 +401,7 @@ class _ActiveBadge extends StatelessWidget {
         AppLocalizations.of(context).profileActive.toUpperCase(),
         style: TextStyle(
           color: scheme.onPrimary,
-          fontSize: 11,
+          fontSize: 13,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.5,
         ),

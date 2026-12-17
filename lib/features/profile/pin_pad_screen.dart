@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -56,6 +57,9 @@ class _PinPadScreenState extends ConsumerState<PinPadScreen> {
   String _digits = '';
   int _attempts = 0;
   bool _wrong = false;
+
+  /// Incrémenté à chaque code refusé : relance la secousse des points.
+  int _shake = 0;
   bool _validated = false;
   bool _checking = false;
   bool _unavailable = false;
@@ -218,6 +222,7 @@ class _PinPadScreenState extends ConsumerState<PinPadScreen> {
       _attempts = _maxAttempts - result.remainingAttempts;
       _lockedUntil = result.lockedUntil;
       _wrong = true;
+      _shake++;
       _digits = '';
     });
     _scheduleLockUpdates();
@@ -325,7 +330,22 @@ class _PinPadScreenState extends ConsumerState<PinPadScreen> {
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 12),
-                        _PinDots(filled: _digits.length, wrong: _wrong),
+                        TweenAnimationBuilder<double>(
+                          key: ValueKey<int>(_shake),
+                          tween: Tween<double>(
+                            begin: _shake == 0 ? 1 : 0,
+                            end: 1,
+                          ),
+                          duration: const Duration(milliseconds: 380),
+                          builder: (context, t, child) => Transform.translate(
+                            offset: Offset(
+                              math.sin(t * math.pi * 5) * (1 - t) * 12,
+                              0,
+                            ),
+                            child: child,
+                          ),
+                          child: _PinDots(filled: _digits.length, wrong: _wrong),
+                        ),
                         AnimatedSize(
                           duration: const Duration(milliseconds: 180),
                           curve: Curves.easeOut,

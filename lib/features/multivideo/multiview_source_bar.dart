@@ -56,30 +56,38 @@ class SlotSourceBar extends StatelessWidget {
     final isInput = url != null && url.startsWith(kTvInputScheme);
     return SizedBox(
       height: 48,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: ChoiceChip(
-              avatar: const Icon(Icons.cast_connected, size: 18),
-              label: Text(AppLocalizations.of(context).appTitle),
-              selected: url != null && !isInput,
-              onSelected: (_) => onPickIptv(),
-            ),
-          ),
-          for (final input in inputs)
+      // Fondu à droite : la barre défile, les pastilles ne sont plus coupées net.
+      child: ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (rect) => const LinearGradient(
+          colors: [Colors.black, Colors.black, Colors.transparent],
+          stops: [0, 0.9, 1],
+        ).createShader(rect),
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          children: [
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: ChoiceChip(
-                avatar: const Icon(Icons.input, size: 18),
-                label: Text(input.label),
-                selected: url == '$kTvInputScheme${input.id}',
-                onSelected: (_) => onPickInput(input),
+                avatar: const Icon(Icons.cast_connected, size: 18),
+                label: Text(AppLocalizations.of(context).appTitle),
+                selected: url != null && !isInput,
+                onSelected: (_) => onPickIptv(),
               ),
             ),
-        ],
+            for (final input in inputs)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: ChoiceChip(
+                  avatar: const Icon(Icons.input, size: 18),
+                  label: Text(input.label),
+                  selected: url == '$kTvInputScheme${input.id}',
+                  onSelected: (_) => onPickInput(input),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

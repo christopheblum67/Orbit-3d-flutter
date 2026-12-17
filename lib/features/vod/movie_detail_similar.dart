@@ -41,12 +41,14 @@ class _SimilarSection extends ConsumerWidget {
               Text(emptyMessage!)
             else
               SizedBox(
-                height: 280,
+                height: 304,
                 child: DirectionalFocusBoundary(
                   lockedAxis: Axis.horizontal,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    // Marge verticale : la carte ciblée grossit sans être rognée.
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 4, vertical: 12,),
                     itemCount: shown.length,
                     separatorBuilder: (_, __) => const SizedBox(width: 12),
                     itemBuilder: (context, index) {
@@ -63,7 +65,7 @@ class _SimilarSection extends ConsumerWidget {
         );
       },
       loading: () => const SizedBox(
-        height: 280,
+        height: 304,
         child: Center(child: OrbitDelayedLoadingIndicator()),
       ),
       error: (_, __) => errorMessage == null
@@ -123,12 +125,13 @@ class _LocalSimilarSection extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             SizedBox(
-              height: 280,
+              height: 304,
               child: DirectionalFocusBoundary(
                 lockedAxis: Axis.horizontal,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 4, vertical: 12,),
                   itemCount: shown.length,
                   separatorBuilder: (_, __) => const SizedBox(width: 12),
                   itemBuilder: (context, index) {
@@ -208,7 +211,7 @@ class _LocalSimilarSection extends StatelessWidget {
         );
       },
       loading: () => const SizedBox(
-        height: 280,
+        height: 304,
         child: Center(child: CircularProgressIndicator()),
       ),
       error: (_, __) => const SizedBox.shrink(),

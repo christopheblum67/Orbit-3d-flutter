@@ -176,13 +176,16 @@ class _RadioScreenState extends ConsumerState<RadioScreen> {
                           padding: const EdgeInsets.only(bottom: 10),
                           child: TvFocus(
                             autofocus: index == 1,
+                            enableTvEffects: false,
                             onActivate: () => _toggleStation(radio),
                             onLongPress: () => _toggleFavorite(radio),
-                            child: ExcludeFocus(
+                            child: Builder(
+                              builder: (context) => ExcludeFocus(
                               child: ChannelTile(
-                                title: radio.name,
+                                title: _displayName(radio.name),
                                 subtitle: radio.group,
                                 icon: Icons.radio,
+                                focused: Focus.of(context).hasFocus,
                                 isActive:
                                     stationName == radio.name && isPlaying,
                                 trailing: _unavailable.contains(radio.name)
@@ -270,6 +273,7 @@ class _RadioScreenState extends ConsumerState<RadioScreen> {
                                 onLongPress: () => _toggleFavorite(radio),
                               ),
                             ),
+                            ),
                           ),
                         );
                       },
@@ -301,6 +305,22 @@ class _RadioScreenState extends ConsumerState<RadioScreen> {
 
   static List<String> _countriesOf(List<Channel> radios) =>
       XtreamTaxonomy.sortCountries(radios.map((r) => _countryOf(r.name)));
+
+  /// Nom lisible : sans les pictogrammes et tirets décoratifs aux extrémités
+  /// (`♣♦♣----|BE| BELGIUM |BE|----♣♦♣`) ni le préfixe pays déjà porté par les
+  /// filtres (`|BE| Antipode` → `Antipode`), jamais vide.
+  static String _displayName(String name) {
+    var cleaned = name
+        .replaceAll(
+            RegExp(r'^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$', unicode: true), '',)
+        .trim();
+    final withoutCountry =
+        cleaned.replaceFirst(RegExp(r'^[A-Za-z]{2,3}\s*[|\]:]\s*'), '');
+    if (withoutCountry.isNotEmpty && withoutCountry != cleaned) {
+      cleaned = withoutCountry;
+    }
+    return cleaned.isEmpty ? name : cleaned;
+  }
 
   Future<void> _toggleFavorite(Channel radio) async {
     final wasFavorite = ref.read(radioFavoritesProvider).contains(radio.name);

@@ -696,13 +696,13 @@ class _AffinityBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.favorite, size: 11, color: scheme.primary),
+          Icon(Icons.favorite, size: 12, color: scheme.primary),
           const SizedBox(width: 3),
           Text(
             '$percent%',
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w800,
             ),
           ),
