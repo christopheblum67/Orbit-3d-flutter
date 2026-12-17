@@ -294,10 +294,13 @@ class _NowLinePainter extends CustomPainter {
   final double x;
 
   /// Rouge du trait, lisible sur fond sombre comme sur fond violet.
-  static const Color _core = Color(0xFFFF5252);
+  ///
+  /// Légèrement translucide : la ligne reste le repère « maintenant » mais ne
+  /// biffe plus les titres qu'elle traverse.
+  static final Color _core = const Color(0xFFFF5252).withValues(alpha: 0.8);
 
   /// Rouge du halo : même teinte, faible luminance.
-  static const Color _halo = Color(0xFF8E0000);
+  static final Color _halo = const Color(0xFF8E0000).withValues(alpha: 0.35);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -309,7 +312,7 @@ class _NowLinePainter extends CustomPainter {
       Offset(x, size.height),
       Paint()
         ..color = _halo
-        ..strokeWidth = 5,
+        ..strokeWidth = 4,
     );
     // Trait clair au centre.
     canvas.drawLine(
@@ -344,6 +347,10 @@ class _EpgGridPainter extends CustomPainter {
   final double channelWidth;
   final double viewportWidth;
   final String emptyLabel;
+
+  /// Vrai pendant le chargement initial : une ligne encore vide s'affiche en
+  /// blocs fantômes au lieu du libellé « aucune donnée ».
+  final bool skeleton;
   final TextDirection textDirection;
   final ValueListenable<double>? horizontalOffset;
   final double Function() verticalOffsetOf;
@@ -399,6 +406,7 @@ class _EpgGridPainter extends CustomPainter {
     required this.touchPosition,
     required this.focusCell,
     required this.dataRevision,
+    this.skeleton = false,
     super.repaint,
   });
 
@@ -533,19 +541,21 @@ class _EpgGridPainter extends CustomPainter {
           // une bordure de 1 px violette se confond avec la surbrillance de
           // survol. C'est le seul repère de « où je suis » à la télécommande.
           ..strokeWidth = isFocused ? 2.5 : 1.0
-          ..color = isDummy
-              ? (isDark ? Colors.white10 : scheme.outlineVariant)
-                  .withValues(alpha: 0.4)
-              : isFocused
-                  ? Colors.amber
+          ..color = isFocused
+              ? Colors.amber
+              : isDummy
+                  ? (isDark ? Colors.white10 : scheme.outlineVariant)
+                      .withValues(alpha: 0.4)
                   : rp.isLive
                       ? const Color(0xFF8B5CF6)
                       : (isHovered
                           ? const Color(0xFF8B5CF6).withValues(alpha: 0.5)
                           : (isDark ? Colors.white10 : scheme.outlineVariant));
-        if (isDummy) {
+        if (isDummy && !isFocused) {
           // Bordure en pointillés : le motif dit « il n'y a rien ici » sans
-          // competing avec les programmes voisins.
+          // competing avec les programmes voisins. Un bloc de trou FOCALISÉ
+          // reçoit en revanche l'anneau plein : sans lui, la télécommande
+          // semblait « perdue » en traversant une zone sans données.
           _drawDashedRect(canvas, rect, borderPaint);
         } else {
           canvas.drawRRect(rect, borderPaint);
@@ -574,7 +584,7 @@ class _EpgGridPainter extends CustomPainter {
                 text: liveLabel,
                 style: const TextStyle(
                   color: kLiveIndicatorColor,
-                  fontSize: 8,
+                  fontSize: 9,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 0.4,
                 ),
@@ -606,10 +616,10 @@ class _EpgGridPainter extends CustomPainter {
               text: rp.program.title,
               style: TextStyle(
                 color: isDark
-                    ? (isDummy ? Colors.white24 : Colors.white70)
+                    ? (isDummy ? Colors.white38 : Colors.white70)
                     : (isDummy ? scheme.onSurfaceVariant : scheme.onSurface),
                 fontWeight: isDummy ? FontWeight.w400 : FontWeight.bold,
-                fontSize: 10,
+                fontSize: 12,
               ),
             ),
             textDirection: textDirection,
@@ -631,7 +641,7 @@ class _EpgGridPainter extends CustomPainter {
               style: TextStyle(
                 color:
                     isDark ? const Color(0xFF6EE7B7) : const Color(0xFF006C4C),
-                fontSize: 8,
+                fontSize: 9,
                 fontWeight: FontWeight.bold,
                 letterSpacing: 0.4,
               ),
@@ -670,17 +680,35 @@ class _EpgGridPainter extends CustomPainter {
           ),
           Paint()
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 2
+            ..strokeWidth = 2.5
             ..color = Colors.amber,
         );
       }
-      if (programs.isEmpty) {
+      if (programs.isEmpty && skeleton) {
+        // Chargement en cours : trois blocs fantômes, sans texte, plutôt qu'un
+        // « aucune donnée » qui s'affichait avant même d'avoir cherché.
+        final fill = Paint()
+          ..color = (isDark ? Colors.white : scheme.onSurface)
+              .withValues(alpha: 0.06);
+        var x = 8.0;
+        for (final w in const [150.0, 110.0, 190.0]) {
+          if (x >= size.width) break;
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(x, y, w, h),
+              const Radius.circular(6),
+            ),
+            fill,
+          );
+          x += w + 6;
+        }
+      } else if (programs.isEmpty) {
         final emptyPainter = TextPainter(
           text: TextSpan(
             text: emptyLabel,
             style: const TextStyle(
-              color: Color(0xFF5A6273),
-              fontSize: 10,
+              color: Color(0xFF8A93A6),
+              fontSize: 12,
               fontStyle: FontStyle.italic,
             ),
           ),
@@ -732,6 +760,7 @@ class _EpgGridPainter extends CustomPainter {
         old.pixelsPerMinute != pixelsPerMinute ||
         old.viewportWidth != viewportWidth ||
         old.emptyLabel != emptyLabel ||
+        old.skeleton != skeleton ||
         old.textDirection != textDirection ||
         old.channelIndex != channelIndex;
   }

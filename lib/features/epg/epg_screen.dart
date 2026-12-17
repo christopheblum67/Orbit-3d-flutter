@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -94,6 +95,10 @@ class _EpgScreenState extends ConsumerState<EpgScreen> {
   String? _gridKeyCategory;
   bool _refreshing = false;
 
+  /// Instant du dernier chargement réussi, remonté par la grille et affiché
+  /// dans le titre de l'AppBar.
+  final ValueNotifier<DateTime?> _loadedAt = ValueNotifier<DateTime?>(null);
+
   @override
   void initState() {
     super.initState();
@@ -109,6 +114,7 @@ class _EpgScreenState extends ConsumerState<EpgScreen> {
   @override
   void dispose() {
     _timelineController.dispose();
+    _loadedAt.dispose();
     super.dispose();
   }
 
@@ -142,10 +148,10 @@ class _EpgScreenState extends ConsumerState<EpgScreen> {
       });
       if (!mounted) return;
 
-      final currentLoad = _gridKey.currentState?._initialLoad;
-      if (currentLoad != null) await safeAsync(() => currentLoad);
+      // Rechargement EN PLACE : recréer la grille (nouvelle clé) renvoyait le
+      // défilement à zéro et faisait perdre le focus à la télécommande.
+      await _gridKey.currentState?.reload();
       if (!mounted) return;
-      setState(() => _gridKey = GlobalKey());
       if (!epgResult.isSuccess || !channelsResult.isSuccess) {
         final l = AppLocalizations.of(context);
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
@@ -175,7 +181,7 @@ class _EpgScreenState extends ConsumerState<EpgScreen> {
                 onPressed: () => context.pop(),
               )
             : null,
-        title: Text(l.epgGuideTv),
+        title: _EpgAppBarTitle(loadedAt: _loadedAt, refreshing: _refreshing),
         actions: [
           IconButton(
             icon: _refreshing
@@ -301,7 +307,7 @@ class _EpgScreenState extends ConsumerState<EpgScreen> {
                       channelObjects: visible,
                       timelineController: _timelineController,
                       loadingChannels: _loadingChannels,
-                      refreshing: _refreshing,
+                      onLoaded: (at) => _loadedAt.value = at,
                       onRefresh: _refreshAll,
                       onProgramSelected: (program, channel) {
                         setState(() {

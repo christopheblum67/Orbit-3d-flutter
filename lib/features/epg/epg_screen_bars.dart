@@ -1,76 +1,60 @@
 part of 'epg_screen.dart';
 
-/// Bandeau de fraîcheur de l'EPG, avec bouton de rafraîchissement forcé.
+/// Titre de l'AppBar du guide : « Guide TV » suivi de la fraîcheur des données.
 ///
-/// Répond à deux manques constatés : rien n'indiquait QUAND les données
-/// avaient été chargées, et « tirer pour rafraîchir » servait le cache mémoire
-/// sans jamais retélécharger — donc sans effet visible ni explication.
-class _EpgFreshnessBar extends StatelessWidget {
-  const _EpgFreshnessBar({
-    required this.loadedAt,
-    required this.refreshing,
-    required this.onRefresh,
-  });
+/// Remplace l'ancienne barre d'état de 32 px (et sa seconde icône
+/// d'actualisation) : l'information reste visible sans voler une ligne à la
+/// grille, et il n'y a plus qu'un seul bouton d'actualisation (celui de l'AppBar).
+class _EpgAppBarTitle extends StatelessWidget {
+  const _EpgAppBarTitle({required this.loadedAt, required this.refreshing});
 
-  final DateTime? loadedAt;
+  final ValueListenable<DateTime?> loadedAt;
   final bool refreshing;
-  final Future<void> Function() onRefresh;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final isDark = scheme.brightness == Brightness.dark;
-    final at = loadedAt;
-    final String label;
-    final Color color;
-    if (refreshing) {
-      label = l.updating;
-      color = const Color(0xFF8B5CF6);
-    } else if (at == null) {
-      label = l.epgNoDataTitle;
-      color = isDark ? Colors.white38 : scheme.onSurfaceVariant;
-    } else {
-      final time = MaterialLocalizations.of(context)
-          .formatTimeOfDay(TimeOfDay.fromDateTime(at));
-      label = '${l.homeRefreshDone} $time';
-      color = isDark ? Colors.white54 : scheme.onSurfaceVariant;
-    }
-
-    return Container(
-      height: 32,
-      padding: const EdgeInsets.only(left: 12, right: 4),
-      color: isDark ? const Color(0xFF13151B) : scheme.surfaceContainer,
-      child: Row(
-        children: [
-          if (refreshing)
-            const SizedBox(
-              width: 12,
-              height: 12,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          else
-            Icon(Icons.cloud_done_outlined, size: 14, color: color),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: color, fontSize: 11),
-            ),
+    final style = Theme.of(context)
+        .textTheme
+        .labelLarge
+        ?.copyWith(color: scheme.onSurfaceVariant);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: Text(
+            l.epgGuideTv,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-          TvFocus(
-            onActivate: refreshing ? null : () => onRefresh(),
-            child: IconButton(
-              icon: const Icon(Icons.refresh_rounded, size: 18),
-              color: isDark ? Colors.white70 : scheme.onSurfaceVariant,
-              tooltip: l.refreshAction,
-              onPressed: refreshing ? null : () => onRefresh(),
-            ),
+        ),
+        const SizedBox(width: 16),
+        Flexible(
+          child: ValueListenableBuilder<DateTime?>(
+            valueListenable: loadedAt,
+            builder: (context, at, _) {
+              final String? label;
+              if (refreshing) {
+                label = l.updating;
+              } else if (at == null) {
+                label = null;
+              } else {
+                final time = MaterialLocalizations.of(context)
+                    .formatTimeOfDay(TimeOfDay.fromDateTime(at));
+                label = '${l.homeRefreshDone} $time';
+              }
+              if (label == null) return const SizedBox.shrink();
+              return Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: style,
+              );
+            },
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -94,36 +78,14 @@ class _EpgHeadbarSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final isDark = scheme.brightness == Brightness.dark;
     return ValueListenableBuilder<String?>(
       valueListenable: controller.targetedChannel,
       builder: (context, channelName, _) {
         if (channelName == null) {
-          // Aucune chaîne ciblée : bandeau discret au lieu d'une headbar vide.
-          return Container(
-            height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            color: isDark ? const Color(0xFF13151B) : scheme.surfaceContainer,
-            alignment: Alignment.centerLeft,
-            child: Row(
-              children: [
-                Icon(
-                  Icons.live_tv,
-                  color: isDark ? Colors.white38 : scheme.onSurfaceVariant,
-                  size: 16,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  l.epgSelectChannelHint,
-                  style: TextStyle(
-                    color: isDark ? Colors.white38 : scheme.onSurfaceVariant,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          );
+          // Aucune chaîne ciblée : rien ici. L'invite « Sélectionnez une
+          // chaîne… » est déjà affichée par la mini-barre sous la frise ; la
+          // répéter dans un second bandeau volait 40 px à la grille.
+          return const SizedBox.shrink();
         }
 
         final channel = _byName[channelName];

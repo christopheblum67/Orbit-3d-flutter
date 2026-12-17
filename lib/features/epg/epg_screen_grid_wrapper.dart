@@ -7,7 +7,7 @@ class _EpgGrid2DWrapper extends ConsumerStatefulWidget {
   final EpgTimelineController timelineController;
   final void Function(EPGProgram program, Channel channel)? onProgramSelected;
   final Set<String> loadingChannels;
-  final bool refreshing;
+  final ValueChanged<DateTime?> onLoaded;
   final Future<void> Function() onRefresh;
 
   const _EpgGrid2DWrapper({
@@ -16,7 +16,7 @@ class _EpgGrid2DWrapper extends ConsumerStatefulWidget {
     required this.channelObjects,
     required this.timelineController,
     required this.loadingChannels,
-    required this.refreshing,
+    required this.onLoaded,
     required this.onRefresh,
     this.onProgramSelected,
   });
@@ -28,16 +28,30 @@ class _EpgGrid2DWrapper extends ConsumerStatefulWidget {
 class _EpgGrid2DWrapperState extends ConsumerState<_EpgGrid2DWrapper> {
   final Map<String, List<EPGProgram>> _epgData = {};
 
-  /// Instant du dernier chargement réussi, affiché dans le bandeau de
-  /// fraîcheur. `null` tant que rien n'a été chargé.
-  DateTime? _lastLoadedAt;
+  /// Vrai tant que le premier chargement n'est pas terminé : les lignes encore
+  /// absentes de `_epgData` s'affichent alors en squelette plutôt qu'en texte
+  /// « aucune donnée ».
+  bool _loading = true;
 
   Future<void>? _initialLoad;
 
   @override
   void initState() {
     super.initState();
-    _initialLoad = _loadAllEpg();
+    _initialLoad = _startLoad();
+  }
+
+  Future<void> _startLoad() {
+    return _loadAllEpg().whenComplete(() {
+      if (mounted) setState(() => _loading = false);
+    });
+  }
+
+  /// Recharge les programmes EN PLACE : l'état de la grille (défilement,
+  /// focus de la télécommande) est conservé et les lignes sont remplacées au
+  /// fur et à mesure, sans repasser par un écran vide.
+  Future<void> reload() {
+    return _initialLoad = _startLoad();
   }
 
   Future<void> _loadAllEpg() async {
@@ -128,7 +142,7 @@ class _EpgGrid2DWrapperState extends ConsumerState<_EpgGrid2DWrapper> {
     if (mounted) {
       // `cache` est lu AVANT toute suspension (règle Riverpod) : on relit son
       // horodatage local plutôt que de repasser par `ref`.
-      setState(() => _lastLoadedAt = cache.fetchedAt);
+      widget.onLoaded(cache.fetchedAt);
     }
   }
 
@@ -197,63 +211,55 @@ class _EpgGrid2DWrapperState extends ConsumerState<_EpgGrid2DWrapper> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        _EpgFreshnessBar(
-          loadedAt: _lastLoadedAt,
-          refreshing: widget.refreshing,
-          onRefresh: widget.onRefresh,
-        ),
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: widget.onRefresh,
-            child: EpgGrid2DView(
-              channels: widget.channels,
-              epgData: _epgData,
-              isTv: ref.watch(tvModeProvider),
-              pixelsPerMinute: EpgTimelineController.defaultPixelsPerMinute,
-              replayChannels: {
-                for (final c in widget.channelObjects)
-                  if (c.supportsReplay) c.name,
-              },
-              loadingChannels: widget.loadingChannels,
-              onProgramTap: (program, channelName) {
-                final channel = widget.channelObjects
-                    .firstWhere((c) => c.name == channelName);
-                widget.onProgramSelected?.call(program, channel);
-              },
-              onChannelTap: (channelName) {
-                // Invalidate EPG cache on zap to free memory
-                ref.read(epgDataCacheProvider).invalidate();
-                final channel = widget.channelObjects
-                    .firstWhere((c) => c.name == channelName);
-                openEpgPlayer(context, PlayerRouteData(
-                    streamUrl: channel.streamUrl,
-                    title: channel.name,
-                    channels: widget.channelObjects,
-                    index: widget.channelObjects.indexOf(channel),
-                    contentType: PlaybackContentType.live,
-                  ),
-                );
-              },
-              onChannelLongPress: (channelName) {
-                final channel = widget.channelObjects
-                    .firstWhere((c) => c.name == channelName);
-                if (channel.supportsReplay) {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => CatchUpScreen(channel: channel),
-                    ),
-                  );
-                }
-              },
-              // Use shared timeline controller
-              timelineController: widget.timelineController,
+    return RefreshIndicator(
+      onRefresh: widget.onRefresh,
+      child: EpgGrid2DView(
+        channels: widget.channels,
+        epgData: _epgData,
+        loading: _loading,
+        isTv: ref.watch(tvModeProvider),
+        pixelsPerMinute: EpgTimelineController.defaultPixelsPerMinute,
+        replayChannels: {
+          for (final c in widget.channelObjects)
+            if (c.supportsReplay) c.name,
+        },
+        loadingChannels: widget.loadingChannels,
+        onProgramTap: (program, channelName) {
+          final channel = widget.channelObjects
+              .firstWhere((c) => c.name == channelName);
+          widget.onProgramSelected?.call(program, channel);
+        },
+        onChannelTap: (channelName) {
+          // Invalidate EPG cache on zap to free memory
+          ref.read(epgDataCacheProvider).invalidate();
+          final channel = widget.channelObjects
+              .firstWhere((c) => c.name == channelName);
+          openEpgPlayer(
+            context,
+            PlayerRouteData(
+              streamUrl: channel.streamUrl,
+              title: channel.name,
+              channels: widget.channelObjects,
+              index: widget.channelObjects.indexOf(channel),
+              contentType: PlaybackContentType.live,
             ),
-          ),
-        ),
-      ],
+          );
+        },
+        onChannelLongPress: (channelName) {
+          final channel = widget.channelObjects
+              .firstWhere((c) => c.name == channelName);
+          if (channel.supportsReplay) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => CatchUpScreen(channel: channel),
+              ),
+            );
+          }
+        },
+        // Use shared timeline controller
+        timelineController: widget.timelineController,
+      ),
     );
   }
 }

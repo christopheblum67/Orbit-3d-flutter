@@ -62,9 +62,12 @@ class EpgHeadbar extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final l = AppLocalizations.of(context);
     final isDark = scheme.brightness == Brightness.dark;
+    // Sur grand écran tout tient sur UNE ligne : l'en-tête libère ~50 px pour
+    // la grille (le plus précieux sur un téléviseur 1080p).
+    final wide = MediaQuery.sizeOf(context).width >= 900;
 
     return Container(
-      height: 140,
+      height: wide ? 88 : 140,
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF16181E) : Colors.white,
         border: Border(
@@ -79,7 +82,9 @@ class EpgHeadbar extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(
+      child: wide
+          ? _buildWideRow(context, scheme, l)
+          : Column(
         children: [
           // Ligne 1 : Infos principales + progression
           Expanded(
@@ -91,90 +96,8 @@ class EpgHeadbar extends StatelessWidget {
                   // Logo / Image
                   _buildLeadingImage(context),
                   const SizedBox(width: 12),
-                  // Infos texte
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                _getTitle(l),
-                                style: TextStyle(
-                                  color: scheme.onSurface,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            if (isLive)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.redAccent,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Text(
-                                  l.epgLiveNow.toUpperCase(),
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _getSubtitle(l),
-                          style: TextStyle(
-                            color: scheme.onSurfaceVariant,
-                            fontSize: 12,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                  // Barre de progression temporelle
-                  if (totalDuration != null && totalDuration!.inSeconds > 0)
-                    SizedBox(
-                      width: 120,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          LinearProgressIndicator(
-                            value: _getProgress(),
-                            minHeight: 4,
-                            backgroundColor:
-                                scheme.outlineVariant.withValues(alpha: 0.3),
-                            valueColor:
-                                AlwaysStoppedAnimation<Color>(scheme.primary),
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            _formatTimeProgress(),
-                            style: TextStyle(
-                              color: scheme.onSurfaceVariant,
-                              fontSize: 10,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                  Expanded(child: _buildInfo(scheme, l)),
+                  if (_hasProgress()) _buildProgress(scheme),
                 ],
               ),
             ),
@@ -211,6 +134,128 @@ class EpgHeadbar extends StatelessWidget {
                   onInfo: onInfo,
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWideRow(
+    BuildContext context,
+    ColorScheme scheme,
+    AppLocalizations l,
+  ) {
+    final next = _getNextProgram();
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          _buildLeadingImage(context),
+          const SizedBox(width: 12),
+          Expanded(flex: 3, child: _buildInfo(scheme, l)),
+          if (_hasProgress()) ...[
+            const SizedBox(width: 12),
+            _buildProgress(scheme),
+          ],
+          if (_hasNextProgram()) ...[
+            const SizedBox(width: 12),
+            Flexible(
+              flex: 2,
+              child: _NextProgramWidget(nextProgram: next, isLive: isLive),
+            ),
+          ],
+          const SizedBox(width: 12),
+          _ActionButtonsWidget(
+            isFavorite: isFavorite,
+            isRecording: isRecording,
+            hasReminder: hasReminder,
+            onFavoriteToggle: onFavoriteToggle,
+            onRecordToggle: onRecordToggle,
+            onReminderToggle: onReminderToggle,
+            onInfo: onInfo,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInfo(ColorScheme scheme, AppLocalizations l) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                _getTitle(l),
+                style: TextStyle(
+                  color: scheme.onSurface,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (isLive)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 2,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.redAccent,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  l.epgLiveNow.toUpperCase(),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          _getSubtitle(l),
+          style: TextStyle(
+            color: scheme.onSurfaceVariant,
+            fontSize: 13,
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
+    );
+  }
+
+  bool _hasProgress() => totalDuration != null && totalDuration!.inSeconds > 0;
+
+  Widget _buildProgress(ColorScheme scheme) {
+    return SizedBox(
+      width: 120,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          LinearProgressIndicator(
+            value: _getProgress(),
+            minHeight: 4,
+            backgroundColor: scheme.outlineVariant.withValues(alpha: 0.3),
+            valueColor: AlwaysStoppedAnimation<Color>(scheme.primary),
+            borderRadius: BorderRadius.circular(2),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            _formatTimeProgress(),
+            style: TextStyle(
+              color: scheme.onSurfaceVariant,
+              fontSize: 12,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],

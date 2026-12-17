@@ -50,6 +50,10 @@ class EpgGrid2DView extends StatefulWidget {
   /// de chargement dans la colonne des noms.
   final Set<String> loadingChannels;
 
+  /// Vrai pendant le premier chargement : les lignes sans données s'affichent
+  /// en squelette (blocs fantômes) plutôt qu'en « aucune donnée ».
+  final bool loading;
+
   const EpgGrid2DView({
     super.key,
     required this.channels,
@@ -63,6 +67,7 @@ class EpgGrid2DView extends StatefulWidget {
     this.isTv = false,
     this.replayChannels = const {},
     this.loadingChannels = const {},
+    this.loading = false,
   });
 
   @override
@@ -1065,6 +1070,7 @@ class EpgGrid2DViewState extends State<EpgGrid2DView> {
                     alignment: Alignment.bottomLeft,
                     child: EpgTimeline(
                       controller: _timelineController,
+                      nowLabel: l.epgNow,
                       onScrub: (time) {
                         _timelineController.jumpTo(time);
                       },
@@ -1319,6 +1325,7 @@ class EpgGrid2DViewState extends State<EpgGrid2DView> {
                                           viewportWidth: viewportWidth,
                                           channelIndex: index,
                                           emptyLabel: l.epgNoDataTitle,
+                                          skeleton: widget.loading,
                                           liveLabel: l.epgLiveNow,
                                           scheme: scheme,
                                           focusCell: _focusCell,
