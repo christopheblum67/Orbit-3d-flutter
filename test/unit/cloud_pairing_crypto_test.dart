@@ -108,11 +108,16 @@ void main() {
       ownerUid: 'temporary',
       expiresAt: DateTime.utc(2030),
     );
-    final envelope = await service.encryptProfileIds(invite, ['p1', 'p2']);
-    expect(envelope.values.join(), isNot(contains('p1')));
+    // Les ids sont assez longs pour qu'une collision fortuite avec le
+    // chiffré base64url (aléatoire) soit négligeable.
+    final envelope = await service.encryptProfileIds(invite, [
+      'profile-alpha',
+      'profile-beta',
+    ]);
+    expect(envelope.values.join(), isNot(contains('profile')));
     expect(
       jsonDecode(await service.decrypt(envelope, session, 'profiles')),
-      ['p1', 'p2'],
+      ['profile-alpha', 'profile-beta'],
     );
     await expectLater(
       service.encryptProfileIds(invite, ['same', 'same']),
