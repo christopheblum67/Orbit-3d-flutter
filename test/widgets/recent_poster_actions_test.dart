@@ -257,6 +257,9 @@ void main() {
           expect(find.byType(MediaCard), findsNothing);
           expect(favorites.entries, hasLength(1));
           expect(tester.takeException(), isNull);
+          // Laisse expirer le keepAlive de 5 min des catalogues compacts.
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump(const Duration(minutes: 6));
         });
       }
     }

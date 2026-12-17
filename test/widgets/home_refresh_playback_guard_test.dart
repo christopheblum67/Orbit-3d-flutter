@@ -182,6 +182,11 @@ void main() {
           loads++;
           return pending.future;
         }),
+        moviesProvider.overrideWith((ref) async => []),
+        seriesProvider.overrideWith((ref) async => []),
+        radioChannelsProvider.overrideWith((ref) async => []),
+        replaysProvider.overrideWith((ref) async => []),
+        epgDataCacheProvider.overrideWithValue(_EmptyEpgCache()),
       ],
     );
     addTearDown(container.dispose);

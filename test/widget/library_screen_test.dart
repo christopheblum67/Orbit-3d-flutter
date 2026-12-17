@@ -8,11 +8,8 @@ import 'package:orbit_3d_flutter/features/library/library_screen.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 import 'package:orbit_3d_flutter/models/download.dart';
 import 'package:orbit_3d_flutter/models/favorite_entry.dart';
-import 'package:orbit_3d_flutter/models/subscription.dart';
-import 'package:orbit_3d_flutter/models/user_profile.dart';
 import 'package:orbit_3d_flutter/providers/favorites_provider.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
-import 'package:orbit_3d_flutter/services/favorites_service.dart';
 
 /// Écran « Mes contenus » : deux onglets, quatre types de contenu.
 ///
@@ -23,18 +20,6 @@ import 'package:orbit_3d_flutter/services/favorites_service.dart';
 class _FakeFavoritesNotifier extends FavoritesNotifier {
   @override
   Map<String, FavoriteEntry> build() => const {};
-}
-
-class _LegacyFavoritesService extends FavoritesService {
-  @override
-  Future<List<FavoriteEntry>> loadForProfile(String profileId) async => [
-        FavoriteEntry(
-          type: ContentType.vod,
-          id: 'legacy',
-          title: 'Ancien',
-          profileId: profileId,
-        ),
-      ];
 }
 
 void main() {

@@ -439,8 +439,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       final container = ProviderScope.containerOf(context, listen: false);
       final responded = await runSilentRefresh(
         container: container,
-        isMounted: () =>
-            container.read(activeSubscriptionProvider)?.id == subscriptionId,
+        isMounted: () {
+          try {
+            return container.read(activeSubscriptionProvider)?.id ==
+                subscriptionId;
+          } on StateError {
+            // Conteneur déjà détruit (fermeture de l'app) : on s'arrête.
+            return false;
+          }
+        },
       );
       if (!mounted ||
           ref.read(activeSubscriptionProvider)?.id != subscriptionId) {

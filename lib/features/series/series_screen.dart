@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:orbit_3d_flutter/core/utils/poster_prefetcher.dart';
 import 'package:orbit_3d_flutter/core/widgets/directional_focus_boundary.dart';
+import 'package:orbit_3d_flutter/core/widgets/poster_warmup_gate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:orbit_3d_flutter/core/widgets/dpad_search_field.dart';
@@ -784,7 +785,12 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                                     ? l.catalogRecentSeriesHint
                                     : l.catalogSeriesSearchEmpty,
                           )
-                        : DirectionalFocusBoundary(
+                        : PosterWarmupGate(
+                            warmKey:
+                                'series|${ref.read(activeSubscriptionProvider)?.id}|$_selectedCategoryId',
+                            urls: [for (final s in visibleSeries) s.coverUrl],
+                            headersFor: (url) => posterHeadersFor(ref, url),
+                            child: DirectionalFocusBoundary(
                             lockedAxis: Axis.vertical,
                             child: CustomScrollView(
                               cacheExtent: 900,
@@ -893,6 +899,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                                 ),
                               ],
                             ),
+                          ),
                           ),
               ),
             ],

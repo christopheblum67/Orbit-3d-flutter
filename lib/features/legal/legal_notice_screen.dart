@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:orbit_3d_flutter/core/config/startup_config.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
+import 'package:orbit_3d_flutter/features/legal/legal_terms_content.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_safe_area.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
@@ -88,6 +89,7 @@ class _LegalNoticeScreenState extends ConsumerState<LegalNoticeScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
+    final lang = Localizations.localeOf(context).languageCode;
     return Scaffold(
       appBar: AppBar(
         title: Text(l.contactLegal),
@@ -126,7 +128,7 @@ class _LegalNoticeScreenState extends ConsumerState<LegalNoticeScreen> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Text(
-                                l.legalIntroTitle,
+                                legalTermsHeading(lang),
                                 style: Theme.of(context)
                                     .textTheme
                                     .headlineSmall
@@ -148,42 +150,15 @@ class _LegalNoticeScreenState extends ConsumerState<LegalNoticeScreen> {
                               ),
                               const SizedBox(height: 20),
                               Divider(color: scheme.outlineVariant),
-                              _LegalSection(
-                                title: l.serviceNature,
-                                paragraphs: [
-                                  l.legalServicePlayer,
-                                  l.legalServiceMetadata,
-                                ],
-                              ),
-                              _LegalSection(
-                                title: l.rightsHolders,
-                                paragraphs: [
-                                  l.legalRightsProvider,
-                                  l.legalRightsMetadata,
-                                  l.legalRightsContent,
-                                ],
-                              ),
-                              _LegalSection(
-                                title: l.legalUsageTitle,
-                                paragraphs: [
-                                  l.legalUsageRights,
-                                  l.legalUsageRestrictions,
-                                  l.legalUsageEditorial,
-                                ],
-                              ),
-                              _LegalSection(
-                                title: l.dataAndPrivacy,
-                                paragraphs: [
-                                  l.legalPrivacyStorage,
-                                  l.legalPrivacyConsent,
-                                ],
-                              ),
+                              for (final article in legalTermsFor(lang))
+                                _LegalSection(
+                                  title: article.title,
+                                  paragraphs: article.paragraphs,
+                                ),
                               _LegalSection(
                                 title: l.legalWarningTitle,
                                 danger: true,
-                                paragraphs: [
-                                  l.legalWarningBody,
-                                ],
+                                paragraphs: [l.legalWarningBody],
                               ),
                             ],
                           ),

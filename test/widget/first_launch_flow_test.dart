@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:orbit_3d_flutter/core/navigation/initial_route.dart';
 import 'package:orbit_3d_flutter/features/legal/legal_notice_screen.dart';
+import 'package:orbit_3d_flutter/features/legal/legal_terms_content.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
 import 'package:orbit_3d_flutter/services/storage_service.dart';
@@ -68,7 +69,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(scroll.offset, greaterThan(0));
       for (var i = 0;
-          i < 80 && scroll.offset < scroll.position.maxScrollExtent;
+          i < 400 && scroll.offset < scroll.position.maxScrollExtent;
           i++) {
         await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
         await tester.pump();
@@ -101,8 +102,7 @@ void main() {
           Theme.of(tester.element(find.byType(LegalNoticeScreen))).colorScheme;
       expect((document.decoration! as BoxDecoration).color,
           scheme.surfaceContainerLowest,);
-      final l = lookupAppLocalizations(const Locale('fr'));
-      final body = tester.widget<Text>(find.text(l.legalServicePlayer));
+      final body = tester.widget<Text>(find.text(legalTermsFor('fr').first.paragraphs.first));
       expect(body.style!.color, scheme.onSurface);
       expect(body.style!.height, greaterThan(1.0));
     }
@@ -126,8 +126,9 @@ void main() {
       ),
     ),);
     expect(find.text('I have read and accept · Continue'), findsOneWidget);
-    expect(find.textContaining('If you enable cloud sharing'), findsOneWidget);
-    expect(find.text('Using the app'), findsOneWidget);
+    expect(find.textContaining('Terms of use and legal notice'), findsOneWidget);
+    expect(find.text('Article 3 – Nature of the service: a player, no content'),
+        findsOneWidget,);
   });
 
   testWidgets('first launch acceptance persists and opens onboarding',
