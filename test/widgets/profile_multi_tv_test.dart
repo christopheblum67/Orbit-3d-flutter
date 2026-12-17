@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
 import 'package:orbit_3d_flutter/features/auth/profile_preferences_screen.dart';
 import 'package:orbit_3d_flutter/features/multivideo/multivideo_screen.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
@@ -79,7 +80,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<SwitchListTile>(switchTile()).value, isFalse);
     expect(storage.profiles['a']!.multiTvEnabled, isFalse);
-    Focus.of(tester.element(switchTile())).requestFocus();
+    final row = find
+        .descendant(
+          of: find.ancestor(of: switchTile(), matching: find.byType(TvFocus)),
+          matching: find.byType(ExcludeFocus),
+        )
+        .first;
+    Focus.of(tester.element(row)).requestFocus();
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();

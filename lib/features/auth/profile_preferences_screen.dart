@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:orbit_3d_flutter/core/widgets/dpad_scope.dart';
+import 'package:orbit_3d_flutter/core/widgets/tv_choice_dialog.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
+import 'package:orbit_3d_flutter/core/widgets/tv_list_row.dart';
 import 'package:orbit_3d_flutter/providers/preferences_provider.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 import 'package:orbit_3d_flutter/providers/advanced_settings_provider.dart';
@@ -20,6 +21,8 @@ class ProfilePreferencesScreen extends ConsumerStatefulWidget {
 
 class _ProfilePreferencesScreenState
     extends ConsumerState<ProfilePreferencesScreen> {
+  static const _languageCodes = ['fr', 'en', 'es', 'de', 'it', 'ar'];
+
   bool _removingProfilePins = false;
 
   Future<void> _removeProfilePins() async {
@@ -142,12 +145,41 @@ class _ProfilePreferencesScreenState
       }
     }
 
+    final livePreview =
+        ref.watch(advancedSettingsProvider).livePreviewVideo ?? true;
+
+    Future<void> chooseTheme() async {
+      final value = await showTvChoiceDialog<String>(
+        context: context,
+        title: l.theme,
+        selected: prefs.theme,
+        choices: [
+          TvChoice('system', l.system),
+          TvChoice('light', l.preferenceLight),
+          TvChoice('dark', l.preferenceDark),
+        ],
+      );
+      if (value != null) notifier.setTheme(value);
+    }
+
+    Future<void> chooseLanguage() async {
+      final value = await showTvChoiceDialog<String>(
+        context: context,
+        title: l.language,
+        selected: prefs.language,
+        choices: [
+          for (final code in _languageCodes)
+            TvChoice(code, _langLabel(code)),
+        ],
+      );
+      if (value != null) notifier.setLanguage(value);
+    }
+
     return Scaffold(
       appBar: AppBar(
         // Retour toujours visible : en route racine (accès direct par les
         // réglages), `canPop()` est false et l'icône disparaissait.
         leading: TvFocus(
-          autofocus: true,
           onActivate: () {
             final router = GoRouter.of(context);
             if (router.canPop()) {
@@ -173,59 +205,32 @@ class _ProfilePreferencesScreenState
       ),
       body: ListView(
         children: [
-          ListTile(
-            leading: const Icon(Icons.settings_brightness_outlined),
-            title: Text(l.theme),
-            subtitle: Text(_themeLabel(prefs.theme, l)),
-            trailing: DropdownButton<String>(
-              value: prefs.theme,
-              underline: const SizedBox.shrink(),
-              items: [
-                DropdownMenuItem(value: 'system', child: Text(l.system)),
-                DropdownMenuItem(
-                    value: 'light', child: Text(l.preferenceLight),),
-                DropdownMenuItem(value: 'dark', child: Text(l.preferenceDark)),
-              ],
-              onChanged: (v) {
-                if (v != null) notifier.setTheme(v);
-              },
+          TvListRow(
+            autofocus: true,
+            onActivate: chooseTheme,
+            child: ListTile(
+              leading: const Icon(Icons.settings_brightness_outlined),
+              title: Text(l.theme),
+              subtitle: Text(_themeLabel(prefs.theme, l)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: chooseTheme,
             ),
           ),
-          const Divider(height: 1),
-          ListTile(
-            leading: const Icon(Icons.language_outlined),
-            title: Text(l.language),
-            subtitle: Text(_langLabel(prefs.language)),
-            trailing: DropdownButton<String>(
-              value: prefs.language,
-              underline: const SizedBox.shrink(),
-              items: [
-                DropdownMenuItem(value: 'fr', child: Text(l.langFrench)),
-                const DropdownMenuItem(value: 'en', child: Text('English')),
-                DropdownMenuItem(value: 'es', child: Text(l.langSpanish)),
-                const DropdownMenuItem(value: 'de', child: Text('Deutsch')),
-                const DropdownMenuItem(value: 'it', child: Text('Italiano')),
-                DropdownMenuItem(value: 'ar', child: Text(l.langArabic)),
-              ],
-              onChanged: (v) {
-                if (v != null) notifier.setLanguage(v);
-              },
+          TvListRow(
+            onActivate: chooseLanguage,
+            child: ListTile(
+              leading: const Icon(Icons.language_outlined),
+              title: Text(l.language),
+              subtitle: Text(_langLabel(prefs.language)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: chooseLanguage,
             ),
           ),
-          const Divider(height: 1),
-          Focus(
-            canRequestFocus: profile != null,
-            onKeyEvent: (node, event) {
-              if (profile != null &&
-                  event is KeyDownEvent &&
-                  (event.logicalKey == LogicalKeyboardKey.select ||
-                      event.logicalKey == LogicalKeyboardKey.enter ||
-                      event.logicalKey == LogicalKeyboardKey.gameButtonA)) {
-                setMultiTv(!profile.multiTvEnabled);
-                return KeyEventResult.handled;
-              }
-              return KeyEventResult.ignored;
-            },
+          TvListRow(
+            enabled: profile != null,
+            onActivate: profile == null
+                ? null
+                : () => setMultiTv(!profile.multiTvEnabled),
             child: SwitchListTile(
               secondary: const Icon(Icons.grid_view_rounded),
               title: Text(l.multiTvTitle),
@@ -234,20 +239,11 @@ class _ProfilePreferencesScreenState
               onChanged: profile == null ? null : setMultiTv,
             ),
           ),
-          const Divider(height: 1),
-          Focus(
-            canRequestFocus: profile != null,
-            onKeyEvent: (node, event) {
-              if (profile != null &&
-                  event is KeyDownEvent &&
-                  (event.logicalKey == LogicalKeyboardKey.select ||
-                      event.logicalKey == LogicalKeyboardKey.enter ||
-                      event.logicalKey == LogicalKeyboardKey.gameButtonA)) {
-                setQuickStart(!profile.quickStartEnabled);
-                return KeyEventResult.handled;
-              }
-              return KeyEventResult.ignored;
-            },
+          TvListRow(
+            enabled: profile != null,
+            onActivate: profile == null
+                ? null
+                : () => setQuickStart(!profile.quickStartEnabled),
             child: SwitchListTile(
               secondary: const Icon(Icons.bolt_outlined),
               title: Text(l.preferenceQuickStart),
@@ -256,42 +252,56 @@ class _ProfilePreferencesScreenState
               onChanged: profile == null ? null : setQuickStart,
             ),
           ),
-          const Divider(height: 1),
-          SwitchListTile(
-            secondary: const Icon(Icons.video_camera_back_outlined),
-            title: Text(l.preferenceAllowRecording),
-            subtitle: Text(l.preferenceRecordingHelp),
-            value: prefs.allowRecording,
-            onChanged: (v) => notifier.setAllowRecording(v),
+          TvListRow(
+            onActivate: () => notifier.setAllowRecording(!prefs.allowRecording),
+            child: SwitchListTile(
+              secondary: const Icon(Icons.video_camera_back_outlined),
+              title: Text(l.preferenceAllowRecording),
+              subtitle: Text(l.preferenceRecordingHelp),
+              value: prefs.allowRecording,
+              onChanged: (v) => notifier.setAllowRecording(v),
+            ),
           ),
-          const Divider(height: 1),
-          SwitchListTile(
-            secondary: const Icon(Icons.live_tv_outlined),
-            title: Text(l.preferenceLivePreview),
-            subtitle: Text(l.preferenceLivePreviewHelp),
-            value: ref.watch(advancedSettingsProvider).livePreviewVideo ?? true,
-            onChanged:
-                ref.read(advancedSettingsProvider.notifier).setLivePreviewVideo,
+          TvListRow(
+            onActivate: () => ref
+                .read(advancedSettingsProvider.notifier)
+                .setLivePreviewVideo(!livePreview),
+            child: SwitchListTile(
+              secondary: const Icon(Icons.live_tv_outlined),
+              title: Text(l.preferenceLivePreview),
+              subtitle: Text(l.preferenceLivePreviewHelp),
+              value: livePreview,
+              onChanged: ref
+                  .read(advancedSettingsProvider.notifier)
+                  .setLivePreviewVideo,
+            ),
           ),
-          const Divider(height: 1),
-          ListTile(
-            leading: const Icon(Icons.lock_open_rounded),
-            title: Text(l.profilePinsRemoveAll),
-            subtitle: Text(l.profilePinsRemoveHelp),
+          TvListRow(
             enabled: !_removingProfilePins,
-            onTap: _removingProfilePins ? null : _removeProfilePins,
+            onActivate: _removeProfilePins,
+            child: ListTile(
+              leading: const Icon(Icons.lock_open_rounded),
+              title: Text(l.profilePinsRemoveAll),
+              subtitle: Text(l.profilePinsRemoveHelp),
+              enabled: !_removingProfilePins,
+              onTap: _removingProfilePins ? null : _removeProfilePins,
+            ),
           ),
-          const Divider(height: 1),
           const SizedBox(height: 24),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Center(
               child: Text(
                 l.preferenceProfileHelp,
-                style: const TextStyle(fontSize: 12, color: Colors.grey),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ),
+          const SizedBox(height: 24),
         ],
       ),
     );
