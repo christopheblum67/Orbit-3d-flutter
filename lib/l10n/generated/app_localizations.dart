@@ -8086,6 +8086,90 @@ abstract class AppLocalizations {
   /// **'Suivant : {time}   {title}'**
   String playerNextProgram(String time, String title);
 
+  /// No description provided for @profileNavigationHelpTv.
+  ///
+  /// In fr, this message translates to:
+  /// **'Flèches + OK pour choisir · Bas : modifier ou supprimer'**
+  String get profileNavigationHelpTv;
+
+  /// No description provided for @tvPreconfigStepDetect.
+  ///
+  /// In fr, this message translates to:
+  /// **'Détection TV'**
+  String get tvPreconfigStepDetect;
+
+  /// No description provided for @tvPreconfigStepSubscription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Abonnement'**
+  String get tvPreconfigStepSubscription;
+
+  /// No description provided for @tvPreconfigStepProfile.
+  ///
+  /// In fr, this message translates to:
+  /// **'Profil'**
+  String get tvPreconfigStepProfile;
+
+  /// No description provided for @tvPreconfigStepConfig.
+  ///
+  /// In fr, this message translates to:
+  /// **'Configuration'**
+  String get tvPreconfigStepConfig;
+
+  /// No description provided for @tvPreconfigDetecting.
+  ///
+  /// In fr, this message translates to:
+  /// **'Détection du mode télévision...'**
+  String get tvPreconfigDetecting;
+
+  /// No description provided for @tvPreconfigSubscriptionLoaded.
+  ///
+  /// In fr, this message translates to:
+  /// **'Abonnement « {name} » chargé'**
+  String tvPreconfigSubscriptionLoaded(String name);
+
+  /// No description provided for @tvPreconfigSearchingSubscription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Recherche d\'un abonnement actif...'**
+  String get tvPreconfigSearchingSubscription;
+
+  /// No description provided for @tvPreconfigProfileLoaded.
+  ///
+  /// In fr, this message translates to:
+  /// **'Profil « {name} » chargé'**
+  String tvPreconfigProfileLoaded(String name);
+
+  /// No description provided for @tvPreconfigSearchingProfile.
+  ///
+  /// In fr, this message translates to:
+  /// **'Recherche d\'un profil...'**
+  String get tvPreconfigSearchingProfile;
+
+  /// No description provided for @tvPreconfigFinalizing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Configuration finale en cours...'**
+  String get tvPreconfigFinalizing;
+
+  /// No description provided for @tvPreconfigReadyTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prêt pour la TV !'**
+  String get tvPreconfigReadyTitle;
+
+  /// No description provided for @tvPreconfigReadyBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Abonnement et profil configurés automatiquement.'**
+  String get tvPreconfigReadyBody;
+
+  /// No description provided for @tvPreconfigErrorTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Erreur de configuration'**
+  String get tvPreconfigErrorTitle;
+
   /// No description provided for @votesCount.
   ///
   /// In fr, this message translates to:

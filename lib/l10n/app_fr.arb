@@ -2109,6 +2109,34 @@
                                                               }
                                                 }
                            },
+    "profileNavigationHelpTv":  "Flèches + OK pour choisir · Bas : modifier ou supprimer",
+    "tvPreconfigStepDetect":  "Détection TV",
+    "tvPreconfigStepSubscription":  "Abonnement",
+    "tvPreconfigStepProfile":  "Profil",
+    "tvPreconfigStepConfig":  "Configuration",
+    "tvPreconfigDetecting":  "Détection du mode télévision...",
+    "tvPreconfigSubscriptionLoaded":  "Abonnement « {name} » chargé",
+    "@tvPreconfigSubscriptionLoaded":  {
+                                           "placeholders":  {
+                                                                "name":  {
+                                                                             "type":  "String"
+                                                                         }
+                                                            }
+                                       },
+    "tvPreconfigSearchingSubscription":  "Recherche d\u0027un abonnement actif...",
+    "tvPreconfigProfileLoaded":  "Profil « {name} » chargé",
+    "@tvPreconfigProfileLoaded":  {
+                                      "placeholders":  {
+                                                           "name":  {
+                                                                        "type":  "String"
+                                                                    }
+                                                       }
+                                  },
+    "tvPreconfigSearchingProfile":  "Recherche d\u0027un profil...",
+    "tvPreconfigFinalizing":  "Configuration finale en cours...",
+    "tvPreconfigReadyTitle":  "Prêt pour la TV !",
+    "tvPreconfigReadyBody":  "Abonnement et profil configurés automatiquement.",
+    "tvPreconfigErrorTitle":  "Erreur de configuration",
     "votesCount":  "{count, plural, one{1 vote} other{{count} votes}}",
     "@votesCount":  {
                         "placeholders":  {

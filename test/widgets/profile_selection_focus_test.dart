@@ -63,7 +63,10 @@ void main() {
     final prompt = find.text('Select a profile to continue');
     final promptText = tester.widget<Text>(prompt);
     expect(promptText.textAlign, TextAlign.center);
-    expect(promptText.style?.color, Colors.redAccent);
+    expect(
+      promptText.style?.color,
+      Theme.of(tester.element(prompt)).colorScheme.onSurface,
+    );
     expect(promptText.style!.fontSize!,
         greaterThan(Theme.of(tester.element(prompt)).textTheme.bodyMedium!.fontSize!),);
     expect(
@@ -73,7 +76,7 @@ void main() {
     expect(tester.getBottomLeft(prompt).dy,
         lessThan(tester.getTopLeft(find.byType(ProfileAvatar).first).dy),);
     expect(
-      find.text('Arrows + OK to navigate · Tap a card to select'),
+      find.text('Arrows + OK to choose · Down: edit or delete'),
       findsOneWidget,
     );
     expect(find.text('Active'), findsOneWidget);

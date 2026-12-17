@@ -143,57 +143,50 @@ class _ProfileCardState extends ConsumerState<_ProfileCard>
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.center,
-          children: [
-            AnimatedScale(
-              scale: _focused ? 1.08 : 1,
-              duration: const Duration(milliseconds: 180),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOut,
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: ringColor,
-                    width: _focused
-                        ? 5
-                        : isActive
-                            ? 2
-                            : 1,
+        AnimatedScale(
+          scale: _focused ? 1.08 : 1,
+          duration: const Duration(milliseconds: 180),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: ringColor,
+                width: _focused
+                    ? 5
+                    : isActive
+                        ? 2
+                        : 1,
+              ),
+              boxShadow: [
+                if (_focused)
+                  BoxShadow(
+                    color: scheme.tertiary.withValues(alpha: 0.7),
+                    blurRadius: 28,
+                    spreadRadius: 3,
+                  )
+                else if (isActive)
+                  BoxShadow(
+                    color: scheme.primary.withValues(alpha: 0.3),
+                    blurRadius: 16,
+                    spreadRadius: 1,
+                  )
+                else
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.3),
+                    blurRadius: 8,
+                    offset: const Offset(0, 4),
                   ),
-                  boxShadow: [
-                    if (_focused)
-                      BoxShadow(
-                        color: scheme.tertiary.withValues(alpha: 0.7),
-                        blurRadius: 28,
-                        spreadRadius: 3,
-                      )
-                    else if (isActive)
-                      BoxShadow(
-                        color: scheme.primary.withValues(alpha: 0.3),
-                        blurRadius: 16,
-                        spreadRadius: 1,
-                      )
-                    else
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.3),
-                        blurRadius: 8,
-                        offset: const Offset(0, 4),
-                      ),
-                  ],
-                ),
-                child: ProfileAvatar(profile: profile, size: 120),
-              ),
+              ],
             ),
-            if (isActive)
-              const Positioned(
-                bottom: -6,
-                child: _ActiveBadge(),
-              ),
-          ],
+            child: ProfileAvatar(
+              profile: profile,
+              size: 120,
+              showGlow: false,
+            ),
+          ),
         ),
         const SizedBox(height: 14),
         Text(
@@ -210,15 +203,23 @@ class _ProfileCardState extends ConsumerState<_ProfileCard>
                     : null,
           ),
         ),
-        if (profile.hasPin) ...[
-          const SizedBox(height: 2),
-          Icon(
-            Icons.lock_outline_rounded,
-            size: 14,
-            color: scheme.onSurfaceVariant,
+        if (isActive || profile.hasPin) ...[
+          const SizedBox(height: 4),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isActive) const _ActiveBadge(),
+              if (isActive && profile.hasPin) const SizedBox(width: 6),
+              if (profile.hasPin)
+                Icon(
+                  Icons.lock_outline_rounded,
+                  size: 16,
+                  color: scheme.onSurfaceVariant,
+                ),
+            ],
           ),
         ],
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -228,12 +229,13 @@ class _ProfileCardState extends ConsumerState<_ProfileCard>
               tooltip: l.profileEdit,
               onPressed: widget.onEdit,
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 24),
             _CardActionButton(
               focusNode: _deleteNode,
               icon: Icons.delete_outline_rounded,
               tooltip: l.profileDelete,
               onPressed: widget.onDelete,
+              destructive: true,
             ),
           ],
         ),
@@ -477,12 +479,16 @@ class _CardActionButton extends StatefulWidget {
     required this.tooltip,
     required this.onPressed,
     this.focusNode,
+    this.destructive = false,
   });
 
   final IconData icon;
   final String tooltip;
   final VoidCallback onPressed;
   final FocusNode? focusNode;
+
+  /// Teinte rouge (action irréversible) quand le bouton est focalisé.
+  final bool destructive;
 
   @override
   State<_CardActionButton> createState() => _CardActionButtonState();
@@ -499,6 +505,13 @@ class _CardActionButtonState extends State<_CardActionButton> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final accent = widget.destructive ? scheme.error : scheme.tertiary;
+    final accentContainer = widget.destructive
+        ? scheme.errorContainer
+        : scheme.tertiaryContainer;
+    final onAccentContainer = widget.destructive
+        ? scheme.onErrorContainer
+        : scheme.onTertiaryContainer;
     return Semantics(
       button: true,
       label: widget.tooltip,
@@ -524,15 +537,15 @@ class _CardActionButtonState extends State<_CardActionButton> {
           onTap: _activate,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
-            width: 40,
-            height: 40,
+            width: 44,
+            height: 44,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: _focused
-                  ? scheme.tertiaryContainer
+                  ? accentContainer
                   : scheme.surfaceContainerHighest,
               border: Border.all(
-                color: _focused ? scheme.tertiary : scheme.outlineVariant,
+                color: _focused ? accent : scheme.outlineVariant,
                 width: _focused ? 2 : 1,
               ),
               boxShadow: [
@@ -545,55 +558,10 @@ class _CardActionButtonState extends State<_CardActionButton> {
             ),
             child: Icon(
               widget.icon,
-              size: 21,
-              color: _focused
-                  ? scheme.onTertiaryContainer
-                  : scheme.onSurfaceVariant,
+              size: 22,
+              color: _focused ? onAccentContainer : scheme.onSurfaceVariant,
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ProfileSwitchButton extends StatelessWidget {
-  const _ProfileSwitchButton({required this.profile});
-
-  final UserProfile? profile;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final Widget avatar;
-    if (profile == null) {
-      avatar = Container(
-        width: 34,
-        height: 34,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: scheme.surfaceContainerHighest,
-          border: Border.all(color: scheme.outlineVariant),
-        ),
-        child: Icon(
-          Icons.person_outline,
-          size: 20,
-          color: scheme.onSurfaceVariant,
-        ),
-      );
-    } else {
-      avatar = ProfileAvatar(profile: profile!, size: 34);
-    }
-    return Padding(
-      padding: const EdgeInsets.only(left: 2, right: 10),
-      child: Tooltip(
-        message: profile == null
-            ? AppLocalizations.of(context).chooseProfile
-            : AppLocalizations.of(context).profileChange,
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: () => context.go('/profiles'),
-          child: avatar,
         ),
       ),
     );

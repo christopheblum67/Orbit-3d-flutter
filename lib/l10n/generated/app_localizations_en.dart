@@ -4526,6 +4526,55 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get profileNavigationHelpTv =>
+      'Arrows + OK to choose · Down: edit or delete';
+
+  @override
+  String get tvPreconfigStepDetect => 'TV detection';
+
+  @override
+  String get tvPreconfigStepSubscription => 'Subscription';
+
+  @override
+  String get tvPreconfigStepProfile => 'Profile';
+
+  @override
+  String get tvPreconfigStepConfig => 'Setup';
+
+  @override
+  String get tvPreconfigDetecting => 'Detecting TV mode...';
+
+  @override
+  String tvPreconfigSubscriptionLoaded(String name) {
+    return 'Subscription “$name” loaded';
+  }
+
+  @override
+  String get tvPreconfigSearchingSubscription =>
+      'Looking for an active subscription...';
+
+  @override
+  String tvPreconfigProfileLoaded(String name) {
+    return 'Profile “$name” loaded';
+  }
+
+  @override
+  String get tvPreconfigSearchingProfile => 'Looking for a profile...';
+
+  @override
+  String get tvPreconfigFinalizing => 'Finalizing setup...';
+
+  @override
+  String get tvPreconfigReadyTitle => 'Ready for TV!';
+
+  @override
+  String get tvPreconfigReadyBody =>
+      'Subscription and profile set up automatically.';
+
+  @override
+  String get tvPreconfigErrorTitle => 'Setup error';
+
+  @override
   String votesCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

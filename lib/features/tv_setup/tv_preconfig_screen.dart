@@ -32,12 +32,17 @@ class _TvPreconfigScreenState extends ConsumerState<TvPreconfigScreen> {
   String? _error;
   bool _skipRequested = false;
 
-  static const List<String> _steps = [
-    'Détection TV',
-    'Abonnement',
-    'Profil',
-    'Configuration',
-  ];
+  static const int _stepCount = 4;
+
+  String _stepLabel(int step) {
+    final l = AppLocalizations.of(context);
+    return [
+      l.tvPreconfigStepDetect,
+      l.tvPreconfigStepSubscription,
+      l.tvPreconfigStepProfile,
+      l.tvPreconfigStepConfig,
+    ][step];
+  }
 
   @override
   void initState() {
@@ -223,7 +228,7 @@ class _TvPreconfigScreenState extends ConsumerState<TvPreconfigScreen> {
       child: Column(
         children: [
           Row(
-            children: List.generate(_steps.length, (index) {
+            children: List.generate(_stepCount, (index) {
               final isActive = index <= _currentStep;
               final isDone = index < _currentStep;
               return Expanded(
@@ -241,7 +246,7 @@ class _TvPreconfigScreenState extends ConsumerState<TvPreconfigScreen> {
                         ),
                       ),
                     ),
-                    if (index < _steps.length - 1) const SizedBox(width: 8),
+                    if (index < _stepCount - 1) const SizedBox(width: 8),
                   ],
                 ),
               );
@@ -249,7 +254,7 @@ class _TvPreconfigScreenState extends ConsumerState<TvPreconfigScreen> {
           ),
           const SizedBox(height: 16),
           Text(
-            _steps[_currentStep],
+            _stepLabel(_currentStep),
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: Theme.of(context).colorScheme.primary,
                   fontWeight: FontWeight.w600,
@@ -302,7 +307,7 @@ class _TvPreconfigScreenState extends ConsumerState<TvPreconfigScreen> {
           ),
           const SizedBox(height: 24),
           Text(
-            _steps[_currentStep],
+            _stepLabel(_currentStep),
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
@@ -321,7 +326,7 @@ class _TvPreconfigScreenState extends ConsumerState<TvPreconfigScreen> {
           SizedBox(
             width: 200,
             child: LinearProgressIndicator(
-              value: (_currentStep + 1) / _steps.length,
+              value: (_currentStep + 1) / _stepCount,
               backgroundColor: Colors.white.withValues(alpha: 0.1),
               valueColor: AlwaysStoppedAnimation(colors[_currentStep]),
               minHeight: 6,
@@ -334,19 +339,20 @@ class _TvPreconfigScreenState extends ConsumerState<TvPreconfigScreen> {
   }
 
   String _getStepDescription(int step) {
+    final l = AppLocalizations.of(context);
     switch (step) {
       case 0:
-        return 'Détection du mode télévision...';
+        return l.tvPreconfigDetecting;
       case 1:
         return _loadedSubscription != null
-            ? 'Abonnement "${_loadedSubscription!.name}" chargé'
-            : 'Recherche d\'un abonnement actif...';
+            ? l.tvPreconfigSubscriptionLoaded(_loadedSubscription!.name)
+            : l.tvPreconfigSearchingSubscription;
       case 2:
         return _loadedProfile != null
-            ? 'Profil "${_loadedProfile!.firstName}" chargé'
-            : 'Recherche d\'un profil...';
+            ? l.tvPreconfigProfileLoaded(_loadedProfile!.firstName)
+            : l.tvPreconfigSearchingProfile;
       case 3:
-        return 'Configuration finale en cours...';
+        return l.tvPreconfigFinalizing;
       default:
         return '';
     }
@@ -378,7 +384,7 @@ class _TvPreconfigScreenState extends ConsumerState<TvPreconfigScreen> {
             ),
             const SizedBox(height: 24),
             Text(
-              'Prêt pour la TV !',
+              AppLocalizations.of(context).tvPreconfigReadyTitle,
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                     color: Colors.white,
@@ -387,7 +393,7 @@ class _TvPreconfigScreenState extends ConsumerState<TvPreconfigScreen> {
             ),
             const SizedBox(height: 12),
             Text(
-              'Abonnement et profil configurés automatiquement.',
+              AppLocalizations.of(context).tvPreconfigReadyBody,
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                     color: Colors.white70,
                   ),
@@ -397,7 +403,7 @@ class _TvPreconfigScreenState extends ConsumerState<TvPreconfigScreen> {
             if (_loadedSubscription != null) ...[
               _InfoRow(
                 icon: Icons.wifi_rounded,
-                label: 'Abonnement',
+                label: AppLocalizations.of(context).tvPreconfigStepSubscription,
                 value: _loadedSubscription!.name,
                 color: Colors.cyanAccent,
               ),
@@ -406,7 +412,7 @@ class _TvPreconfigScreenState extends ConsumerState<TvPreconfigScreen> {
             if (_loadedProfile != null) ...[
               _InfoRow(
                 icon: Icons.person_rounded,
-                label: 'Profil',
+                label: AppLocalizations.of(context).tvPreconfigStepProfile,
                 value: _loadedProfile!.firstName,
                 color: Colors.amberAccent,
               ),
@@ -449,7 +455,7 @@ class _TvPreconfigScreenState extends ConsumerState<TvPreconfigScreen> {
             ),
             const SizedBox(height: 24),
             Text(
-              'Erreur de configuration',
+              AppLocalizations.of(context).tvPreconfigErrorTitle,
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                     color: Colors.redAccent,
                     fontWeight: FontWeight.w700,

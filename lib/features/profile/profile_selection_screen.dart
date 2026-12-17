@@ -267,7 +267,7 @@ class _ProfileSelectionScreenState
                   l.profileSelectToContinue,
                   textAlign: TextAlign.center,
                   style: textTheme.bodyLarge?.copyWith(
-                    color: Colors.redAccent,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -385,14 +385,19 @@ class _ProfileSelectionScreenState
 
   Widget _buildFooter() {
     final scheme = Theme.of(context).colorScheme;
+    final l = AppLocalizations.of(context);
+    final tvMode = ref.watch(tvModeNotifierProvider);
     return Padding(
       padding: const EdgeInsets.only(bottom: 18, top: 6),
-      child: Text(
-        AppLocalizations.of(context).profileNavigationHelp,
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant.withValues(alpha: 0.8),
-            ),
+      child: ListenableBuilder(
+        listenable: tvMode,
+        builder: (context, _) => Text(
+          tvMode.enabled ? l.profileNavigationHelpTv : l.profileNavigationHelp,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+        ),
       ),
     );
   }
@@ -427,9 +432,6 @@ class _ProfileSelectionScreenState
                   )
                 : null,
             title: const SizedBox.shrink(),
-            actions: [
-              _ProfileSwitchButton(profile: ref.watch(currentProfileProvider)),
-            ],
           ),
           body: SafeArea(
             child: profilesAsync.when(

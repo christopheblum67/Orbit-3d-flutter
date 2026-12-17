@@ -4600,6 +4600,55 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get profileNavigationHelpTv =>
+      'Flechas + OK para elegir · Abajo: editar o eliminar';
+
+  @override
+  String get tvPreconfigStepDetect => 'Detección de TV';
+
+  @override
+  String get tvPreconfigStepSubscription => 'Suscripción';
+
+  @override
+  String get tvPreconfigStepProfile => 'Perfil';
+
+  @override
+  String get tvPreconfigStepConfig => 'Configuración';
+
+  @override
+  String get tvPreconfigDetecting => 'Detectando el modo televisión...';
+
+  @override
+  String tvPreconfigSubscriptionLoaded(String name) {
+    return 'Suscripción «$name» cargada';
+  }
+
+  @override
+  String get tvPreconfigSearchingSubscription =>
+      'Buscando una suscripción activa...';
+
+  @override
+  String tvPreconfigProfileLoaded(String name) {
+    return 'Perfil «$name» cargado';
+  }
+
+  @override
+  String get tvPreconfigSearchingProfile => 'Buscando un perfil...';
+
+  @override
+  String get tvPreconfigFinalizing => 'Configuración final en curso...';
+
+  @override
+  String get tvPreconfigReadyTitle => '¡Listo para la TV!';
+
+  @override
+  String get tvPreconfigReadyBody =>
+      'Suscripción y perfil configurados automáticamente.';
+
+  @override
+  String get tvPreconfigErrorTitle => 'Error de configuración';
+
+  @override
   String votesCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

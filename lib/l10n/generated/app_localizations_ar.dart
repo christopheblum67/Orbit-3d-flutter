@@ -4469,6 +4469,54 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get profileNavigationHelpTv =>
+      'الأسهم + موافق للاختيار · للأسفل: تعديل أو حذف';
+
+  @override
+  String get tvPreconfigStepDetect => 'اكتشاف التلفاز';
+
+  @override
+  String get tvPreconfigStepSubscription => 'الاشتراك';
+
+  @override
+  String get tvPreconfigStepProfile => 'الملف الشخصي';
+
+  @override
+  String get tvPreconfigStepConfig => 'الإعداد';
+
+  @override
+  String get tvPreconfigDetecting => 'جارٍ اكتشاف وضع التلفاز...';
+
+  @override
+  String tvPreconfigSubscriptionLoaded(String name) {
+    return 'تم تحميل الاشتراك «$name»';
+  }
+
+  @override
+  String get tvPreconfigSearchingSubscription => 'جارٍ البحث عن اشتراك نشط...';
+
+  @override
+  String tvPreconfigProfileLoaded(String name) {
+    return 'تم تحميل الملف «$name»';
+  }
+
+  @override
+  String get tvPreconfigSearchingProfile => 'جارٍ البحث عن ملف شخصي...';
+
+  @override
+  String get tvPreconfigFinalizing => 'جارٍ إنهاء الإعداد...';
+
+  @override
+  String get tvPreconfigReadyTitle => 'جاهز للتلفاز!';
+
+  @override
+  String get tvPreconfigReadyBody =>
+      'تم إعداد الاشتراك والملف الشخصي تلقائيًا.';
+
+  @override
+  String get tvPreconfigErrorTitle => 'خطأ في الإعداد';
+
+  @override
   String votesCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

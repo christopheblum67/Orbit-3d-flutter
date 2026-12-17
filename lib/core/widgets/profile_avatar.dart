@@ -82,6 +82,7 @@ class ProfileAvatar extends StatelessWidget {
     super.key,
     required this.profile,
     this.size = 64,
+    this.showGlow = true,
   });
 
   static const String avatarIconPrefix = 'icone:';
@@ -89,6 +90,10 @@ class ProfileAvatar extends StatelessWidget {
 
   final UserProfile profile;
   final double size;
+
+  /// Halo coloré autour de l'avatar ; à désactiver quand le parent dessine déjà
+  /// son propre halo (carte focalisée) pour éviter un double contour.
+  final bool showGlow;
 
   ProfileAvatarOption? _optionForId(String id) {
     for (final option in profileAvatarOptions) {
@@ -196,14 +201,16 @@ class ProfileAvatar extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: glowColor.withValues(alpha: 0.5),
-            blurRadius: size * 0.3,
-            spreadRadius: size * 0.05,
-            offset: Offset(0, size * 0.1),
-          ),
-        ],
+        boxShadow: showGlow
+            ? [
+                BoxShadow(
+                  color: glowColor.withValues(alpha: 0.5),
+                  blurRadius: size * 0.3,
+                  spreadRadius: size * 0.05,
+                  offset: Offset(0, size * 0.1),
+                ),
+              ]
+            : null,
       ),
       child: content,
     );

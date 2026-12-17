@@ -23,10 +23,11 @@ mixin FormBackHandler<T extends StatefulWidget> on State<T> {
 
   /// Message personnalisé pour la boîte de dialogue de confirmation.
   String get discardDialogMessage =>
-      'Des modifications non sauvegardées seront perdues. Quitter quand même ?';
+      AppLocalizations.of(context).profileDiscardHelp;
 
   /// Titre de la boîte de dialogue de confirmation.
-  String get discardDialogTitle => 'Quitter sans sauvegarder ?';
+  String get discardDialogTitle =>
+      AppLocalizations.of(context).exitWithoutSaving;
 
   /// Focus nodes for TV/D-pad navigation in the discard dialog.
   final _cancelFocus = FocusNode();
