@@ -87,6 +87,7 @@ class ProfileAvatar extends StatelessWidget {
 
   static const String avatarIconPrefix = 'icone:';
   static const String legacyOrbitGradientPrefix = 'orbital:';
+  static const Color _assetGlowColor = Color(0xFF22D3EE);
 
   final UserProfile profile;
   final double size;
@@ -133,12 +134,26 @@ class ProfileAvatar extends StatelessWidget {
         width: size,
         height: size,
         filterQuality: FilterQuality.medium,
-        errorBuilder: (context, error, stack) => Text(
-          initial,
-          style: TextStyle(
-            color: scheme.onPrimary,
-            fontSize: size * 0.42,
-            fontWeight: FontWeight.w800,
+        errorBuilder: (context, error, stack) => SizedBox.square(
+          dimension: size,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [scheme.primary, scheme.secondary],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+            ),
+            child: Center(
+              child: Text(
+                initial,
+                style: TextStyle(
+                  color: scheme.onPrimary,
+                  fontSize: size * 0.42,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
           ),
         ),
       );
@@ -187,7 +202,10 @@ class ProfileAvatar extends StatelessWidget {
             Color.lerp(option.color, Colors.white, 0.25)!,
           ]
         : <Color>[scheme.primary, scheme.secondary];
-    final glowColor = option?.color ?? scheme.primary;
+    // Les illustrations embarquées portent déjà leur anneau cyan et une marge
+    // transparente : un fond dégradé ou un halo lavande y ferait une 2e bague.
+    final glowColor =
+        isLocalAsset ? _assetGlowColor : (option?.color ?? scheme.primary);
 
     return Container(
       width: size,
@@ -196,15 +214,17 @@ class ProfileAvatar extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: LinearGradient(
-          colors: gradientColors,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        gradient: isLocalAsset
+            ? null
+            : LinearGradient(
+                colors: gradientColors,
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
         boxShadow: showGlow
             ? [
                 BoxShadow(
-                  color: glowColor.withValues(alpha: 0.5),
+                  color: glowColor.withValues(alpha: isLocalAsset ? 0.35 : 0.5),
                   blurRadius: size * 0.3,
                   spreadRadius: size * 0.05,
                   offset: Offset(0, size * 0.1),

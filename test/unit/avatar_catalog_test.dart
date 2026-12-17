@@ -53,12 +53,12 @@ void main() {
     });
 
     test('seule la nouvelle collection est proposée aux profils', () {
-      expect(selectableOrbit3DAvatars, hasLength(251));
-      expect(selectableOrbit3DAvatars.map((a) => a.id).toSet(), hasLength(251));
+      expect(selectableOrbit3DAvatars, hasLength(246));
+      expect(selectableOrbit3DAvatars.map((a) => a.id).toSet(), hasLength(246));
       const expected = {
         'characters': 50,
         'superheroes': 50,
-        'animals': 51,
+        'animals': 46,
         'nature': 50,
         'youth': 50,
       };
@@ -72,6 +72,10 @@ void main() {
               a.imageUrl.startsWith('asset:assets/images/avatar_collection/'),),
           isTrue,);
       expect(orbit3DAvatars.any((a) => a.id == 'an09'), isTrue);
+    });
+
+    test('les animaux flous sans halo restent reconnus sans être proposés',
+        () {
       for (final id in [
         'anim_09',
         'anim_20',
@@ -79,7 +83,8 @@ void main() {
         'anim_39',
         'anim_50',
       ]) {
-        expect(selectableOrbit3DAvatars.any((a) => a.id == id), isTrue);
+        expect(selectableOrbit3DAvatars.any((a) => a.id == id), isFalse);
+        expect(orbit3DAvatars.any((a) => a.id == id), isTrue);
       }
     });
 
@@ -140,7 +145,7 @@ void main() {
         selectedImageUrl: '',
         onAvatarSelected: (v) => picked = v,
       ),),);
-      expect(find.byType(Image), findsNWidgets(251));
+      expect(find.byType(Image), findsNWidgets(246));
       await tester.tap(find.text('Nature'));
       await tester.pump();
       expect(find.byType(Image), findsNWidgets(50));

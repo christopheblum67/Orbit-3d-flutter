@@ -520,6 +520,15 @@ List<AvatarItem> _collectionItems(
 Iterable<int> _indicesThrough(int count) =>
     Iterable.generate(count, (index) => index + 1);
 
+/// Animaux écartés du sélecteur : images 62 px opaques, recadrées en gros plan
+/// et sans l'anneau lumineux des autres (flou une fois agrandies). Ils restent
+/// reconnus pour les profils qui les utilisent déjà.
+const Set<int> _unselectableAnimalIndices = {9, 20, 30, 39, 50};
+
+final List<int> _selectableAnimalIndices = List.unmodifiable(
+  _indicesThrough(51).where((index) => !_unselectableAnimalIndices.contains(index)),
+);
+
 const List<int> _selectableYouthIndices = [
   1,
   2,
@@ -581,11 +590,12 @@ final List<AvatarItem> _collectionAvatars = List.unmodifiable([
   ..._collectionItems('jeun', 'youth', _indicesThrough(71)),
 ]);
 
-/// Les anciens avatars jeunesse restent disponibles aux profils existants.
+/// Les avatars jeunesse et animaux écartés restent disponibles aux profils
+/// existants.
 final List<AvatarItem> selectableOrbit3DAvatars = List.unmodifiable([
   ..._collectionItems('char', 'characters', _indicesThrough(50)),
   ..._collectionItems('scifi', 'superheroes', _indicesThrough(50)),
-  ..._collectionItems('anim', 'animals', _indicesThrough(51)),
+  ..._collectionItems('anim', 'animals', _selectableAnimalIndices),
   ..._collectionItems('nat', 'nature', _indicesThrough(50)),
   ..._collectionItems('jeun', 'youth', _selectableYouthIndices),
 ]);
