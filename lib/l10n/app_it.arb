@@ -1354,5 +1354,6 @@
     "profileAdultVerified":  "Profilo adulto verificato",
     "castAsCharacter":  "Nel ruolo di {character}",
     "castGuestBadge":  "Ospite",
+    "favoritesHiddenByFilter":  "I tuoi preferiti sono nascosti dai filtri di contenuto attivi.",
     "homePositionLabel":  "{current} di {total}"
 }

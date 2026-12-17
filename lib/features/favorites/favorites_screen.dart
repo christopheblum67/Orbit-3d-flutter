@@ -220,6 +220,17 @@ class FavoritesVodSection extends ConsumerWidget {
           _VodFavoriteItem.manual(entry: e, movie: byId[e.id]),
     ];
 
+    if (items.isEmpty) {
+      if (requireClassification && moviesAsync.isLoading) {
+        return LoadingState(showLogo: false, message: l.browseLoading);
+      }
+      return EmptyState(
+        icon: Icons.filter_alt_off_outlined,
+        title: l.noFavoriteMovies,
+        message: l.favoritesHiddenByFilter,
+      );
+    }
+
     return GridView.builder(
       cacheExtent: 500,
       padding: EdgeInsets.fromLTRB(
@@ -272,7 +283,7 @@ class FavoritesVodSection extends ConsumerWidget {
         children: [
           const Icon(
             Icons.download_done_rounded,
-            size: 11,
+            size: 14,
             color: Colors.white,
           ),
           const SizedBox(width: 3),
@@ -280,7 +291,7 @@ class FavoritesVodSection extends ConsumerWidget {
             AppLocalizations.of(context).offline,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 9,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -397,6 +408,17 @@ class FavoritesSeriesSection extends ConsumerWidget {
       for (final entry in allEntries)
         if (!requireClassification || byId.containsKey(entry.id)) entry,
     ];
+
+    if (entries.isEmpty) {
+      if (requireClassification && seriesAsync.isLoading) {
+        return LoadingState(showLogo: false, message: l.browseLoading);
+      }
+      return EmptyState(
+        icon: Icons.filter_alt_off_outlined,
+        title: l.noFavoriteSeries,
+        message: l.favoritesHiddenByFilter,
+      );
+    }
 
     return GridView.builder(
       cacheExtent: 500,

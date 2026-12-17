@@ -2084,6 +2084,7 @@
                                               }
                          },
     "castGuestBadge":  "Invité",
+    "favoritesHiddenByFilter":  "Vos favoris sont masqués par les filtres de contenu actifs.",
     "homePositionLabel":  "{current} sur {total}",
     "@homePositionLabel":  {
                                "placeholders":  {

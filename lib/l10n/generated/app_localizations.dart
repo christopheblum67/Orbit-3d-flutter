@@ -7996,6 +7996,12 @@ abstract class AppLocalizations {
   /// **'Invité'**
   String get castGuestBadge;
 
+  /// No description provided for @favoritesHiddenByFilter.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos favoris sont masqués par les filtres de contenu actifs.'**
+  String get favoritesHiddenByFilter;
+
   /// No description provided for @homePositionLabel.
   ///
   /// In fr, this message translates to:

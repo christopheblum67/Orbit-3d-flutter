@@ -54,8 +54,13 @@ class ContentTypeSelector extends StatelessWidget {
               padding: const EdgeInsets.only(right: 8),
               child: ChoiceChip(
                 selected: selected == type,
+                showCheckmark: false,
                 onSelected: (_) => onChanged(type),
-                avatar: Icon(_iconFor(type), size: 18),
+                avatar: Icon(_iconFor(type), size: 20),
+                labelStyle: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
                 label: Text(_withCount(labels[type] ?? '', counts[type] ?? 0)),
               ),
             ),

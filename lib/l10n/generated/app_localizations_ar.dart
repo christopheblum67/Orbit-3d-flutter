@@ -4420,6 +4420,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get castGuestBadge => 'ضيف';
 
   @override
+  String get favoritesHiddenByFilter =>
+      'مفضلتك مخفية بسبب مرشحات المحتوى النشطة.';
+
+  @override
   String homePositionLabel(int current, int total) {
     return '$current من $total';
   }

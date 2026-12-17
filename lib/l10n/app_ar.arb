@@ -1354,5 +1354,6 @@
     "profileAdultVerified":  "تم التحقق من ملف البالغ",
     "castAsCharacter":  "بدور {character}",
     "castGuestBadge":  "ضيف",
+    "favoritesHiddenByFilter":  "مفضلتك مخفية بسبب مرشحات المحتوى النشطة.",
     "homePositionLabel":  "{current} من {total}"
 }

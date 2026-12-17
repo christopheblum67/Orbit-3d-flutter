@@ -4551,6 +4551,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get castGuestBadge => 'Gast';
 
   @override
+  String get favoritesHiddenByFilter =>
+      'Deine Favoriten werden durch die aktiven Inhaltsfilter ausgeblendet.';
+
+  @override
   String homePositionLabel(int current, int total) {
     return '$current von $total';
   }
