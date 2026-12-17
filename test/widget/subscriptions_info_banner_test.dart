@@ -201,7 +201,7 @@ void main() {
 
   testWidgets('marks matching sources without removing subscriptions',
       (tester) async {
-    tester.view.physicalSize = const Size(1400, 1800);
+    tester.view.physicalSize = const Size(3200, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);

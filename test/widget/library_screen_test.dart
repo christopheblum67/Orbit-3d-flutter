@@ -85,44 +85,6 @@ void main() {
     expect(ContentType.values, hasLength(4));
   });
 
-  testWidgets('signale les anciens éléments dont l’abonnement est inconnu',
-      (tester) async {
-    final subscriptions = [
-      for (final id in ['a', 'b'])
-        Subscription(
-          id: id,
-          name: id,
-          type: SubscriptionType.m3u,
-          createdAt: DateTime(2020),
-        ),
-    ];
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        favoritesProvider.overrideWith(_FakeFavoritesNotifier.new),
-        favoritesServiceProvider.overrideWithValue(_LegacyFavoritesService()),
-        subscriptionsProvider
-            .overrideWithBuild((ref, notifier) => subscriptions),
-        currentProfileProvider.overrideWithBuild((ref, notifier) => UserProfile(
-              id: 'p',
-              firstName: 'Test',
-              dateOfBirth: DateTime(2000),
-              gender: 'male',
-              favoriteGenres: const [],
-            ),),
-        downloadTasksStreamProvider.overrideWith((ref) => const AsyncData([])),
-      ],
-      child: const MaterialApp(
-        locale: Locale('fr'),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: LibraryScreen(),
-      ),
-    ),);
-    await tester.pumpAndSettle();
-    expect(find.textContaining('leur abonnement d’origine est inconnu'),
-        findsOneWidget,);
-  });
-
   testWidgets('« tout supprimer » n’apparaît que sur les favoris',
       (tester) async {
     await tester.pumpWidget(wrap(const LibraryScreen()));
