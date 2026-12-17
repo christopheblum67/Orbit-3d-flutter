@@ -79,7 +79,7 @@ class _M3uVodScreenState extends ConsumerState<M3uVodScreen> {
         leading: context.canPop()
             ? IconButton(
                 icon: const Icon(Icons.arrow_back_rounded),
-                tooltip: 'Retour',
+                tooltip: AppLocalizations.of(context).backTooltip,
                 onPressed: () => context.pop(),
               )
             : null,
@@ -91,9 +91,18 @@ class _M3uVodScreenState extends ConsumerState<M3uVodScreen> {
             child: TabBar(
               isScrollable: true,
               tabs: [
-                Tab(text: 'Tout (${vodList.length})'),
-                Tab(text: 'Films (${moviesList.length})'),
-                Tab(text: 'Séries (${seriesList.length})'),
+                Tab(
+                  text:
+                      '${AppLocalizations.of(context).m3uTabAll} (${vodList.length})',
+                ),
+                Tab(
+                  text:
+                      '${AppLocalizations.of(context).films} (${moviesList.length})',
+                ),
+                Tab(
+                  text:
+                      '${AppLocalizations.of(context).series} (${seriesList.length})',
+                ),
               ],
               onTap: (index) {
                 setState(() {
@@ -120,7 +129,9 @@ class _M3uVodScreenState extends ConsumerState<M3uVodScreen> {
                   Icon(Icons.video_library_outlined, size: 64, color: Theme.of(context).colorScheme.onSurfaceVariant),
                   const SizedBox(height: 16),
                   Text(
-                    _query.isEmpty ? 'Aucun contenu VOD détecté' : 'Aucun résultat pour "$_query"',
+                    _query.isEmpty
+                        ? AppLocalizations.of(context).m3uNoVodDetected
+                        : AppLocalizations.of(context).noResultsFor(_query),
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
                 ],
@@ -137,7 +148,7 @@ class _M3uVodScreenState extends ConsumerState<M3uVodScreen> {
                   child: TextField(
                     controller: _searchController,
                     decoration: InputDecoration(
-                      hintText: 'Rechercher...',
+                      hintText: AppLocalizations.of(context).searchHint,
                       prefixIcon: const Icon(Icons.search),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       suffixIcon: _query.isNotEmpty
@@ -375,7 +386,7 @@ class M3uVodDetailScreen extends ConsumerWidget {
             onActivate: () => _playChannel(context, channel),
             child: IconButton(
               icon: const Icon(Icons.play_arrow_rounded),
-              tooltip: 'Lire',
+              tooltip: AppLocalizations.of(context).playAction,
               onPressed: () => _playChannel(context, channel),
             ),
           ),
@@ -421,9 +432,9 @@ class M3uVodDetailScreen extends ConsumerWidget {
                       _InfoChip(label: AppLocalizations.of(context).categoryLabel, value: channel.categoryId),
                       const SizedBox(height: 4),
                       if (isSeries)
-                        const _InfoChip(
-                          label: 'Type',
-                          value: 'Série',
+                        _InfoChip(
+                          label: AppLocalizations.of(context).typeLabel,
+                          value: AppLocalizations.of(context).series,
                           color: Colors.blueAccent,
                         ),
                       const SizedBox(height: 16),
@@ -448,7 +459,7 @@ class M3uVodDetailScreen extends ConsumerWidget {
             const Divider(),
             const SizedBox(height: 8),
             Text(
-              'URL du flux',
+              AppLocalizations.of(context).m3uStreamUrl,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),

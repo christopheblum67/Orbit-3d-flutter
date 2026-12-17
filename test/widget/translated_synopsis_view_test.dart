@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_3d_flutter/features/widgets/translated_synopsis_view.dart';
+import 'package:orbit_3d_flutter/l10n/app_delegates.dart';
+import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 import 'package:orbit_3d_flutter/providers/synopsis_translation_provider.dart';
 import 'package:orbit_3d_flutter/services/synopsis_translation_service.dart';
 
@@ -10,6 +12,9 @@ Widget _app(TranslatedSynopsis result, {required String raw}) => ProviderScope(
         translatedSynopsisProvider.overrideWith((ref, arg) async => result),
       ],
       child: MaterialApp(
+        locale: const Locale('fr'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: TranslatedSynopsisView(title: 'Un titre', rawSynopsis: raw),
         ),
@@ -20,7 +25,7 @@ Color? _textColor(WidgetTester tester, String text) =>
     tester.widget<Text>(find.text(text)).style?.color;
 
 void main() {
-  testWidgets('Google-translated synopsis is red and attributed',
+  testWidgets('Google-translated synopsis keeps the normal text color',
       (tester) async {
     await tester.pumpWidget(
       _app(
@@ -35,9 +40,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
+    final scheme = Theme.of(tester.element(find.byType(Scaffold))).colorScheme;
     expect(
       _textColor(tester, 'Synopsis traduit automatiquement.'),
-      TranslatedSynopsisView.translatedTextColor,
+      scheme.onSurface,
     );
     expect(find.text('Traduit par Google'), findsOneWidget);
   });
@@ -56,14 +62,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    final scheme = Theme.of(tester.element(find.byType(Scaffold))).colorScheme;
     expect(
       _textColor(tester, 'Un synopsis fourni par TMDB.'),
-      TranslatedSynopsisView.translatedTextColor,
+      scheme.onSurface,
     );
     expect(find.text('Synopsis TMDB'), findsOneWidget);
   });
 
-  testWidgets('original synopsis keeps the normal theme color', (tester) async {
+  testWidgets('original synopsis shows no translation badge', (tester) async {
     await tester.pumpWidget(
       _app(
         const TranslatedSynopsis(
@@ -76,10 +83,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(
-      _textColor(tester, 'Un synopsis original.'),
-      isNot(TranslatedSynopsisView.translatedTextColor),
-    );
+    expect(find.text('Un synopsis original.'), findsOneWidget);
     expect(find.text('Traduit par Google'), findsNothing);
     expect(find.text('Synopsis TMDB'), findsNothing);
   });

@@ -178,7 +178,7 @@ void main() {
     expect(
         router.routeInformationProvider.value.uri.path, '/profile/preferences',);
 
-    await tester.tap(find.byType(DropdownButton<String>).first);
+    await tester.tap(find.text(l.theme));
     await tester.pumpAndSettle();
     expect(find.text(l.preferenceLight), findsWidgets);
     await tester.binding.handlePopRoute();

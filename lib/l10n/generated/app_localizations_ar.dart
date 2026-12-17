@@ -4424,6 +4424,79 @@ class AppLocalizationsAr extends AppLocalizations {
       'مفضلتك مخفية بسبب مرشحات المحتوى النشطة.';
 
   @override
+  String get epgNextLabel => 'التالي';
+
+  @override
+  String get playerPlaybackInProgress => 'التشغيل جارٍ';
+
+  @override
+  String get m3uTabAll => 'الكل';
+
+  @override
+  String get m3uNoVodDetected => 'لم يتم اكتشاف محتوى VOD';
+
+  @override
+  String get typeLabel => 'النوع';
+
+  @override
+  String get seriesStatusRunning => 'مستمر';
+
+  @override
+  String get seriesStatusEnded => 'انتهى';
+
+  @override
+  String get seriesStatusCanceled => 'ملغى';
+
+  @override
+  String get seriesStatusPlanned => 'قريبًا';
+
+  @override
+  String get playerLoadingStream => 'جارٍ تحميل البث…';
+
+  @override
+  String get playerLoadingStreamHint => 'لحظة من فضلك، نقوم بتحضير قناتك…';
+
+  @override
+  String get playerStreamErrorMessage =>
+      'تعذّر تشغيل هذه القناة. تحقّق من اشتراكك أو أعد المحاولة.';
+
+  @override
+  String get playerNoProgram => 'البرنامج غير متوفر';
+
+  @override
+  String playerNextProgram(String time, String title) {
+    return 'التالي: $time   $title';
+  }
+
+  @override
+  String votesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تصويتات',
+      one: 'تصويت واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String castActorsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ممثلين',
+      one: 'ممثل واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pinValidateAction => 'تأكيد رمز PIN';
+
+  @override
+  String get m3uStreamUrl => 'رابط البث';
+
+  @override
   String homePositionLabel(int current, int total) {
     return '$current من $total';
   }

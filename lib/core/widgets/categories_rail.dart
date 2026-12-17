@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:orbit_3d_flutter/core/utils/xtream_taxonomy.dart';
 import 'package:orbit_3d_flutter/core/widgets/edge_locked_focus_group.dart';
+import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 import 'package:orbit_3d_flutter/models/category.dart';
 
 /// Barre latérale de catégories, fixe à gauche.
@@ -20,7 +21,7 @@ class CategoriesRail extends StatefulWidget {
     required this.categories,
     required this.selectedId,
     required this.onSelected,
-    this.title = 'Catégories',
+    this.title,
     this.focusSelectedOnMount = false,
     this.increasedCounts = const {},
     this.onFocused,
@@ -33,7 +34,7 @@ class CategoriesRail extends StatefulWidget {
   /// Appelé quand une catégorie reçoit le focus (sans la sélectionner) ;
   /// sert à précharger ses jaquettes.
   final ValueChanged<String>? onFocused;
-  final String title;
+  final String? title;
   final bool focusSelectedOnMount;
   final Map<String, ({int total, int added})> increasedCounts;
 
@@ -75,7 +76,7 @@ class _CategoriesRailState extends State<CategoriesRail> {
     final isWide = MediaQuery.sizeOf(context).width > 600;
     final scheme = Theme.of(context).colorScheme;
     final categories = widget.categories;
-    final title = widget.title;
+    final title = widget.title ?? AppLocalizations.of(context).categories;
     return Container(
       key: _railKey,
       width: isWide ? 208 : 140,
@@ -112,7 +113,7 @@ class _CategoriesRailState extends State<CategoriesRail> {
                                   .textTheme
                                   .labelMedium
                                   ?.copyWith(
-                                    fontSize: 11,
+                                    fontSize: 13,
                                     color: scheme.primary,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 0.4,

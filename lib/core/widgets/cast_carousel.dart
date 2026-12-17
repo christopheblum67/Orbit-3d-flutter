@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:orbit_3d_flutter/core/widgets/directional_focus_boundary.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_cached_image.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
+import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 import 'package:orbit_3d_flutter/models/cast.dart';
 
 /// Carrousel horizontal d'acteurs réutilisable (Film + Série guests)
@@ -44,8 +45,8 @@ class CastCarousel extends StatelessWidget {
     final hasGuest = visibleActors.any((actor) => actor.isGuestStar);
     final textHeight = 8 +
         scaler.scale(13) * 2 * 1.2 +
-        (hasCharacter ? 2 + scaler.scale(11) * 2 * 1.2 : 0) +
-        (hasGuest ? 10 + scaler.scale(9) * 1.4 : 0);
+        (hasCharacter ? 2 + scaler.scale(13) * 2 * 1.2 : 0) +
+        (hasGuest ? 10 + scaler.scale(12) * 1.4 : 0);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -67,7 +68,7 @@ class CastCarousel extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  '${actors.length} acteur${actors.length > 1 ? 's' : ''}',
+                  AppLocalizations.of(context).castActorsCount(actors.length),
                   style: textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -125,21 +126,22 @@ class _ActorCard extends StatelessWidget {
     this.autofocus = false,
   });
 
-  String get _accessibilityLabel {
+  String _accessibilityLabel(AppLocalizations l) {
     final parts = <String>[
       actor.name,
       if (showCharacter && actor.character.isNotEmpty)
-        'Dans le rôle de ${actor.character}',
-      if (actor.isGuestStar) 'Invité',
+        l.castAsCharacter(actor.character),
+      if (actor.isGuestStar) l.castGuestBadge,
     ];
     return parts.join(', ');
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return Semantics(
       container: true,
-      label: _accessibilityLabel,
+      label: _accessibilityLabel(l),
       button: onTap != null,
       child: TvFocus(
         autofocus: autofocus,
@@ -213,7 +215,7 @@ class _ActorCard extends StatelessWidget {
                     actor.character,
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontSize: 11,
+                      fontSize: 13,
                       fontStyle: FontStyle.italic,
                       height: 1.2,
                     ),
@@ -235,11 +237,11 @@ class _ActorCard extends StatelessWidget {
                         color: Colors.amber.withValues(alpha: 0.5),
                       ),
                     ),
-                    child: const Text(
-                      'Invité',
-                      style: TextStyle(
+                    child: Text(
+                      AppLocalizations.of(context).castGuestBadge,
+                      style: const TextStyle(
                         color: Colors.amber,
-                        fontSize: 9,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -331,11 +333,11 @@ class _CompactActorCard extends StatelessWidget {
 
   const _CompactActorCard({required this.actor, this.onTap});
 
-  String get _accessibilityLabel {
+  String _accessibilityLabel(AppLocalizations l) {
     final parts = <String>[
       actor.name,
-      if (actor.character.isNotEmpty) 'Dans le rôle de ${actor.character}',
-      if (actor.isGuestStar) 'Invité',
+      if (actor.character.isNotEmpty) l.castAsCharacter(actor.character),
+      if (actor.isGuestStar) l.castGuestBadge,
     ];
     return parts.join(', ');
   }
@@ -344,7 +346,7 @@ class _CompactActorCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       container: true,
-      label: _accessibilityLabel,
+      label: _accessibilityLabel(AppLocalizations.of(context)),
       button: onTap != null,
       child: TvFocus(
         onActivate: onTap,

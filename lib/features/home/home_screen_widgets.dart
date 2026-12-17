@@ -383,7 +383,7 @@ class _UpdateButton extends StatelessWidget {
   const _UpdateButton({
     required this.onPressed,
     required this.focusNode,
-    this.tooltip = 'Mettre à jour',
+    required this.tooltip,
   });
 
   final VoidCallback onPressed;

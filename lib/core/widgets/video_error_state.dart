@@ -6,9 +6,8 @@ import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 class VideoErrorState extends StatelessWidget {
   const VideoErrorState({
     super.key,
-    this.title = 'Flux indisponible',
-    this.message = 'Impossible de lancer cette chaîne. '
-        'Vérifie ton abonnement ou réessaie.',
+    this.title,
+    this.message,
     this.onRetry,
     this.onProviderWebsite,
     this.providerMessage,
@@ -17,8 +16,8 @@ class VideoErrorState extends StatelessWidget {
     this.additionalActions,
   });
 
-  final String title;
-  final String message;
+  final String? title;
+  final String? message;
   final VoidCallback? onRetry;
 
   final VoidCallback? onProviderWebsite;
@@ -64,7 +63,7 @@ class VideoErrorState extends StatelessWidget {
                   ),
                   const SizedBox(height: 20),
                   Text(
-                    title,
+                    title ?? l.playerLiveUnavailable,
                     textAlign: TextAlign.center,
                     style: textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
@@ -72,7 +71,7 @@ class VideoErrorState extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    message,
+                    message ?? l.playerStreamErrorMessage,
                     textAlign: TextAlign.center,
                     style: textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,

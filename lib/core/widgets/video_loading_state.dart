@@ -1,14 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:orbit_3d_flutter/core/widgets/app_card.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_loading_cinematic.dart';
+import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 
 class VideoLoadingState extends StatelessWidget {
-  const VideoLoadingState({super.key, this.message = 'Chargement du flux…'});
+  const VideoLoadingState({super.key, this.message});
 
-  final String message;
+  final String? message;
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     return Center(
@@ -24,7 +26,7 @@ class VideoLoadingState extends StatelessWidget {
               ),
               const SizedBox(height: 20),
               Text(
-                message,
+                message ?? l.playerLoadingStream,
                 textAlign: TextAlign.center,
                 style: textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
@@ -32,7 +34,7 @@ class VideoLoadingState extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Un instant, on prépare ta chaîne…',
+                l.playerLoadingStreamHint,
                 textAlign: TextAlign.center,
                 style: textTheme.bodyMedium?.copyWith(
                   color: scheme.onSurfaceVariant,

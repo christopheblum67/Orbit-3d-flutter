@@ -60,6 +60,7 @@ class EpgHeadbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l = AppLocalizations.of(context);
     final isDark = scheme.brightness == Brightness.dark;
 
     return Container(
@@ -100,7 +101,7 @@ class EpgHeadbar extends StatelessWidget {
                           children: [
                             Expanded(
                               child: Text(
-                                _getTitle(),
+                                _getTitle(l),
                                 style: TextStyle(
                                   color: scheme.onSurface,
                                   fontSize: 16,
@@ -120,11 +121,11 @@ class EpgHeadbar extends StatelessWidget {
                                   color: Colors.redAccent,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: const Text(
-                                  'EN DIRECT',
-                                  style: TextStyle(
+                                child: Text(
+                                  l.epgLiveNow.toUpperCase(),
+                                  style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 10,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -133,7 +134,7 @@ class EpgHeadbar extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          _getSubtitle(),
+                          _getSubtitle(l),
                           style: TextStyle(
                             color: scheme.onSurfaceVariant,
                             fontSize: 12,
@@ -268,20 +269,20 @@ class EpgHeadbar extends StatelessWidget {
     );
   }
 
-  String _getTitle() {
+  String _getTitle(AppLocalizations l) {
     switch (type) {
       case EpgHeadbarType.live:
-        return channel?.name ?? currentProgram?.title ?? 'Live TV';
+        return channel?.name ?? currentProgram?.title ?? l.liveTv;
       case EpgHeadbarType.movie:
-        return movie?.title ?? 'Film';
+        return movie?.title ?? l.films;
       case EpgHeadbarType.series:
-        return series?.title ?? 'Série';
+        return series?.title ?? l.series;
       case EpgHeadbarType.replay:
-        return replay?.title ?? 'Replay';
+        return replay?.title ?? l.replay;
     }
   }
 
-  String _getSubtitle() {
+  String _getSubtitle(AppLocalizations l) {
     switch (type) {
       case EpgHeadbarType.live:
         if (currentProgram != null) {
@@ -289,7 +290,7 @@ class EpgHeadbar extends StatelessWidget {
           final end = _formatTime(currentProgram!.end);
           return '$start - $end  •  ${currentProgram!.title}';
         }
-        return channel?.groupLabel ?? 'Live TV';
+        return channel?.groupLabel ?? l.liveTv;
       case EpgHeadbarType.movie:
         final parts = <String>[];
         if (movie?.year != null && movie!.year > 0) parts.add('${movie!.year}');
@@ -377,10 +378,10 @@ class _NextProgramWidget extends StatelessWidget {
               Icon(Icons.schedule, size: 14, color: scheme.primary),
               const SizedBox(width: 4),
               Text(
-                'SUIVANT',
+                AppLocalizations.of(context).epgNextLabel.toUpperCase(),
                 style: TextStyle(
                   color: scheme.primary,
-                  fontSize: 10,
+                  fontSize: 12,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -389,13 +390,13 @@ class _NextProgramWidget extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             '${_formatTime(nextProgram!.start)} - ${_formatTime(nextProgram!.end)}',
-            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 11),
+            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
           ),
           Text(
             nextProgram!.title,
             style: TextStyle(
               color: scheme.onSurface,
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
             ),
             maxLines: 1,

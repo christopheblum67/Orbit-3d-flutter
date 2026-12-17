@@ -68,8 +68,10 @@ void main() {
           .imageUrl;
     }
 
-    expect(await loadedUrl(memCacheWidth: 320),
-        'https://image.tmdb.org/t/p/w500/a.jpg');
+    expect(
+      await loadedUrl(memCacheWidth: 320),
+      'https://image.tmdb.org/t/p/w500/a.jpg',
+    );
     expect(await loadedUrl(memCacheWidth: 1280), original);
     await tester.pumpWidget(const SizedBox.shrink());
   });

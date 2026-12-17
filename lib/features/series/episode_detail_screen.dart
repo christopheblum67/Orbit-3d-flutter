@@ -360,7 +360,7 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
             if (series.description.isNotEmpty) ...[
               const SizedBox(height: 20),
               Text(
-                'Synopsis',
+                AppLocalizations.of(context).browseSynopsis,
                 style: Theme.of(context)
                     .textTheme
                     .titleMedium

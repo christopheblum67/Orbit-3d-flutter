@@ -2085,6 +2085,48 @@
                          },
     "castGuestBadge":  "Invité",
     "favoritesHiddenByFilter":  "Vos favoris sont masqués par les filtres de contenu actifs.",
+    "epgNextLabel":  "Suivant",
+    "playerPlaybackInProgress":  "Lecture en cours",
+    "m3uTabAll":  "Tout",
+    "m3uNoVodDetected":  "Aucun contenu VOD détecté",
+    "typeLabel":  "Type",
+    "seriesStatusRunning":  "En cours",
+    "seriesStatusEnded":  "Terminée",
+    "seriesStatusCanceled":  "Annulée",
+    "seriesStatusPlanned":  "Prévue",
+    "playerLoadingStream":  "Chargement du flux…",
+    "playerLoadingStreamHint":  "Un instant, on prépare ta chaîne…",
+    "playerStreamErrorMessage":  "Impossible de lancer cette chaîne. Vérifie ton abonnement ou réessaie.",
+    "playerNoProgram":  "Programme non disponible",
+    "playerNextProgram":  "Suivant : {time}   {title}",
+    "@playerNextProgram":  {
+                               "placeholders":  {
+                                                    "time":  {
+                                                                 "type":  "String"
+                                                             },
+                                                    "title":  {
+                                                                  "type":  "String"
+                                                              }
+                                                }
+                           },
+    "votesCount":  "{count, plural, one{1 vote} other{{count} votes}}",
+    "@votesCount":  {
+                        "placeholders":  {
+                                             "count":  {
+                                                           "type":  "int"
+                                                       }
+                                         }
+                    },
+    "castActorsCount":  "{count, plural, one{1 acteur} other{{count} acteurs}}",
+    "@castActorsCount":  {
+                             "placeholders":  {
+                                                  "count":  {
+                                                                "type":  "int"
+                                                            }
+                                              }
+                         },
+    "pinValidateAction":  "Valider le code PIN",
+    "m3uStreamUrl":  "URL du flux",
     "homePositionLabel":  "{current} sur {total}",
     "@homePositionLabel":  {
                                "placeholders":  {

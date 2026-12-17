@@ -208,9 +208,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             route: '/browse',
           ),
         if (!isM3u)
-          const _NavEntry(
+          _NavEntry(
             icon: Icons.recommend,
-            label: 'Matchmaking',
+            label: l.matchmaking,
             shortLabel: 'Match',
             route: '/matchmaking',
           ),

@@ -8002,6 +8002,114 @@ abstract class AppLocalizations {
   /// **'Vos favoris sont masqués par les filtres de contenu actifs.'**
   String get favoritesHiddenByFilter;
 
+  /// No description provided for @epgNextLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suivant'**
+  String get epgNextLabel;
+
+  /// No description provided for @playerPlaybackInProgress.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lecture en cours'**
+  String get playerPlaybackInProgress;
+
+  /// No description provided for @m3uTabAll.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout'**
+  String get m3uTabAll;
+
+  /// No description provided for @m3uNoVodDetected.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun contenu VOD détecté'**
+  String get m3uNoVodDetected;
+
+  /// No description provided for @typeLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Type'**
+  String get typeLabel;
+
+  /// No description provided for @seriesStatusRunning.
+  ///
+  /// In fr, this message translates to:
+  /// **'En cours'**
+  String get seriesStatusRunning;
+
+  /// No description provided for @seriesStatusEnded.
+  ///
+  /// In fr, this message translates to:
+  /// **'Terminée'**
+  String get seriesStatusEnded;
+
+  /// No description provided for @seriesStatusCanceled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annulée'**
+  String get seriesStatusCanceled;
+
+  /// No description provided for @seriesStatusPlanned.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prévue'**
+  String get seriesStatusPlanned;
+
+  /// No description provided for @playerLoadingStream.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chargement du flux…'**
+  String get playerLoadingStream;
+
+  /// No description provided for @playerLoadingStreamHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un instant, on prépare ta chaîne…'**
+  String get playerLoadingStreamHint;
+
+  /// No description provided for @playerStreamErrorMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de lancer cette chaîne. Vérifie ton abonnement ou réessaie.'**
+  String get playerStreamErrorMessage;
+
+  /// No description provided for @playerNoProgram.
+  ///
+  /// In fr, this message translates to:
+  /// **'Programme non disponible'**
+  String get playerNoProgram;
+
+  /// No description provided for @playerNextProgram.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suivant : {time}   {title}'**
+  String playerNextProgram(String time, String title);
+
+  /// No description provided for @votesCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{1 vote} other{{count} votes}}'**
+  String votesCount(int count);
+
+  /// No description provided for @castActorsCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{1 acteur} other{{count} acteurs}}'**
+  String castActorsCount(int count);
+
+  /// No description provided for @pinValidateAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Valider le code PIN'**
+  String get pinValidateAction;
+
+  /// No description provided for @m3uStreamUrl.
+  ///
+  /// In fr, this message translates to:
+  /// **'URL du flux'**
+  String get m3uStreamUrl;
+
   /// No description provided for @homePositionLabel.
   ///
   /// In fr, this message translates to:

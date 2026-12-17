@@ -680,7 +680,7 @@ class _ActorUnavailable extends StatelessWidget {
           const Icon(Icons.person_search, size: 48, color: Colors.red),
           const SizedBox(height: 16),
           Text(
-            'Acteur non disponible',
+            AppLocalizations.of(context).actorUnavailable,
             style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),

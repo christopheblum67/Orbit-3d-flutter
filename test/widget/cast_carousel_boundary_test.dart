@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_3d_flutter/core/widgets/cast_carousel.dart';
+import 'package:orbit_3d_flutter/l10n/app_delegates.dart';
+import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 import 'package:orbit_3d_flutter/models/cast.dart';
 
 void main() {
@@ -15,6 +17,8 @@ void main() {
       ];
       await tester.pumpWidget(ProviderScope(
         child: MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: compact
                 ? CompactCastCarousel(actors: actors, maxVisible: 10)

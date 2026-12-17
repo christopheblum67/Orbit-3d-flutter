@@ -547,11 +547,19 @@ class _MovieDetailContent extends ConsumerWidget {
                             child: Text(
                               [
                                 if (detail.budget > 0)
-                                  'Budget: ${_formatCurrency(detail.budget)}',
+                                  l.movieBudgetLabel(
+                                    _formatCurrency(detail.budget),
+                                  ),
                                 if (detail.revenue > 0)
-                                  'Recettes: ${_formatCurrency(detail.revenue)}',
+                                  l.movieRevenueLabel(
+                                    _formatCurrency(detail.revenue),
+                                  ),
                                 if (detail.productionCompanies.isNotEmpty)
-                                  'Production: ${_companiesSummary(detail.productionCompanies)}',
+                                  l.movieProductionLabel(
+                                    _companiesSummary(
+                                      detail.productionCompanies,
+                                    ),
+                                  ),
                               ].join('  •  '),
                               style: textTheme.bodySmall
                                   ?.copyWith(color: scheme.onSurfaceVariant),

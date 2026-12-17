@@ -394,7 +394,7 @@ class _PinPadScreenState extends ConsumerState<PinPadScreen> {
                 autofocus: false,
                 primary: true,
                 focusNode: _confirmFocus,
-                semanticsLabel: 'Valider le code PIN',
+                semanticsLabel: AppLocalizations.of(context).pinValidateAction,
                 onActivate: _onOk,
               ),
             ],

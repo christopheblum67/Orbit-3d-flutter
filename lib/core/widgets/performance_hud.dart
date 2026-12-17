@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:orbit_3d_flutter/core/services/refresh_steps_controller.dart';
+import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 
 /// HUD facultatif pour observer un rafraîchissement depuis un [Stack].
 ///
@@ -100,6 +101,7 @@ class _PerformanceHudState extends State<PerformanceHud> {
     if (!widget.enabled || widget.controller.isFinished) {
       return const SizedBox.shrink();
     }
+    final l = AppLocalizations.of(context);
     final step = widget.controller.currentStep;
     final percent = widget.controller.percent;
     final elapsed = _elapsed.elapsed;
@@ -194,14 +196,16 @@ class _PerformanceHudState extends State<PerformanceHud> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        'Écoulé : ${_formatDuration(elapsed)}',
+                        l.elapsedTimeLabel(_formatDuration(elapsed)),
                         style: const TextStyle(
-                            color: Colors.white70, fontSize: 11,),
+                            color: Colors.white70, fontSize: 13,),
                       ),
                       Text(
-                        'Restant : ${eta == null ? '—' : '~${_formatDuration(eta)}'}',
+                        l.remainingTimeLabel(
+                          eta == null ? '—' : '~${_formatDuration(eta)}',
+                        ),
                         style: const TextStyle(
-                            color: Colors.white70, fontSize: 11,),
+                            color: Colors.white70, fontSize: 13,),
                       ),
                     ],
                   ),

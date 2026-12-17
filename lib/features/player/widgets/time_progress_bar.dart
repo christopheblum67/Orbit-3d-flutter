@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
+import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 import 'package:orbit_3d_flutter/models/epg_program.dart';
 
 /// Barre de progression personnalisée avec affichage du temps actuel / total
@@ -286,6 +287,7 @@ class LiveProgramProgressBar extends StatelessWidget {
       return '${twoDigits(minutes)} min';
     }
 
+    final l = AppLocalizations.of(context);
     final elapsed = now.difference(program.start);
     final remaining = program.end.difference(now);
 
@@ -298,12 +300,12 @@ class LiveProgramProgressBar extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Écoulé: ${formatDuration(elapsed)}',
-                style: const TextStyle(color: Colors.white70, fontSize: 11),
+                l.elapsedTimeLabel(formatDuration(elapsed)),
+                style: const TextStyle(color: Colors.white70, fontSize: 13),
               ),
               Text(
-                'Restant: ${formatDuration(remaining)}',
-                style: const TextStyle(color: Colors.white70, fontSize: 11),
+                l.remainingTimeLabel(formatDuration(remaining)),
+                style: const TextStyle(color: Colors.white70, fontSize: 13),
               ),
             ],
           ),

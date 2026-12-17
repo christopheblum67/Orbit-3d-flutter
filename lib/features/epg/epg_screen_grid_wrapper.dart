@@ -177,8 +177,8 @@ class _EpgGrid2DWrapperState extends ConsumerState<_EpgGrid2DWrapper> {
         windowStart: windowStart,
         windowEnd: windowEnd,
         channelId: channel.id,
+        gapTitle: AppLocalizations.of(context).epgNoDataTitle,
       );
-      // Programme « vrai » = au moins un programme dans la fenêtre. Un bloc de
       // trou a lui aussi un titre, donc compter les titres non vides
       // compterait les comblements comme des programmes : c'est ce qui donne
       // l'illusion d'une grille « peuplée » alors que rien n'a été trouvé.

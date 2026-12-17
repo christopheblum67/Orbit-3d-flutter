@@ -4549,6 +4549,80 @@ class AppLocalizationsIt extends AppLocalizations {
       'I tuoi preferiti sono nascosti dai filtri di contenuto attivi.';
 
   @override
+  String get epgNextLabel => 'Prossimo';
+
+  @override
+  String get playerPlaybackInProgress => 'Riproduzione in corso';
+
+  @override
+  String get m3uTabAll => 'Tutti';
+
+  @override
+  String get m3uNoVodDetected => 'Nessun contenuto VOD rilevato';
+
+  @override
+  String get typeLabel => 'Tipo';
+
+  @override
+  String get seriesStatusRunning => 'In corso';
+
+  @override
+  String get seriesStatusEnded => 'Conclusa';
+
+  @override
+  String get seriesStatusCanceled => 'Cancellata';
+
+  @override
+  String get seriesStatusPlanned => 'In arrivo';
+
+  @override
+  String get playerLoadingStream => 'Caricamento del flusso…';
+
+  @override
+  String get playerLoadingStreamHint =>
+      'Un attimo, stiamo preparando il tuo canale…';
+
+  @override
+  String get playerStreamErrorMessage =>
+      'Impossibile avviare questo canale. Controlla l’abbonamento o riprova.';
+
+  @override
+  String get playerNoProgram => 'Programma non disponibile';
+
+  @override
+  String playerNextProgram(String time, String title) {
+    return 'Prossimo: $time   $title';
+  }
+
+  @override
+  String votesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count voti',
+      one: '1 voto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String castActorsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count attori',
+      one: '1 attore',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pinValidateAction => 'Conferma il codice PIN';
+
+  @override
+  String get m3uStreamUrl => 'URL del flusso';
+
+  @override
   String homePositionLabel(int current, int total) {
     return '$current di $total';
   }

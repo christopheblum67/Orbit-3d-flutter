@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_3d_flutter/core/services/refresh_steps_controller.dart';
 import 'package:orbit_3d_flutter/core/widgets/performance_hud.dart';
+import 'package:orbit_3d_flutter/l10n/app_delegates.dart';
+import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 
 class _Controller extends RefreshStepsController {
   _Controller() : super(steps: {});
@@ -26,6 +28,8 @@ class _Controller extends RefreshStepsController {
 }
 
 Widget _app(_Controller controller, {bool enabled = true}) => MaterialApp(
+      localizationsDelegates: appLocalizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         body: Stack(
           children: [

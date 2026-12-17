@@ -17,7 +17,8 @@ import 'package:orbit_3d_flutter/models/epg_program.dart';
 class EpgGapFiller {
   const EpgGapFiller._();
 
-  /// Titre du bloc de remplacement.
+  /// Titre du bloc de remplacement par défaut (repli quand aucun libellé
+  /// localisé n'est fourni).
   static const String noDataTitle = 'Aucune donnée de programme';
 
   /// Complète la couverture de la fenêtre pour une chaîne.
@@ -30,6 +31,7 @@ class EpgGapFiller {
     required DateTime windowStart,
     required DateTime windowEnd,
     String channelId = '',
+    String gapTitle = noDataTitle,
   }) {
     if (!windowEnd.isAfter(windowStart)) return const <EPGProgram>[];
 
@@ -51,7 +53,7 @@ class EpgGapFiller {
       if (!end.isAfter(start)) continue;
 
       if (start.isAfter(cursor)) {
-        out.add(_dummy(channelId, cursor, start));
+        out.add(_dummy(channelId, cursor, start, gapTitle));
       }
       out.add(
         EPGProgram(
@@ -69,15 +71,20 @@ class EpgGapFiller {
 
     // Trou de fin : du dernier programme (ou du début de fenêtre) à la fin.
     if (cursor.isBefore(windowEnd)) {
-      out.add(_dummy(channelId, cursor, windowEnd));
+      out.add(_dummy(channelId, cursor, windowEnd, gapTitle));
     }
     return out;
   }
 
-  static EPGProgram _dummy(String channelId, DateTime start, DateTime end) =>
+  static EPGProgram _dummy(
+    String channelId,
+    DateTime start,
+    DateTime end,
+    String title,
+  ) =>
       EPGProgram(
         channelId: channelId,
-        title: noDataTitle,
+        title: title,
         description: '',
         start: start,
         end: end,

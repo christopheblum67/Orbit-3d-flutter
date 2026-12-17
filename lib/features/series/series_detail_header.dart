@@ -27,7 +27,7 @@ class _SeriesHeader extends ConsumerWidget {
     final meta = metaParts.join('  •  ');
 
     final extraMetaParts = <String>[
-      if (series.status.isNotEmpty) series.status,
+      if (series.status.isNotEmpty) _statusLabel(l, series.status),
       if (series.networks.isNotEmpty)
         l.seriesNetwork(series.networks.join(', ')),
       if (series.firstAirDate.isNotEmpty)
@@ -312,6 +312,28 @@ class _SeriesHeader extends ConsumerWidget {
           duration: const Duration(milliseconds: 1200),
         ),
       );
+  }
+
+  /// Statut TMDB / TVMaze traduit ; une valeur inconnue est affichée telle quelle.
+  static String _statusLabel(AppLocalizations l, String status) {
+    switch (status.trim().toLowerCase()) {
+      case 'running':
+      case 'returning series':
+        return l.seriesStatusRunning;
+      case 'ended':
+        return l.seriesStatusEnded;
+      case 'canceled':
+      case 'cancelled':
+        return l.seriesStatusCanceled;
+      case 'in production':
+      case 'planned':
+      case 'pilot':
+      case 'in development':
+      case 'to be determined':
+        return l.seriesStatusPlanned;
+      default:
+        return status;
+    }
   }
 
   Color _getSourceColor(String source) {

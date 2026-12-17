@@ -378,7 +378,7 @@ class _SimilarEntrySheet extends StatelessWidget {
                   const SizedBox(width: 16),
                   if (entry.voteCount > 0)
                     Text(
-                      '${entry.voteCount} votes',
+                      l.votesCount(entry.voteCount),
                       style: textTheme.bodySmall
                           ?.copyWith(color: scheme.onSurfaceVariant),
                     ),
@@ -387,7 +387,7 @@ class _SimilarEntrySheet extends StatelessWidget {
               if (entry.overview.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 Text(
-                  'Synopsis',
+                  l.browseSynopsis,
                   style: textTheme.titleMedium
                       ?.copyWith(fontWeight: FontWeight.w700),
                 ),

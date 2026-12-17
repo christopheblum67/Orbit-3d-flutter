@@ -269,10 +269,11 @@ class PlayerScreenState extends ConsumerState<PlayerScreen>
 
   /// Sous-titre de la notification de lecture en arrière-plan.
   String get _playbackSubtitle {
+    final l = AppLocalizations.of(context);
     if (widget.contentType == PlaybackContentType.live) {
-      return 'Lecture live en cours';
+      return l.playerLiveInProgress;
     }
-    return widget.seriesName ?? widget.episodeLabel ?? 'Lecture en cours';
+    return widget.seriesName ?? widget.episodeLabel ?? l.playerPlaybackInProgress;
   }
 
   @override

@@ -664,16 +664,17 @@ class _EpgRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l = AppLocalizations.of(context);
     final current = now;
     if (current == null) {
-      return const Row(
+      return Row(
         children: [
-          Icon(Icons.tv_off_rounded, size: 14, color: Colors.white54),
-          SizedBox(width: 6),
+          const Icon(Icons.tv_off_rounded, size: 14, color: Colors.white54),
+          const SizedBox(width: 6),
           Flexible(
             child: Text(
-              'Programme non disponible',
-              style: TextStyle(color: Colors.white70, fontSize: 12),
+              l.playerNoProgram,
+              style: const TextStyle(color: Colors.white70, fontSize: 12),
             ),
           ),
         ],
@@ -713,7 +714,7 @@ class _EpgRow extends StatelessWidget {
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  'Suivant : ${_fmt(next!.start)}   ${next!.title}',
+                  l.playerNextProgram(_fmt(next!.start), next!.title),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
