@@ -64,4 +64,8 @@ class WatchedEpisodesService {
     final all = await loadAll();
     return all.where((e) => e.profileId == profileId).toList();
   }
+
+  /// Supprime tous les épisodes vus d'un profil (clés `"<profileId>:..."`).
+  Future<int> deleteForProfile(String profileId) =>
+      HiveSync.deleteWhere(_boxName, (key) => key.startsWith('$profileId:'));
 }

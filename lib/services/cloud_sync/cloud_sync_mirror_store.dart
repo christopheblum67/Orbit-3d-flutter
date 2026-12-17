@@ -50,4 +50,11 @@ class CloudSyncMirrorStore {
       ),
     );
   }
+
+  /// Oublie les miroirs d'un profil supprimé (un miroir périmé ferait passer
+  /// une restauration ultérieure pour une suppression locale).
+  Future<int> deleteForProfile(String profileId) {
+    final keys = {for (final scope in CloudSyncScope.values) _key(scope, profileId)};
+    return HiveSync.deleteWhere(_boxName, keys.contains);
+  }
 }

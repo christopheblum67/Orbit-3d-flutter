@@ -64,6 +64,10 @@ class FavoritesService {
     return all.where((e) => e.profileId == profileId).toList();
   }
 
+  /// Supprime tous les favoris d'un profil (clés `"<profileId>:..."`).
+  Future<int> deleteForProfile(String profileId) =>
+      HiveSync.deleteWhere(_boxName, (key) => key.startsWith('$profileId:'));
+
   /// Supprime les favoris dont l'abonnement est vide ou n'existe plus.
   /// Retourne le nombre d'entrées retirées.
   Future<int> purgeOrphans(Set<String> validSubscriptionIds) async {

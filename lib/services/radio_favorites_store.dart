@@ -24,6 +24,13 @@ class RadioFavoritesStore {
 
   static String _key(String profileId) => 'radio_favorites_$profileId';
 
+  static Future<void> deleteForProfile(String profileId) => _locked(() async {
+        final prefs = await SharedPreferences.getInstance();
+        if (!await prefs.remove(_key(profileId))) {
+          throw StateError('Impossible de supprimer les favoris radio.');
+        }
+      });
+
   static Future<Set<String>> read(String profileId) => _locked(() async {
         final prefs = await SharedPreferences.getInstance();
         return (prefs.getStringList(_key(profileId)) ?? const <String>[])

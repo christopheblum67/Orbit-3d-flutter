@@ -20,6 +20,7 @@ import 'package:orbit_3d_flutter/providers/providers.dart';
 import 'package:orbit_3d_flutter/providers/tmdb_api_key_provider.dart';
 import 'package:orbit_3d_flutter/services/tmdb_service.dart';
 import 'package:orbit_3d_flutter/services/catalog_db.dart';
+import 'package:orbit_3d_flutter/services/matchmaking_storage_keys.dart';
 import 'package:collection/collection.dart';
 
 part 'matchmaking_genres.dart';
@@ -185,7 +186,7 @@ class RecoFlagIdsNotifier extends Notifier<Set<String>> {
   @override
   Set<String> build() {
     final storage = ref.watch(storageServiceProvider);
-    final raw = storage.getSetting('${flagKey}_$profileId');
+    final raw = storage.getSetting(recoFlagSettingKey(flagKey, profileId));
     if (raw is! List) return <String>{};
     // La box Hive n'est pas typee : `cast<String>()` est paresseux mais le
     // `.toSet()` le force, et une seule valeur non-String (migration de schema,
@@ -204,20 +205,23 @@ class RecoFlagIdsNotifier extends Notifier<Set<String>> {
     if (state.contains(id)) return;
     state = {...state, id};
     final storage = ref.read(storageServiceProvider);
-    await storage.setSetting('${flagKey}_$profileId', state.toList());
+    await storage.setSetting(
+      recoFlagSettingKey(flagKey, profileId),
+      state.toList(),
+    );
   }
 }
 
 /// Recommandations retirées par l'utilisateur (long-press → « Retirer »).
 final dismissedRecoIdsProvider = NotifierProvider.autoDispose
     .family<RecoFlagIdsNotifier, Set<String>, String>(
-  (profileId) => RecoFlagIdsNotifier(profileId, 'dismissed_recos'),
+  (profileId) => RecoFlagIdsNotifier(profileId, kDismissedRecosFlag),
 );
 
 /// Recommandations marquées « Déjà vu » par l'utilisateur.
 final seenRecoIdsProvider = NotifierProvider.autoDispose
     .family<RecoFlagIdsNotifier, Set<String>, String>(
-  (profileId) => RecoFlagIdsNotifier(profileId, 'seen_recos'),
+  (profileId) => RecoFlagIdsNotifier(profileId, kSeenRecosFlag),
 );
 
 // ---------------------------------------------------------------------------
@@ -1229,7 +1233,10 @@ void _saveSnapshot(String profileId, String kind, List<ScoredReco> list) {
       '${s.reco.id}|${s.score}|${s.affinity.toStringAsFixed(4)}|${s.quality.toStringAsFixed(2)}',
   ];
   SharedPreferences.getInstance()
-      .then((p) => p.setString('mm_snap_${profileId}_$kind', jsonEncode(rows)))
+      .then((p) => p.setString(
+            matchmakingSnapshotPrefsKey(profileId, kind),
+            jsonEncode(rows),
+          ),)
       .catchError((_) => false);
 }
 
@@ -1242,7 +1249,9 @@ final matchmakingSnapshotProvider = FutureProvider.autoDispose
   final profileId = key.substring(0, sep);
   final isMovie = key.substring(sep + 1) == 'movies';
   final prefs = await SharedPreferences.getInstance();
-  final raw = prefs.getString('mm_snap_${profileId}_${isMovie ? 'movies' : 'series'}');
+  final raw = prefs.getString(
+    matchmakingSnapshotPrefsKey(profileId, isMovie ? 'movies' : 'series'),
+  );
   if (raw == null) return const <ScoredReco>[];
   final saved = <String, List<String>>{};
   final order = <String>[];

@@ -101,6 +101,14 @@ class ProfilePinGuard {
         }
       });
 
+  /// Oublie l'état de verrouillage d'un profil supprimé.
+  Future<void> forget(String profileId) => _synchronized(() async {
+        final prefs = await SharedPreferences.getInstance();
+        if (!await prefs.remove(_key(profileId))) {
+          throw StateError('Could not forget profile PIN attempts');
+        }
+      });
+
   Future<ProfilePinAttempt> verify(UserProfile profile, String pin) =>
       _synchronized(() async {
         final prefs = await SharedPreferences.getInstance();

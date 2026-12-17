@@ -169,6 +169,10 @@ class StorageService {
     await HiveSync.writeAsync(_settingsBox, (box) => box.put(key, value));
   }
 
+  Future<void> removeSetting(String key) async {
+    await HiveSync.writeAsync(_settingsBox, (box) => box.delete(key));
+  }
+
   dynamic getSetting(String key) {
     final box = Hive.box(_settingsBox);
     return box.get(key);

@@ -144,6 +144,35 @@ void main() {
     expect(local.keys, containsAll(['local', 'cloud']));
   }, timeout: const Timeout(Duration(minutes: 2)),);
 
+  test('restoring a profile first forgets its stale sync state', () async {
+    final store = _MemoryStore();
+    final catalog = EncryptedProfileCatalog(EncryptedCloudStore(store: store));
+    final calls = <String>[];
+    var failForget = false;
+    final recovery = CloudProfileRecovery(
+      catalog: catalog,
+      currentUid: () => 'account-a',
+      addLocalProfile: (profile, check) async => calls.add('add:${profile.id}'),
+      forgetSyncState: (uid, profileId) async {
+        if (failForget) throw StateError('forget failed');
+        calls.add('forget:$uid:$profileId');
+      },
+    );
+    const phrase = 'independent private phrase';
+    await recovery.publish('account-a', phrase, _profile('cloud'));
+
+    failForget = true;
+    await expectLater(
+      recovery.restore('account-a', phrase, 'cloud'),
+      throwsStateError,
+    );
+    expect(calls, isEmpty);
+
+    failForget = false;
+    await recovery.restore('account-a', phrase, 'cloud');
+    expect(calls, ['forget:account-a:cloud', 'add:cloud']);
+  }, timeout: const Timeout(Duration(minutes: 2)),);
+
   test('account changes during read prevent local restoration', () async {
     final store = _MemoryStore();
     final catalog = EncryptedProfileCatalog(EncryptedCloudStore(store: store));

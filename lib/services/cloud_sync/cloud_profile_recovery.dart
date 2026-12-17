@@ -15,15 +15,18 @@ class CloudProfileRecovery {
       UserProfile profile,
       void Function() checkAccount,
     ) addLocalProfile,
+    Future<void> Function(String uid, String profileId)? forgetSyncState,
   })  : _catalog = catalog,
         _profileScopes = profileScopes,
         _currentUid = currentUid,
-        _addLocalProfile = addLocalProfile;
+        _addLocalProfile = addLocalProfile,
+        _forgetSyncState = forgetSyncState;
 
   final EncryptedProfileCatalog _catalog;
   final EncryptedScopeStore? _profileScopes;
   final String? Function() _currentUid;
   final Future<void> Function(UserProfile, void Function()) _addLocalProfile;
+  final Future<void> Function(String uid, String profileId)? _forgetSyncState;
 
   void _checkAccount(String uid) {
     if (uid.isEmpty || _currentUid() != uid) {
@@ -179,6 +182,11 @@ class CloudProfileRecovery {
         profile = validateCloudProfile(value, profileId);
       }
     }
+    _checkAccount(uid);
+    // Une référence de synchronisation laissée par une ancienne suppression
+    // locale ferait passer l'activité du cloud pour une suppression à
+    // répercuter : on repart d'une synchronisation vierge pour ce profil.
+    await _forgetSyncState?.call(uid, profileId);
     _checkAccount(uid);
     await _addLocalProfile(profile, () => _checkAccount(uid));
   }

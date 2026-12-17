@@ -51,6 +51,18 @@ class HiveScopeBaselineStore implements ScopeBaselineStore {
   String _key(String uid, String profileId, String scope) =>
       'cloud_sync_v2_${_digest(jsonEncode([uid, profileId, scope]))}';
 
+  /// Oublie les références de synchronisation d'un profil supprimé. Sans cela,
+  /// restaurer plus tard ce profil depuis le cloud comparerait un état local
+  /// vide à une référence périmée et ferait passer l'activité du cloud pour une
+  /// suppression locale.
+  Future<int> deleteForProfile(String uid, String profileId) {
+    final keys = {
+      for (final scope in EncryptedScopeStore.profileScopes)
+        _key(uid, profileId, scope),
+    };
+    return HiveSync.deleteWhere(_box, keys.contains);
+  }
+
   @override
   Future<ScopeBaseline?> read(String uid, String profileId, String scope) =>
       HiveSync.writeAsync(_box, (box) async {

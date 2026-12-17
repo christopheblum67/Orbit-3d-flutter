@@ -94,6 +94,17 @@ class PlaybackProgressService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Supprime uniquement les positions de reprise du profil (pas les clés
+  /// historiques sans profil, qui peuvent appartenir à un autre profil).
+  Future<int> deleteForProfile(String profileId) async {
+    final removed = await HiveSync.deleteWhere(
+      _boxName,
+      (key) => key.startsWith('$_profileKeyPrefix$profileId:'),
+    );
+    if (removed > 0) notifyListeners();
+    return removed;
+  }
+
   Future<Map<String, PlaybackProgress>> loadForProfile(String profileId) {
     final prefix = '$_profileKeyPrefix$profileId:';
     return HiveSync.read(_boxName, (box) {

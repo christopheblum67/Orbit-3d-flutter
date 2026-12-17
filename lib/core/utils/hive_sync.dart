@@ -60,6 +60,18 @@ class HiveSync {
     }
   }
 
+  /// Supprime les entrées dont la clé (texte) vérifie [test]. Retourne le
+  /// nombre d'entrées retirées ; les clés non textuelles ne sont jamais touchées.
+  static Future<int> deleteWhere(
+    String boxName,
+    bool Function(String key) test,
+  ) =>
+      writeAsync(boxName, (box) async {
+        final keys = box.keys.whereType<String>().where(test).toList();
+        if (keys.isNotEmpty) await box.deleteAll(keys);
+        return keys.length;
+      });
+
   /// Exécute une opération thread-safe sur une boîte typée (lecture).
   static Future<T> readBox<V, T>(
     String boxName,

@@ -11,6 +11,7 @@ import 'package:orbit_3d_flutter/features/profile/pin_pad_screen.dart';
 import 'package:orbit_3d_flutter/models/subscription.dart';
 import 'package:orbit_3d_flutter/models/user_profile.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
+import 'package:orbit_3d_flutter/providers/profile_data_purger_provider.dart';
 import 'package:orbit_3d_flutter/services/user_friendly_error.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 
@@ -156,6 +157,7 @@ class _ProfileSelectionScreenState
     }
     if (!await _authorize(profile) || !mounted) return;
     final storage = ref.read(storageServiceProvider);
+    final purger = ref.read(profileDataPurgerProvider);
     final currentProfile = ref.read(currentProfileProvider.notifier);
     final profileType = ref.read(profileTypeProvider.notifier);
     final messenger = ScaffoldMessenger.of(context);
@@ -173,6 +175,9 @@ class _ProfileSelectionScreenState
           currentProfile.setUserProfile(null);
           profileType.clear();
         }
+        // Nettoyage best-effort : le profil est déjà supprimé, un reste de
+        // données ne doit pas faire échouer l'opération.
+        await purger.purge(profile.id);
       } catch (error) {
         messenger.showSnackBar(
           SnackBar(content: Text(userFriendlyError(error))),

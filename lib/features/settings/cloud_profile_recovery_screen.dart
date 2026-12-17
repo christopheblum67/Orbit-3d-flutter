@@ -116,6 +116,7 @@ class _CloudProfileRecoveryScreenState
             return user == null || user.isAnonymous ? null : user.uid;
           },
           addLocalProfile: addRecoveredLocalProfile,
+          forgetSyncState: HiveScopeBaselineStore().deleteForProfile,
         );
     final user = _auth.currentUser;
     if (widget.initialPhrase?.isNotEmpty == true &&

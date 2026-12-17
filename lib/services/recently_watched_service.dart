@@ -34,6 +34,10 @@ class RecentlyWatchedService {
     await HiveSync.writeAsync(_boxName, (box) => box.clear());
   }
 
+  /// Supprime tout l'historique d'un profil (clés `"<profileId>:..."`).
+  Future<int> deleteForProfile(String profileId) =>
+      HiveSync.deleteWhere(_boxName, (key) => key.startsWith('$profileId:'));
+
   /// Returns all persisted entries for a profile, most recent first, capped.
   Future<List<RecentEntry>> loadForProfile(String profileId) async {
     return HiveSync.read(_boxName, (box) {
