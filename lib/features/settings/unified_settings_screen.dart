@@ -49,10 +49,14 @@ class _UnifiedSettingsScreenState extends ConsumerState<UnifiedSettingsScreen> {
     final groups = [
       ..._AccountSection.groups(context),
       ..._AdvancedSection.groups(context, ref),
+      _AdvancedSection.applicationGroup(context),
+      _AdvancedSection.sensitiveGroup(context, ref),
     ];
-    final standalone = [
-      _PlayerAudioSection.combinedTile(context),
-      ..._AdvancedSection.standalone(context, ref),
+    // TV : trois rangées sans défilement ; les deux derniers groupes se partagent
+    // la dernière.
+    final rows = [
+      for (final group in groups.take(groups.length - 2)) [group],
+      groups.sublist(groups.length - 2),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -94,8 +98,7 @@ class _UnifiedSettingsScreenState extends ConsumerState<UnifiedSettingsScreen> {
           child: LayoutBuilder(
             builder: (context, viewport) {
               final sizing = fitTv
-                  ? _SettingsSizing.forViewport(
-                      context, viewport, groups, standalone,)
+                  ? _SettingsSizing.forViewport(context, viewport, rows)
                   : null;
               return _SettingsSizingScope(
                 sizing: sizing,
@@ -125,8 +128,9 @@ class _UnifiedSettingsScreenState extends ConsumerState<UnifiedSettingsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             if (fitTv)
-                              ...groups
-                            else ...[
+                              for (final row in rows)
+                                _SettingsGroupRow(groups: row)
+                            else
                               Wrap(
                                 spacing: gap,
                                 runSpacing: gap,
@@ -144,9 +148,6 @@ class _UnifiedSettingsScreenState extends ConsumerState<UnifiedSettingsScreen> {
                                     ),
                                 ],
                               ),
-                              SizedBox(height: gap),
-                            ],
-                            _SettingsGrid(children: standalone),
                           ],
                         ),
                       );

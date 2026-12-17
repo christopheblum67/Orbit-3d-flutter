@@ -10,8 +10,7 @@ class _SettingsSizing {
   static _SettingsSizing forViewport(
     BuildContext context,
     BoxConstraints viewport,
-    List<_SettingsGroup> groups,
-    List<Widget> standalone,
+    List<List<_SettingsGroup>> rows,
   ) {
     double textHeight(String text, TextStyle style, double width) {
       final painter = TextPainter(
@@ -42,16 +41,22 @@ class _SettingsSizing {
           );
       final headingStyle = labelStyle.copyWith(letterSpacing: 0.8);
       var reserved = 28.0 + gap * 2 + 3 * 6.0;
-      for (final group in groups) {
-        reserved += textHeight(
-              group.title.toUpperCase(),
-              headingStyle,
-              width - 16,
-            ) +
-            11;
-        reserved += rowLabels(group.children, width - 8, labelStyle);
+      for (final row in rows) {
+        final groupWidth = (width - gap * (row.length - 1)) / row.length;
+        var rowHeight = 0.0;
+        for (final group in row) {
+          final groupHeight = textHeight(
+                group.title.toUpperCase(),
+                headingStyle,
+                groupWidth - 16,
+              ) +
+              11 +
+              rowLabels(group.children, groupWidth - 8, labelStyle);
+          if (groupHeight > rowHeight) rowHeight = groupHeight;
+        }
+        reserved += rowHeight;
       }
-      return reserved + rowLabels(standalone, width, labelStyle);
+      return reserved;
     }
 
     var fontSize = (viewport.maxHeight * 0.027).clamp(8.0, 30.0);
@@ -82,21 +87,30 @@ class _SettingsSizingScope extends InheritedWidget {
 }
 
 class _SettingsGroup extends StatelessWidget {
-  const _SettingsGroup({required this.title, required this.children});
+  const _SettingsGroup({
+    required this.title,
+    required this.children,
+    this.danger = false,
+  });
 
   final String title;
   final List<Widget> children;
+
+  /// Zone des actions destructives : cadre et titre teintés en rouge.
+  final bool danger;
 
   @override
   Widget build(BuildContext context) {
     final sizing = _SettingsSizingScope.of(context);
     final compact = sizing != null;
+    final scheme = Theme.of(context).colorScheme;
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SettingsSectionTitle(
           title,
           fontSize: sizing?.fontSize ?? 15.6,
+          color: danger ? scheme.error : null,
           padding: compact
               ? const EdgeInsets.fromLTRB(4, 4, 4, 3)
               : const EdgeInsets.fromLTRB(4, 16, 4, 8),
@@ -104,12 +118,15 @@ class _SettingsGroup extends StatelessWidget {
         _SettingsGrid(children: children),
       ],
     );
-    if (children.length < 2) return content;
+    if (children.length < 2 && !danger) return content;
     return DecoratedBox(
       key: ValueKey('settings-group-$title'),
       decoration: BoxDecoration(
+        color: danger ? scheme.error.withValues(alpha: 0.06) : null,
         border: Border.all(
-          color: Theme.of(context).colorScheme.outlineVariant,
+          color: danger
+              ? scheme.error.withValues(alpha: 0.45)
+              : scheme.outlineVariant,
         ),
         borderRadius: BorderRadius.circular(16),
       ),
@@ -117,6 +134,27 @@ class _SettingsGroup extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
         child: content,
       ),
+    );
+  }
+}
+
+/// Groupes placés côte à côte sur une même rangée (TV : écran sans défilement).
+class _SettingsGroupRow extends StatelessWidget {
+  const _SettingsGroupRow({required this.groups});
+
+  final List<_SettingsGroup> groups;
+
+  @override
+  Widget build(BuildContext context) {
+    if (groups.length == 1) return groups.single;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < groups.length; i++) ...[
+          if (i > 0) const SizedBox(width: _SettingsSizing.gap),
+          Expanded(child: groups[i]),
+        ],
+      ],
     );
   }
 }
@@ -168,6 +206,7 @@ class _NavTile extends ConsumerWidget {
     required this.onTap,
     this.iconAsset,
     this.autofocus = false,
+    this.danger = false,
   });
 
   final IconData icon;
@@ -179,9 +218,13 @@ class _NavTile extends ConsumerWidget {
   /// Focus initial (premier élément de l'écran, en mode TV).
   final bool autofocus;
 
+  /// Action destructive : pastille et libellé teintés en rouge.
+  final bool danger;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
+    final accent = danger ? scheme.error : scheme.primary;
     final isTv = ref.watch(realTvProvider);
     final sizing = _SettingsSizingScope.of(context);
     return LayoutBuilder(builder: (context, constraints) {
@@ -201,16 +244,10 @@ class _NavTile extends ConsumerWidget {
           builder: (context) {
             final focused = Focus.of(context).hasFocus;
             return ExcludeFocus(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  border: focused
-                      ? Border.all(color: scheme.primary, width: 2)
-                      : null,
-                ),
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
+              // Un seul anneau de focus : celui de la pastille circulaire.
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
                   onTap: onTap,
                   borderRadius: BorderRadius.circular(16),
                   child: Padding(
@@ -225,18 +262,19 @@ class _NavTile extends ConsumerWidget {
                           height: diameter,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: scheme.surfaceContainer,
+                            color: danger
+                                ? scheme.error.withValues(alpha: 0.12)
+                                : scheme.surfaceContainer,
                             border: Border.all(
-                              color: scheme.primary
-                                  .withValues(alpha: focused ? 1 : 0.5),
-                              width: focused ? 2.5 : 1,
+                              color:
+                                  accent.withValues(alpha: focused ? 1 : 0.5),
+                              width: focused ? 3 : 1,
                             ),
                             boxShadow: focused
                                 ? [
                                     BoxShadow(
-                                      color: scheme.primary
-                                          .withValues(alpha: 0.35),
-                                      blurRadius: 12,
+                                      color: accent.withValues(alpha: 0.4),
+                                      blurRadius: 14,
                                     ),
                                   ]
                                 : null,
@@ -254,7 +292,7 @@ class _NavTile extends ConsumerWidget {
                                     children: [
                                       Icon(icon,
                                           size: diameter * 0.46,
-                                          color: scheme.primary,),
+                                          color: accent,),
                                       Positioned(
                                         right: diameter * 0.23,
                                         top: diameter * 0.23,
@@ -278,7 +316,11 @@ class _NavTile extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: (sizing?.fontSize ?? 15.6) - 2,
                             fontWeight: FontWeight.w700,
-                            color: focused ? scheme.primary : scheme.onSurface,
+                            color: danger
+                                ? scheme.error
+                                : focused
+                                    ? scheme.primary
+                                    : scheme.onSurface,
                           ),
                         ),
                         if (subtitle.isNotEmpty) ...[
@@ -296,7 +338,6 @@ class _NavTile extends ConsumerWidget {
                     ),
                   ),
                 ),
-              ),
               ),
             );
           },

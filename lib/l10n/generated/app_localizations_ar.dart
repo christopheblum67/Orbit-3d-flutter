@@ -3486,6 +3486,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sectionAntiThrottle => 'حماية من تخفيف سرعة مزود الإنترنت';
 
   @override
+  String get sectionApplication => 'التطبيق';
+
+  @override
   String get sectionAudioNight => 'الصوت ووضع الليل';
 
   @override
@@ -3526,6 +3529,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get sectionResilience => 'مرونة الخدمة';
+
+  @override
+  String get sectionSensitive => 'منطقة حساسة';
 
   @override
   String get sectionTmdb => 'تصنيفات TMDB';

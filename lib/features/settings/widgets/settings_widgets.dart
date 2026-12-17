@@ -10,11 +10,13 @@ class SettingsSectionTitle extends StatelessWidget {
     super.key,
     this.fontSize = 12,
     this.padding = const EdgeInsets.fromLTRB(4, 16, 4, 8),
+    this.color,
   });
 
   final String title;
   final double fontSize;
   final EdgeInsetsGeometry padding;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +26,7 @@ class SettingsSectionTitle extends StatelessWidget {
       child: Text(
         title.toUpperCase(),
         style: TextStyle(
-          color: scheme.primary,
+          color: color ?? scheme.primary,
           fontSize: fontSize,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.8,

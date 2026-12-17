@@ -3598,6 +3598,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sectionAntiThrottle => 'Protection anti-bridage FAI';
 
   @override
+  String get sectionApplication => 'Application';
+
+  @override
   String get sectionAudioNight => 'Audio & Night Focus';
 
   @override
@@ -3638,6 +3641,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get sectionResilience => 'Résilience du Service';
+
+  @override
+  String get sectionSensitive => 'Zone sensible';
 
   @override
   String get sectionTmdb => 'Classements TMDB';

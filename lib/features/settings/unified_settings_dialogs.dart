@@ -438,9 +438,10 @@ class _AdvancedSection {
     ];
   }
 
-  static List<Widget> standalone(BuildContext context, WidgetRef ref) {
+  static _SettingsGroup applicationGroup(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return [
+    return _SettingsGroup(title: l.sectionApplication, children: [
+      _PlayerAudioSection.combinedTile(context),
       _NavTile(
         icon: Icons.contact_support_outlined,
         iconAsset: 'assets/icons/settings-contact.png',
@@ -455,14 +456,25 @@ class _AdvancedSection {
           ),
         ),
       ),
-      _NavTile(
-        icon: Icons.restart_alt_outlined,
-        iconAsset: 'assets/icons/settings-reset.png',
-        title: l.resetApp,
-        onTap: () => _factoryReset(context, ref),
-      ),
-      const _AdvancedEntry(),
-    ];
+    ],);
+  }
+
+  static _SettingsGroup sensitiveGroup(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    return _SettingsGroup(
+      title: l.sectionSensitive,
+      danger: true,
+      children: [
+        _NavTile(
+          icon: Icons.restart_alt_outlined,
+          iconAsset: 'assets/icons/settings-reset.png',
+          title: l.resetApp,
+          danger: true,
+          onTap: () => _factoryReset(context, ref),
+        ),
+        const _AdvancedEntry(),
+      ],
+    );
   }
 
   static Future<void> _factoryReset(BuildContext context, WidgetRef ref) async {
@@ -503,6 +515,7 @@ class _AdvancedSection {
               return KeyEventResult.ignored;
             },
             child: TextButton(
+              autofocus: true,
               onPressed: () => Navigator.pop(ctx),
               child: Text(l.cancel),
             ),

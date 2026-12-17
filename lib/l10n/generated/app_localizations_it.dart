@@ -3592,6 +3592,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get sectionAntiThrottle => 'Protezione anti-throttling ISP';
 
   @override
+  String get sectionApplication => 'Applicazione';
+
+  @override
   String get sectionAudioNight => 'Audio e Night Focus';
 
   @override
@@ -3632,6 +3635,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get sectionResilience => 'Resilienza del servizio';
+
+  @override
+  String get sectionSensitive => 'Zona sensibile';
 
   @override
   String get sectionTmdb => 'Classifiche TMDB';

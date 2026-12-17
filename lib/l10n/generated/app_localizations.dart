@@ -6286,6 +6286,12 @@ abstract class AppLocalizations {
   /// **'Protection anti-bridage FAI'**
   String get sectionAntiThrottle;
 
+  /// No description provided for @sectionApplication.
+  ///
+  /// In fr, this message translates to:
+  /// **'Application'**
+  String get sectionApplication;
+
   /// No description provided for @sectionAudioNight.
   ///
   /// In fr, this message translates to:
@@ -6369,6 +6375,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Résilience du Service'**
   String get sectionResilience;
+
+  /// No description provided for @sectionSensitive.
+  ///
+  /// In fr, this message translates to:
+  /// **'Zone sensible'**
+  String get sectionSensitive;
 
   /// No description provided for @sectionTmdb.
   ///
