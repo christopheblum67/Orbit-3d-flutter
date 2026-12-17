@@ -940,6 +940,7 @@
     "startupReady":  "جاهز!",
     "startupBackHome":  "العودة إلى الرئيسية",
     "startupCheckSubscription":  "التحقق من الاشتراك",
+    "startupRestartApp":  "إعادة تشغيل التطبيق",
     "browseRankings":  "التصنيفات",
     "browsePopularRankings":  "التصنيفات الشائعة",
     "browseRankingsUnavailableHint":  "اتجاهات TMDB غير متاحة. أضف مفتاح TMDB API في الإعدادات (أو TMDB_API_KEY في assets/config/runtime.env).",

@@ -940,6 +940,7 @@
     "startupReady":  "¡Listo!",
     "startupBackHome":  "Volver al inicio",
     "startupCheckSubscription":  "Comprobar suscripción",
+    "startupRestartApp":  "Reiniciar la aplicación",
     "browseRankings":  "Clasificaciones",
     "browsePopularRankings":  "Clasificaciones populares",
     "browseRankingsUnavailableHint":  "Las tendencias de TMDB no están disponibles. Añade una clave API de TMDB en Ajustes (o TMDB_API_KEY en assets/config/runtime.env).",

@@ -940,6 +940,7 @@
     "startupReady":  "Bereit!",
     "startupBackHome":  "Zurück zur Startseite",
     "startupCheckSubscription":  "Abonnement überprüfen",
+    "startupRestartApp":  "App neu starten",
     "browseRankings":  "Ranglisten",
     "browsePopularRankings":  "Beliebte Ranglisten",
     "browseRankingsUnavailableHint":  "TMDB-Trends sind nicht verfügbar. Füge in den Einstellungen einen TMDB-API-Schlüssel hinzu (oder TMDB_API_KEY in assets/config/runtime.env).",

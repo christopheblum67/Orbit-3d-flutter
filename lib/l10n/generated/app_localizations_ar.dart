@@ -1010,6 +1010,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get startupCheckSubscription => 'التحقق من الاشتراك';
 
   @override
+  String get startupRestartApp => 'إعادة تشغيل التطبيق';
+
+  @override
   String get browseRankings => 'التصنيفات';
 
   @override

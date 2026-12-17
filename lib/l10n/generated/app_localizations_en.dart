@@ -1022,6 +1022,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get startupCheckSubscription => 'Check subscription';
 
   @override
+  String get startupRestartApp => 'Restart the app';
+
+  @override
   String get browseRankings => 'Rankings';
 
   @override

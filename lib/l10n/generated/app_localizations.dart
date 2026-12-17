@@ -1834,6 +1834,12 @@ abstract class AppLocalizations {
   /// **'Vérifier l’abonnement'**
   String get startupCheckSubscription;
 
+  /// No description provided for @startupRestartApp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Relancer l’application'**
+  String get startupRestartApp;
+
   /// No description provided for @browseRankings.
   ///
   /// In fr, this message translates to:

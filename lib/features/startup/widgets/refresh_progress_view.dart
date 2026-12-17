@@ -41,6 +41,7 @@ class RefreshProgressView extends StatelessWidget {
     this.failureMessage,
     this.onOpenHome,
     this.onOpenSubscriptions,
+    this.onRestart,
   });
 
   final int percent;
@@ -62,6 +63,7 @@ class RefreshProgressView extends StatelessWidget {
   final String? failureMessage;
   final VoidCallback? onOpenHome;
   final VoidCallback? onOpenSubscriptions;
+  final VoidCallback? onRestart;
 
   @override
   Widget build(BuildContext context) {
@@ -165,30 +167,35 @@ class RefreshProgressView extends StatelessWidget {
             ),
           ),
         if (failureMessage != null &&
-            (onOpenHome != null || onOpenSubscriptions != null)) ...[
+            (onOpenHome != null ||
+                onOpenSubscriptions != null ||
+                onRestart != null)) ...[
           const SizedBox(height: 16),
           if (onOpenHome != null)
-            TvFocus(
+            _StalledAction(
               autofocus: true,
-              onActivate: onOpenHome,
-              child: OutlinedButton.icon(
-                onPressed: onOpenHome,
-                icon: const Icon(Icons.home_outlined),
-                label: Text(l.startupBackHome),
-              ),
+              icon: Icons.home_outlined,
+              label: l.startupBackHome,
+              onPressed: onOpenHome!,
             ),
-          if (onOpenHome != null && onOpenSubscriptions != null)
+          if (onOpenSubscriptions != null) ...[
             const SizedBox(height: 8),
-          if (onOpenSubscriptions != null)
-            TvFocus(
+            _StalledAction(
               autofocus: onOpenHome == null,
-              onActivate: onOpenSubscriptions,
-              child: OutlinedButton.icon(
-                onPressed: onOpenSubscriptions,
-                icon: const Icon(Icons.settings_ethernet),
-                label: Text(l.startupCheckSubscription),
-              ),
+              icon: Icons.settings_ethernet,
+              label: l.startupCheckSubscription,
+              onPressed: onOpenSubscriptions!,
             ),
+          ],
+          if (onRestart != null) ...[
+            const SizedBox(height: 8),
+            _StalledAction(
+              autofocus: onOpenHome == null && onOpenSubscriptions == null,
+              icon: Icons.restart_alt,
+              label: l.startupRestartApp,
+              onPressed: onRestart!,
+            ),
+          ],
         ],
         const SizedBox(height: 16),
         ClipRRect(
@@ -292,4 +299,34 @@ class _ProgressIcon {
   final String label;
   final bool done;
   final bool active;
+}
+
+class _StalledAction extends StatelessWidget {
+  const _StalledAction({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.autofocus = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+  final bool autofocus;
+
+  @override
+  Widget build(BuildContext context) {
+    return TvFocus(
+      autofocus: autofocus,
+      fillFocusBackground: true,
+      onActivate: onPressed,
+      child: ExcludeFocus(
+        child: FilledButton.tonalIcon(
+          onPressed: onPressed,
+          icon: Icon(icon),
+          label: Text(label),
+        ),
+      ),
+    );
+  }
 }

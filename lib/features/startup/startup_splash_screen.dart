@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:orbit_3d_flutter/core/services/refresh_steps_controller.dart';
 import 'package:orbit_3d_flutter/core/services/refresh_freshness.dart';
 import 'package:orbit_3d_flutter/core/services/startup_refresh_controller.dart';
+import 'package:orbit_3d_flutter/features/startup/app_restart.dart';
 import 'package:orbit_3d_flutter/features/startup/widgets/refresh_progress_view.dart';
 import 'package:orbit_3d_flutter/core/utils/safe_async.dart';
 import 'package:orbit_3d_flutter/core/utils/app_log.dart';
@@ -330,6 +331,7 @@ class _StartupSplashScreenState extends ConsumerState<StartupSplashScreen> {
                 onOpenSubscriptions: _refreshStalled
                     ? () => _leaveLoading('/subscriptions')
                     : null,
+                onRestart: _refreshStalled ? restartApp : null,
               ),
             ),
           ],
