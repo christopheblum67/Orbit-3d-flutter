@@ -11,9 +11,13 @@ import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
 import 'package:orbit_3d_flutter/core/widgets/home_clock.dart';
 import 'package:orbit_3d_flutter/core/widgets/app_version_label.dart';
 import 'package:orbit_3d_flutter/core/services/refresh_freshness.dart';
+import 'package:orbit_3d_flutter/core/services/refresh_steps_controller.dart'
+    show StartupStep;
 import 'package:orbit_3d_flutter/core/utils/startup_poster_warmup.dart';
 import 'package:orbit_3d_flutter/core/widgets/profile_avatar.dart';
 import 'package:orbit_3d_flutter/features/startup/refresh_progress_screen.dart';
+import 'package:orbit_3d_flutter/features/startup/widgets/refresh_progress_view.dart'
+    show refreshStepLabel;
 import 'package:orbit_3d_flutter/models/subscription.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
 import 'package:orbit_3d_flutter/providers/favorites_provider.dart';
@@ -68,7 +72,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   static DateTime? _launchedAt;
   Timer? _startupRefreshTimer;
   Timer? _posterWarmupTimer;
-  DateTime? _lastSilentRefreshAttempt;
   String? _pendingRefreshMessage;
   String? _pendingRefreshSubscriptionId;
   GoRouter? _router;
@@ -383,11 +386,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   Future<void> _refreshAll() async {
     final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    // Un lot déjà en cours (silencieux au lancement) : en lancer un second
+    // invaliderait les chargements du premier et les ferait échouer.
+    if (isCatalogRefreshRunning(container)) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(l.homeRefreshRunning),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      return;
+    }
     final last = ref.read(lastRefreshTimestampProvider);
-    // Garde-fou : si la dernière mise à jour date de moins de 8 h,
-    // on évite de re-télécharger inutilement.
-    if (isSubscriptionRefreshFresh(last)) {
-      ScaffoldMessenger.of(context)
+    // Anti-rafale : une demande explicite n'est ignorée que si la dernière mise
+    // à jour est toute récente (15 min), plus pendant 8 h.
+    if (isManualRefreshCoolingDown(last)) {
+      messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
@@ -413,8 +431,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             duration: const Duration(seconds: 4),
           ),
         );
+      return;
+    }
+    final problems = ref.read(refreshStatusProvider).problemSteps;
+    if (problems.isNotEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(l.homeRefreshIncomplete(_problemLabel(l, problems))),
+            duration: const Duration(seconds: 6),
+          ),
+        );
     }
   }
+
+  String _problemLabel(AppLocalizations l, Set<StartupStep> problems) =>
+      problems.map((step) => refreshStepLabel(l, step)).join(', ');
 
   /// Garde-fou de démarrage : si la dernière mise à jour date de plus de
   /// 8 h, on relance la mise à jour en silence, sans fenêtre de
@@ -437,8 +470,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (isSubscriptionRefreshFresh(last)) {
       return;
     }
-    final quickStart =
-        ref.read(currentProfileProvider)?.quickStartEnabled ?? false;
+    final quickStart = ref.read(quickStartProvider);
     final delay = HomeScreen.startupRefreshDelay;
     final sinceLaunch = DateTime.now().difference(_launchedAt!);
     if (quickStart && sinceLaunch < delay) {
@@ -448,14 +480,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       });
       return;
     }
-    // Un retour depuis une section ramène sur /home : sans délai, un échec
-    // (timestamp non mis à jour) relancerait le lot à chaque appui sur Retour.
-    final lastAttempt = _lastSilentRefreshAttempt;
-    if (lastAttempt != null &&
-        DateTime.now().difference(lastAttempt) < const Duration(minutes: 5)) {
-      return;
-    }
-    _lastSilentRefreshAttempt = DateTime.now();
+    // Un retour depuis une section ramène sur /home (nouvel état de l'écran) :
+    // sans délai porté par le conteneur, un échec (horodatage non mis à jour)
+    // relançait le lot à chaque appui sur Retour.
+    final retry = ref.read(silentRefreshRetryProvider.notifier);
+    if (retry.isDeferred) return;
+    retry.deferBy(const Duration(minutes: 5));
     _autoRefreshing = true;
     final subscriptionId = ref.read(activeSubscriptionProvider)?.id;
     try {
@@ -463,6 +493,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       // Indépendante de l'écran d'accueil : quitter /home (navigation go)
       // ne doit pas interrompre la mise à jour en cours.
       final container = ProviderScope.containerOf(context, listen: false);
+      final startedAt = DateTime.now();
       final responded = await runSilentRefresh(
         container: container,
         isMounted: () {
@@ -475,14 +506,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           }
         },
       );
+      try {
+        final stamped = container.read(lastRefreshTimestampProvider);
+        if (stamped == null || stamped.isBefore(startedAt)) {
+          // Lot incomplet : pas de nouvelle tentative automatique avant 30 min
+          // (le bouton ↻ reste disponible) pour ne pas retélécharger en boucle.
+          container
+              .read(silentRefreshRetryProvider.notifier)
+              .deferBy(const Duration(minutes: 30));
+        }
+      } on StateError {
+        return;
+      }
       if (!mounted ||
           ref.read(activeSubscriptionProvider)?.id != subscriptionId) {
         return;
       }
       _pendingRefreshSubscriptionId = subscriptionId;
       final l = AppLocalizations.of(context);
-      _pendingRefreshMessage =
-          responded ? l.homeRefreshDone : l.homeRefreshEmpty;
+      final problems = ref.read(refreshStatusProvider).problemSteps;
+      _pendingRefreshMessage = problems.isNotEmpty
+          ? l.homeRefreshIncomplete(_problemLabel(l, problems))
+          : responded
+              ? l.homeRefreshDone
+              : l.homeRefreshEmpty;
       _showPendingRefreshMessage();
     } finally {
       _autoRefreshing = false;

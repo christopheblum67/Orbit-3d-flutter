@@ -1,3 +1,4 @@
+import 'package:orbit_3d_flutter/core/utils/app_log.dart';
 import 'package:orbit_3d_flutter/models/movie.dart';
 import 'package:orbit_3d_flutter/models/movie_detail.dart';
 import 'package:orbit_3d_flutter/models/series.dart';
@@ -38,6 +39,9 @@ class MetadataEnrichmentService {
   /// étaient bien arrivées. L'enrichissement est un bonus : il ne doit jamais
   /// pouvoir faire perdre la fiche de base.
   Future<MovieDetail> enrichMovie(Movie movie) async {
+    final watch = Stopwatch()..start();
+    void mark(String step) =>
+        logDiag('DETAIL movie enrich step=$step ms=${watch.elapsedMilliseconds}');
     // 0. XTREAM BASE (sans clé) : `get_vod_info` du panel fournit déjà
     //    synopsis, année, genre, réalisateur, note, PEGI et parfois cast/crew
     //    réels (format TMDB-like) en plus des données de liste.
@@ -48,11 +52,13 @@ class MetadataEnrichmentService {
         (await safeAsync<Movie>(() => _api.fetchMovieDetail(movie)))
                 .valueOrNull ??
             movie;
+    mark('xtream');
     var detail = MovieDetail.fromMovie(xtreamMovie);
     final credits = (await safeAsync<MovieCredits?>(
       () => _api.fetchMovieCredits(xtreamMovie.id),
     ))
         .valueOrNull;
+    mark('credits');
     if (credits != null &&
         (credits.cast.isNotEmpty || credits.crew.isNotEmpty)) {
       detail = detail.copyWith(
@@ -87,6 +93,7 @@ class MetadataEnrichmentService {
     }
 
     // 2. OMDB FALLBACK (si année/runtime/director manquent)
+    mark('tmdb');
     if (detail.year == 0 ||
         detail.runtime == 0 ||
         detail.director.isEmpty ||
@@ -102,6 +109,7 @@ class MetadataEnrichmentService {
     // 3. TVMAZE FALLBACK COMPLET (si cast/année/genre manquants) :
     //    comble aussi les métadonnées (année, genre, affiche, pays, langues)
     //    comme pour les séries, pas seulement le casting.
+    mark('omdb');
     if (detail.cast.isEmpty || detail.year == 0 || detail.genre.isEmpty) {
       await safeAsync<void>(() async {
         // TVmaze n'a pas besoin de clé ; on passe l'année pour désambiguïser

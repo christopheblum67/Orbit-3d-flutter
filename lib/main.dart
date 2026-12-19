@@ -121,6 +121,11 @@ Future<void> _bootstrap() async {
   );
 
   final activeSubscriptionId = storageService.getActiveSubscriptionSync()?.id;
+  // Réglage devenu commun à l'appareil : à défaut de valeur enregistrée, on
+  // reprend celle de l'ancien réglage par profil.
+  final quickStart = await loadStoredQuickStart() ??
+      restoredProfile?.quickStartEnabled ??
+      false;
   final lastRefresh =
       activeSubscriptionId == null || activeSubscriptionId.isEmpty
           ? null
@@ -143,6 +148,7 @@ Future<void> _bootstrap() async {
             .overrideWithBuild((ref, notifier) => restoredProfile),
         lastRefreshTimestampProvider
             .overrideWithBuild((ref, notifier) => lastRefresh),
+        quickStartProvider.overrideWithBuild((ref, notifier) => quickStart),
         licenseManagerProvider.overrideWithValue(LicenseManager()),
         licenseCacheProvider.overrideWithValue(licenseCache),
         drmManagerProvider

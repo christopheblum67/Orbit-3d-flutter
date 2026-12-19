@@ -36,6 +36,20 @@ void main() {
     limiter = build();
   });
 
+  group('changement d’heure', () {
+    test('une horloge reculée de 9 h ne rallonge pas l’attente', () async {
+      await limiter.beforeRequest();
+      limiter.onRateLimited(const Duration(seconds: 10));
+      now = now.subtract(const Duration(hours: 9));
+      slept.clear();
+
+      await limiter.beforeRequest();
+
+      expect(slept, hasLength(1));
+      expect(slept.single, lessThanOrEqualTo(const Duration(seconds: 10)));
+    });
+  });
+
   group('espacement', () {
     test('la première requête ne waits pas', () async {
       await limiter.beforeRequest();

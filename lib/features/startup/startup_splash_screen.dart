@@ -18,6 +18,7 @@ import 'package:orbit_3d_flutter/features/player/player_screen.dart';
 import 'package:orbit_3d_flutter/models/subscription.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
 import 'package:orbit_3d_flutter/providers/category_change_provider.dart';
+import 'package:orbit_3d_flutter/services/catalog_db.dart';
 import 'package:orbit_3d_flutter/services/playback_progress_service.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 
@@ -101,6 +102,7 @@ class _StartupSplashScreenState extends ConsumerState<StartupSplashScreen> {
           : StartupRefreshController.initialSteps,
     );
     _controller.addListener(_onProgress);
+    CatalogDb.writeProgress.addListener(_onWriteProgress);
     _m3uParsingSubscription =
         ref.read(m3uParsingEventsProvider).stream.listen((_) {
       if (mounted &&
@@ -151,8 +153,18 @@ class _StartupSplashScreenState extends ConsumerState<StartupSplashScreen> {
     _stallTimer?.cancel();
     unawaited(_m3uParsingSubscription?.cancel());
     _controller.removeListener(_onProgress);
+    CatalogDb.writeProgress.removeListener(_onWriteProgress);
     _controller.dispose();
     super.dispose();
+  }
+
+  /// Une longue écriture du catalogue en base (plusieurs minutes pour ~100 000
+  /// titres sur une TV d'entrée de gamme) reste active : sans ce signal, le
+  /// garde-fou de 60 s relançait l'application en pleine écriture.
+  void _onWriteProgress() {
+    if (!mounted || _controller.isFinished) return;
+    if (_refreshStalled) setState(() => _refreshStalled = false);
+    _armStallTimer();
   }
 
   void _onProgress() {

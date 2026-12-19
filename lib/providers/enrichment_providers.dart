@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:orbit_3d_flutter/core/utils/app_log.dart';
 import 'package:orbit_3d_flutter/core/utils/logger_service.dart';
 import 'package:orbit_3d_flutter/core/utils/staged_load.dart';
 import 'package:orbit_3d_flutter/models/movie.dart';
@@ -194,6 +195,12 @@ void _retainDetailBriefly(Ref ref) {
   });
 }
 
+/// Chaque étape est bornée : l'enrichissement (panel, TMDB, OMDb, TVmaze) est un
+/// bonus, il ne doit jamais empêcher d'ouvrir la fiche. Sans ces bornes, une
+/// source qui ne répond pas laissait la fiche sur son écran de chargement.
+const _detailLocalTimeout = Duration(seconds: 8);
+const _detailEnrichTimeout = Duration(seconds: 20);
+
 /// Conserve au plus 50 fiches inutilisées pendant cinq minutes.
 final movieDetailProvider =
     FutureProvider.autoDispose.family<MovieDetail, Movie>((ref, movie) async {
@@ -202,6 +209,7 @@ final movieDetailProvider =
   final subscription = ref.watch(activeSubscriptionProvider);
   final isM3u = subscription?.type == SubscriptionType.m3u;
   final enrichment = ref.watch(enrichmentServiceProvider);
+  final watch = Stopwatch()..start();
   var source = movie;
   if (movie.isCatalogSummary && isM3u) {
     final movies = await ref.watch(moviesProvider.future);
@@ -213,8 +221,15 @@ final movieDetailProvider =
     final api = ref.watch(apiServiceProvider);
     final db = ref.watch(detailCatalogDbProvider);
     try {
-      final key = await api.resolveSubscriptionCacheKey();
-      if (key != null) source = await db.fullMovie(key, movie.id) ?? movie;
+      final key = await api
+          .resolveSubscriptionCacheKey()
+          .timeout(_detailLocalTimeout);
+      if (key != null) {
+        source = await db
+                .fullMovie(key, movie.id)
+                .timeout(_detailLocalTimeout) ??
+            movie;
+      }
     } catch (error) {
       LoggerService.instance.error(
         'Fiche locale indisponible : ${error.runtimeType}',
@@ -222,8 +237,17 @@ final movieDetailProvider =
       );
     }
   }
+  logDiag('DETAIL movie step=local ms=${watch.elapsedMilliseconds}');
   if (!ref.mounted) throw StateError('Fiche abandonnée.');
-  final detail = await enrichment.enrichMovie(source);
+  final base = source;
+  final detail = await enrichment.enrichMovie(base).timeout(
+    _detailEnrichTimeout,
+    onTimeout: () {
+      logDiag('DETAIL movie step=enrich timeout');
+      return MovieDetail.fromMovie(base);
+    },
+  );
+  logDiag('DETAIL movie step=done ms=${watch.elapsedMilliseconds}');
   return isM3u && detail.dataSource == 'xtream'
       ? detail.copyWith(dataSource: 'm3u')
       : detail;
@@ -236,8 +260,16 @@ final seriesDetailProvider = FutureProvider.autoDispose
   ref.watch(tmdbApiKeyOverrideProvider);
   final isM3u =
       ref.watch(activeSubscriptionProvider)?.type == SubscriptionType.m3u;
-  final detail =
-      await ref.watch(enrichmentServiceProvider).enrichSeries(series);
+  final detail = await ref
+      .watch(enrichmentServiceProvider)
+      .enrichSeries(series)
+      .timeout(
+    _detailEnrichTimeout,
+    onTimeout: () {
+      logDiag('DETAIL series step=enrich timeout');
+      return SeriesDetail.fromSeries(series);
+    },
+  );
   return isM3u && detail.dataSource == 'xtream'
       ? detail.copyWith(dataSource: 'm3u')
       : detail;

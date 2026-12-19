@@ -67,8 +67,12 @@ class RefreshStepsController extends ChangeNotifier {
   final Stopwatch _progressWatch = Stopwatch()..start();
   Object? _error;
   bool _skippedEpg = false;
+  final Set<StartupStep> _failed = {};
 
   Set<StartupStep> get doneSteps => _done;
+
+  /// Étapes terminées en erreur (réseau, parsing, abandon du fournisseur).
+  Set<StartupStep> get failedSteps => _failed;
   bool get isFinished => _finished;
   StartupStep? get currentStep => _current;
   bool get isParsingPlaylist =>
@@ -150,6 +154,7 @@ class RefreshStepsController extends ChangeNotifier {
     );
     if (result.isFailure) {
       _error = result.errorOrNull?.originalError ?? result.errorOrNull;
+      _failed.add(step);
       if (step == StartupStep.epg) _skippedEpg = true;
       logDiag(
         'REFRESH step=failed name=${step.name} '

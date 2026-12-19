@@ -171,6 +171,18 @@ class AppLocalizationsFr extends AppLocalizations {
       'Libère les images mises en cache en mémoire ; les fichiers en cache sur disque sont conservés.';
 
   @override
+  String get memoryCatalogTitle => 'Catalogue local films et séries';
+
+  @override
+  String memoryCatalogHelp(String size) {
+    return 'Occupe $size sur cet appareil. Le supprimer libère la place ; il est reconstruit à la prochaine mise à jour (profils, favoris et historique sont conservés).';
+  }
+
+  @override
+  String get memoryCatalogCleared =>
+      'Catalogue local supprimé. Lancez une mise à jour pour le reconstruire.';
+
+  @override
   String get memoryPurge => 'Vider';
 
   @override
@@ -606,6 +618,19 @@ class AppLocalizationsFr extends AppLocalizations {
       'Mise à jour terminée, aucune donnée disponible.';
 
   @override
+  String get homeRefreshRunning => 'Mise à jour en cours…';
+
+  @override
+  String homeRefreshIncomplete(String sources) {
+    return 'Mise à jour incomplète ($sources) — relancez avec ↻';
+  }
+
+  @override
+  String homeRefreshStale(int hours) {
+    return 'Données non rafraîchies depuis $hours h — vérifiez l’abonnement ou lancez ↻';
+  }
+
+  @override
   String get homeChangeSubscription => 'Changer d’abonnement';
 
   @override
@@ -741,7 +766,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get preferenceQuickStartHelp =>
-      'Actif : mise à jour des données 1 min après le lancement. Inactif : chargement normal au lancement.';
+      'Actif : mise à jour des données 1 min après le lancement. Inactif : chargement normal au lancement. Réglage commun à cet appareil.';
 
   @override
   String get preferenceAllowRecording => 'Autoriser l’enregistrement';
@@ -2856,7 +2881,8 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get dataAlreadyFresh => 'Données déjà fraîches (moins de 8 h)';
+  String get dataAlreadyFresh =>
+      'Données déjà fraîches (mises à jour il y a moins de 15 min)';
 
   @override
   String get dataAndPrivacy => 'Données & confidentialité';

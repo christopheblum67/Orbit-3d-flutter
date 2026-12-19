@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:orbit_3d_flutter/core/theme/app_theme.dart';
+import 'package:orbit_3d_flutter/core/services/refresh_steps_controller.dart'
+    show StartupStep;
 import 'package:orbit_3d_flutter/core/widgets/home_clock.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
 import 'package:orbit_3d_flutter/features/home/home_screen.dart';
@@ -433,6 +435,51 @@ void main() {
     container.read(lastRefreshTimestampProvider.notifier).setTimestamp(null);
     await tester.pump();
     expect(find.text('Last update unknown'), findsOneWidget);
+  });
+
+  testWidgets('warns when no update has refreshed the data for over 24 h',
+      (tester) async {
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
+    ],);
+    addTearDown(router.dispose);
+    final container = ProviderContainer(overrides: [
+      sourceTypeProvider.overrideWith((ref) async => 'xtream'),
+      currentProfileProvider.overrideWithBuild((ref, notifier) => null),
+      activeSubscriptionProvider.overrideWith((ref) => null),
+      favoritesProvider.overrideWithBuild((ref, notifier) => {}),
+      lastRefreshTimestampProvider.overrideWithBuild(
+        (ref, notifier) => DateTime.now().subtract(const Duration(hours: 30)),
+      ),
+      // Pas de mise à jour automatique : on observe seulement l'alerte.
+      silentRefreshRetryProvider.overrideWithBuild(
+        (ref, notifier) => DateTime.now().add(const Duration(hours: 1)),
+      ),
+    ],);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp.router(
+        locale: const Locale('en'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: router,
+      ),
+    ),);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Data not refreshed for 30 h'), findsOneWidget);
+    expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+
+    container
+        .read(refreshStatusProvider.notifier)
+        .finished({StartupStep.series});
+    await tester.pump();
+    expect(find.textContaining('Update incomplete'), findsOneWidget);
+
+    container.read(refreshStatusProvider.notifier).started();
+    await tester.pump();
+    expect(find.text('Updating…'), findsOneWidget);
+    expect(find.byIcon(Icons.warning_amber_rounded), findsNothing);
   });
 
   testWidgets('carousel circles navigate with the remote', (tester) async {

@@ -32,6 +32,13 @@ class ApiRequestGate {
         wait = _poll;
       } else if (now.isBefore(_nextAllowedAt)) {
         wait = _nextAllowedAt.difference(now);
+        if (wait > _maxGap) {
+          // L'horloge a reculé (synchronisation de l'heure de la TV, fuseau) :
+          // l'échéance mémorisée est dans un futur lointain. On ne l'attend
+          // jamais plus longtemps que l'espacement maximal normal.
+          _nextAllowedAt = now;
+          continue;
+        }
       } else {
         _inFlight++;
         _nextAllowedAt = now.add(_gap);

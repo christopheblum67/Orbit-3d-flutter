@@ -12,6 +12,7 @@ import 'package:orbit_3d_flutter/features/startup/widgets/refresh_progress_view.
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
 import 'package:orbit_3d_flutter/services/api_service.dart';
+import 'package:orbit_3d_flutter/services/catalog_db.dart';
 
 /// Ouvre l'écran de mise à jour et rend `true` si une source a répondu, `false`
 /// si aucune n'a répondu ou `null` si l'utilisateur l'a quitté prématurément.
@@ -31,16 +32,35 @@ Future<bool?> showRefreshProgress(BuildContext context) async {
   return result;
 }
 
+// Les séries (≈ 14 000 titres) passent avant les films (≈ 100 000) : l'écriture
+// des films en base dure plusieurs minutes et retient le verrou de traitement
+// des catalogues, la mise à jour des séries attendait derrière.
 const _refreshSteps = {
   StartupStep.live,
-  StartupStep.movies,
   StartupStep.series,
+  StartupStep.movies,
   StartupStep.radio,
   StartupStep.replay,
   StartupStep.epg,
 };
 
+/// Sources dont l'échec interdit d'horodater la mise à jour : sinon le garde-fou
+/// de fraîcheur (8 h) masquerait un lot resté incomplet.
+const _criticalSteps = {
+  StartupStep.live,
+  StartupStep.series,
+  StartupStep.movies,
+};
+
 final _activeRefreshLeases = <Object>{};
+final _refreshRunning = Expando<bool>('catalogRefreshRunning');
+final _silentRefresh = Expando<Future<bool>>('silentCatalogRefresh');
+
+/// Vrai tant qu'une mise à jour des catalogues est en cours pour ce conteneur.
+/// Une seconde mise à jour invalide les chargements de la première et les fait
+/// échouer (`ProviderDisposedException`) : on ne les empile jamais.
+bool isCatalogRefreshRunning(ProviderContainer container) =>
+    _refreshRunning[container] == true;
 
 class _CatalogRefreshLease {
   final Object _token = Object();
@@ -59,7 +79,26 @@ class _CatalogRefreshLease {
 
 /// Régénère les six sources sans aucune fenêtre : utilisé au lancement quand
 /// les données sont périmées. Rend `true` si au moins une source a répondu.
+///
+/// Un appel pendant qu'une mise à jour silencieuse est déjà en cours rejoint
+/// celle-ci au lieu d'en relancer une seconde.
 Future<bool> runSilentRefresh({
+  required ProviderContainer container,
+  required bool Function() isMounted,
+}) {
+  final running = _silentRefresh[container];
+  if (running != null) return running;
+  final future = _runSilentRefresh(container: container, isMounted: isMounted);
+  _silentRefresh[container] = future;
+  unawaited(
+    future
+        .whenComplete(() => _silentRefresh[container] = null)
+        .catchError((_) => false),
+  );
+  return future;
+}
+
+Future<bool> _runSilentRefresh({
   required ProviderContainer container,
   required bool Function() isMounted,
 }) async {
@@ -114,6 +153,8 @@ Future<int> _performCatalogRefresh({
   final refreshLease = lease ?? _CatalogRefreshLease();
   final releaseQueue = ref.read(catalogReleaseQueueProvider);
   refreshLease.acquire();
+  _refreshRunning[ref] = true;
+  _updateRefreshStatus(ref, (status) => status.started());
   try {
     ref.invalidate(liveChannelsAllProvider);
     ref.invalidate(moviesProvider);
@@ -139,14 +180,23 @@ Future<int> _performCatalogRefresh({
   } finally {
     unawaited(parsingSubscription.cancel());
     refreshLease.release();
+    _refreshRunning[ref] = false;
+    _updateRefreshStatus(ref, (status) => status.aborted());
     releaseQueue.flush();
   }
 
-  if (!isMounted()) return responded;
+  if (!isMounted()) {
+    _updateRefreshStatus(ref, (status) => status.aborted());
+    return responded;
+  }
 
-  // N'horodate que si au moins une source a répondu : sinon l'étiquette
-  // « à jour depuis » mentirait (échec total du lot).
-  if (responded > 0 &&
+  // N'horodate que si au moins une source a répondu ET qu'aucun catalogue
+  // (live, films, séries) n'a échoué : sinon l'étiquette « à jour depuis »
+  // mentirait et le garde-fou de 8 h empêcherait de réessayer.
+  final failedCatalogs =
+      controller.failedSteps.where(_criticalSteps.contains).toSet();
+  final stamp = responded > 0 && failedCatalogs.isEmpty;
+  if (stamp &&
       subscriptionId != null &&
       subscriptionId.isNotEmpty &&
       ref.read(activeSubscriptionProvider)?.id == subscriptionId) {
@@ -154,11 +204,29 @@ Future<int> _performCatalogRefresh({
         .read(lastRefreshTimestampProvider.notifier)
         .setTimestamp(DateTime.now(), subscriptionId: subscriptionId);
   }
+  // Alerte de l'accueil : un lot qui n'a rien rafraîchi (aucune source n'a
+  // répondu) ou dont un catalogue a échoué.
+  final problems = stamp
+      ? const <StartupStep>{}
+      : (failedCatalogs.isEmpty ? _criticalSteps : failedCatalogs);
+  _updateRefreshStatus(ref, (status) => status.finished(problems));
   logDiag(
     'REFRESH mode=$mode complete responded=$responded '
-    'timestampUpdated=${responded > 0}',
+    'timestampUpdated=$stamp '
+    'failed=${problems.map((step) => step.name).join(',')}',
   );
   return responded;
+}
+
+void _updateRefreshStatus(
+  ProviderContainer ref,
+  void Function(RefreshStatusNotifier status) update,
+) {
+  try {
+    update(ref.read(refreshStatusProvider.notifier));
+  } on StateError {
+    // Conteneur déjà détruit (fermeture de l'app) : rien à signaler.
+  }
 }
 
 Future<List<dynamic>> _refreshEpg(
@@ -199,6 +267,7 @@ class _RefreshProgressScreenState extends ConsumerState<RefreshProgressScreen> {
     super.initState();
     _controller = RefreshStepsController(steps: _refreshSteps)
       ..addListener(_onProgress);
+    CatalogDb.writeProgress.addListener(_onWriteProgress);
     _armStallTimer();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _run();
@@ -210,6 +279,7 @@ class _RefreshProgressScreenState extends ConsumerState<RefreshProgressScreen> {
     _lease.release();
     _stallTimer?.cancel();
     _controller.removeListener(_onProgress);
+    CatalogDb.writeProgress.removeListener(_onWriteProgress);
     _controller.dispose();
     super.dispose();
   }
@@ -218,6 +288,14 @@ class _RefreshProgressScreenState extends ConsumerState<RefreshProgressScreen> {
     if (!mounted) return;
     _stallTimer?.cancel();
     setState(() => _refreshStalled = false);
+    _armStallTimer();
+  }
+
+  /// Une longue écriture du catalogue en base reste active : voir
+  /// `StartupSplashScreen._onWriteProgress`.
+  void _onWriteProgress() {
+    if (!mounted || _controller.isFinished) return;
+    if (_refreshStalled) setState(() => _refreshStalled = false);
     _armStallTimer();
   }
 
@@ -241,12 +319,18 @@ class _RefreshProgressScreenState extends ConsumerState<RefreshProgressScreen> {
   }
 
   Future<void> _run() async {
-    final responded = await _performCatalogRefresh(
-      ref: ProviderScope.containerOf(context, listen: false),
-      controller: _controller,
-      isMounted: () => mounted && !_leaving,
-      lease: _lease,
-    );
+    final container = ProviderScope.containerOf(context, listen: false);
+    // Une mise à jour silencieuse déjà lancée : on la rejoint plutôt que de
+    // l'invalider et de la faire échouer.
+    final running = _silentRefresh[container];
+    final responded = running != null
+        ? (await running ? 1 : 0)
+        : await _performCatalogRefresh(
+            ref: container,
+            controller: _controller,
+            isMounted: () => mounted && !_leaving,
+            lease: _lease,
+          );
     if (!mounted || _leaving) return;
     Navigator.of(context).pop(responded > 0);
   }

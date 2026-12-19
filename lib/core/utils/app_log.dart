@@ -19,14 +19,20 @@ class AppLog {
 
   static void _init() {
     if (_nativeReady) return;
-    _nativeReady = true;
-    _channel.setMethodCallHandler((call) async => null);
+    try {
+      _channel.setMethodCallHandler((call) async => null);
+      _nativeReady = true;
+    } catch (_) {
+      // Pas encore de moteur Flutter (test unitaire, démarrage précoce) : le
+      // journal natif sera initialisé à un prochain appel.
+    }
   }
 
   static void write(String message) {
     developer.log(message, name: 'OrbitDiag');
     if (kDebugMode) debugPrint(message);
     _init();
+    if (!_nativeReady) return;
     _channel.invokeMethod<void>(
         'log', <String, String>{'message': message},).catchError((_) {});
   }

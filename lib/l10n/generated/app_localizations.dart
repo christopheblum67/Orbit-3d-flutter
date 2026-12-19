@@ -376,6 +376,24 @@ abstract class AppLocalizations {
   /// **'Libère les images mises en cache en mémoire ; les fichiers en cache sur disque sont conservés.'**
   String get memoryImagesHelp;
 
+  /// No description provided for @memoryCatalogTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Catalogue local films et séries'**
+  String get memoryCatalogTitle;
+
+  /// No description provided for @memoryCatalogHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Occupe {size} sur cet appareil. Le supprimer libère la place ; il est reconstruit à la prochaine mise à jour (profils, favoris et historique sont conservés).'**
+  String memoryCatalogHelp(String size);
+
+  /// No description provided for @memoryCatalogCleared.
+  ///
+  /// In fr, this message translates to:
+  /// **'Catalogue local supprimé. Lancez une mise à jour pour le reconstruire.'**
+  String get memoryCatalogCleared;
+
   /// No description provided for @memoryPurge.
   ///
   /// In fr, this message translates to:
@@ -1096,6 +1114,24 @@ abstract class AppLocalizations {
   /// **'Mise à jour terminée, aucune donnée disponible.'**
   String get homeRefreshEmpty;
 
+  /// No description provided for @homeRefreshRunning.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mise à jour en cours…'**
+  String get homeRefreshRunning;
+
+  /// No description provided for @homeRefreshIncomplete.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mise à jour incomplète ({sources}) — relancez avec ↻'**
+  String homeRefreshIncomplete(String sources);
+
+  /// No description provided for @homeRefreshStale.
+  ///
+  /// In fr, this message translates to:
+  /// **'Données non rafraîchies depuis {hours} h — vérifiez l’abonnement ou lancez ↻'**
+  String homeRefreshStale(int hours);
+
   /// No description provided for @homeChangeSubscription.
   ///
   /// In fr, this message translates to:
@@ -1327,7 +1363,7 @@ abstract class AppLocalizations {
   /// No description provided for @preferenceQuickStartHelp.
   ///
   /// In fr, this message translates to:
-  /// **'Actif : mise à jour des données 1 min après le lancement. Inactif : chargement normal au lancement.'**
+  /// **'Actif : mise à jour des données 1 min après le lancement. Inactif : chargement normal au lancement. Réglage commun à cet appareil.'**
   String get preferenceQuickStartHelp;
 
   /// No description provided for @preferenceAllowRecording.
@@ -4939,7 +4975,7 @@ abstract class AppLocalizations {
   /// No description provided for @dataAlreadyFresh.
   ///
   /// In fr, this message translates to:
-  /// **'Données déjà fraîches (moins de 8 h)'**
+  /// **'Données déjà fraîches (mises à jour il y a moins de 15 min)'**
   String get dataAlreadyFresh;
 
   /// No description provided for @dataAndPrivacy.

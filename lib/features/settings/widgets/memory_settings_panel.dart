@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 
 import 'package:orbit_3d_flutter/core/widgets/app_card.dart';
+import 'package:orbit_3d_flutter/core/widgets/dpad_scope.dart';
 import 'package:orbit_3d_flutter/providers/favorites_provider.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
 import 'package:orbit_3d_flutter/providers/recently_watched_provider.dart';
+import 'package:orbit_3d_flutter/services/catalog_db.dart';
 
 /// Panneau « Mémoire & Cache » intégré à l'onglet Réglages.
 ///
@@ -146,7 +148,108 @@ class MemorySettingsPanel extends ConsumerWidget {
             ),
           ),
         ),
+        // Option 3 : catalogue local films & séries (peut peser plusieurs Go
+        // s'il a accumulé des restes de mises à jour interrompues).
+        const _CatalogStorageTile(),
       ],
+    );
+  }
+}
+
+class _CatalogStorageTile extends ConsumerStatefulWidget {
+  const _CatalogStorageTile();
+
+  @override
+  ConsumerState<_CatalogStorageTile> createState() =>
+      _CatalogStorageTileState();
+}
+
+class _CatalogStorageTileState extends ConsumerState<_CatalogStorageTile> {
+  late Future<int> _size = CatalogDb.instance.sizeOnDisk();
+
+  String _format(int bytes) {
+    if (bytes >= 1024 * 1024 * 1024) {
+      return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} Go';
+    }
+    return '${(bytes / (1024 * 1024)).round()} Mo';
+  }
+
+  Future<void> _clear() async {
+    final l = AppLocalizations.of(context);
+    final size = _format(await _size);
+    if (!mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => DpadScope(
+        child: AlertDialog(
+          title: Text(l.memoryCatalogTitle),
+          content: Text(l.memoryCatalogHelp(size)),
+          actions: [
+            TextButton(
+              autofocus: true,
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(l.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(l.memoryClear),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await CatalogDb.instance.reset();
+    ref.invalidate(moviesProvider);
+    ref.invalidate(seriesProvider);
+    if (!mounted) return;
+    setState(() => _size = CatalogDb.instance.sizeOnDisk());
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l.memoryCatalogCleared)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: AppCard(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: FutureBuilder<int>(
+          future: _size,
+          builder: (context, snapshot) {
+            final size = snapshot.hasData ? _format(snapshot.data!) : '…';
+            return ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.storage_rounded, color: scheme.primary),
+              title: Text(
+                l.memoryCatalogTitle,
+                style: const TextStyle(fontSize: 14),
+              ),
+              subtitle: Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  l.memoryCatalogHelp(size),
+                  style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+                ),
+              ),
+              trailing: OutlinedButton.icon(
+                icon: const Icon(Icons.delete_outline, size: 18),
+                label: Text(l.memoryClear),
+                style: OutlinedButton.styleFrom(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                onPressed: _clear,
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }

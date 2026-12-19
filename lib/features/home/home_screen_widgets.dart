@@ -449,20 +449,55 @@ class _LastRefreshLabelState extends ConsumerState<_LastRefreshLabel> {
   @override
   Widget build(BuildContext context) {
     final last = ref.watch(lastRefreshTimestampProvider);
+    final status = ref.watch(refreshStatusProvider);
     final age = last == null ? null : DateTime.now().difference(last);
     final l = AppLocalizations.of(context);
-    final text = age == null || age.isNegative
-        ? l.homeRefreshUnknown
-        : l.homeRefreshMinutes(age.inMinutes);
-    return Text(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final stale =
+        age != null && !age.isNegative && age >= staleDataWarningAge;
+    // Garde-fou : aucune mise à jour n'a rafraîchi les données (lot en échec ou
+    // dernier succès trop ancien) ; la mise à jour en cours reste neutre.
+    final warning = !status.running && (status.hasProblem || stale);
+    final String text;
+    if (status.running) {
+      text = l.homeRefreshRunning;
+    } else if (status.hasProblem) {
+      text = l.homeRefreshIncomplete(
+        status.problemSteps.map((step) => refreshStepLabel(l, step)).join(', '),
+      );
+    } else if (stale) {
+      text = l.homeRefreshStale(age.inHours);
+    } else if (age == null || age.isNegative) {
+      text = l.homeRefreshUnknown;
+    } else {
+      text = l.homeRefreshMinutes(age.inMinutes);
+    }
+    final warningColor =
+        isDark ? const Color(0xFFFFB74D) : const Color(0xFFB45309);
+    final label = Text(
       text,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? Colors.white70
-            : Theme.of(context).colorScheme.onSurfaceVariant,
+        color: warning
+            ? warningColor
+            : isDark
+                ? Colors.white70
+                : Theme.of(context).colorScheme.onSurfaceVariant,
         fontSize: 13,
+        fontWeight: warning ? FontWeight.w600 : null,
+      ),
+    );
+    if (!warning) return label;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 440),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.warning_amber_rounded, size: 20, color: warningColor),
+          const SizedBox(width: 6),
+          Flexible(child: label),
+        ],
       ),
     );
   }

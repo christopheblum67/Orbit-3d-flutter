@@ -168,6 +168,18 @@ class AppLocalizationsIt extends AppLocalizations {
       'Libera le immagini nella memoria; i file nella cache su disco vengono conservati.';
 
   @override
+  String get memoryCatalogTitle => 'Catalogo locale di film e serie';
+
+  @override
+  String memoryCatalogHelp(String size) {
+    return 'Occupa $size su questo dispositivo. Eliminarlo libera spazio; viene ricostruito al prossimo aggiornamento (profili, preferiti e cronologia restano).';
+  }
+
+  @override
+  String get memoryCatalogCleared =>
+      'Catalogo locale eliminato. Avvia un aggiornamento per ricostruirlo.';
+
+  @override
   String get memoryPurge => 'Svuota';
 
   @override
@@ -605,6 +617,19 @@ class AppLocalizationsIt extends AppLocalizations {
       'Aggiornamento completato; nessun dato disponibile.';
 
   @override
+  String get homeRefreshRunning => 'Aggiornamento in corso…';
+
+  @override
+  String homeRefreshIncomplete(String sources) {
+    return 'Aggiornamento incompleto ($sources): riprova con ↻';
+  }
+
+  @override
+  String homeRefreshStale(int hours) {
+    return 'Dati non aggiornati da $hours h: controlla l’abbonamento o premi ↻';
+  }
+
+  @override
   String get homeChangeSubscription => 'Cambia abbonamento';
 
   @override
@@ -740,7 +765,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get preferenceQuickStartHelp =>
-      'Attivo: i dati si aggiornano 1 min dopo l\'avvio. Inattivo: caricamento normale all\'avvio.';
+      'Attivo: i dati si aggiornano 1 min dopo l\'avvio. Inattivo: caricamento normale all\'avvio. Impostazione comune a questo dispositivo.';
 
   @override
   String get preferenceAllowRecording => 'Consenti registrazione';
@@ -2851,7 +2876,7 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get dataAlreadyFresh => 'Dati già aggiornati (meno di 8 ore)';
+  String get dataAlreadyFresh => 'Dati già aggiornati (meno di 15 minuti fa)';
 
   @override
   String get dataAndPrivacy => 'Dati e privacy';

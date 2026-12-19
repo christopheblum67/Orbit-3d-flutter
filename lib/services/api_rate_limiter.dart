@@ -99,6 +99,7 @@ class ApiRateLimiter {
   /// jamais coûter une suspension.
   Future<void> beforeRequest() async {
     final now = _clock();
+    _absorbClockJump(now);
 
     // Carence : on attend le plus tard des deux, expiration ou fin de carence.
     var waitUntil = _cooldownUntil;
@@ -119,12 +120,29 @@ class ApiRateLimiter {
     _lastStart = _clock();
   }
 
+  /// Dernière heure lue sur l'horloge : sert à détecter un retour en arrière
+  /// (synchronisation de l'heure de la TV, changement de fuseau).
+  DateTime? _lastSeen;
+
+  /// Si l'horloge a reculé, décale les échéances mémorisées du même écart : le
+  /// temps d'attente restant reste le même au lieu de s'allonger de plusieurs
+  /// heures et de bloquer toutes les requêtes.
+  void _absorbClockJump(DateTime now) {
+    final seen = _lastSeen;
+    _lastSeen = now;
+    if (seen == null || !now.isBefore(seen)) return;
+    final back = seen.difference(now);
+    _lastStart = _lastStart?.subtract(back);
+    _cooldownUntil = _cooldownUntil?.subtract(back);
+  }
+
   /// À appeler sur une réponse 429.
   ///
   /// [retryAfter] vient de `Retry-After` ou `X-RateLimit-Reset` ; à défaut,
   /// c'est [defaultCooldown].
   void onRateLimited(Duration? retryAfter) {
     final now = _clock();
+    _absorbClockJump(now);
     _consecutiveRateLimits++;
     // Croissance exponentielle plafonnée : insister à intervalle CONSTANT ne
     // fait que maintenir la limitation. 10 s, puis 30 s, puis 90 s…
@@ -184,6 +202,7 @@ class ApiRateLimiter {
   @visibleForTesting
   void reset() {
     _lastStart = null;
+    _lastSeen = null;
     _cooldownUntil = null;
     _throttled = 0;
     _cooldowns = 0;

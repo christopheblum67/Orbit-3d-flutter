@@ -166,6 +166,18 @@ class AppLocalizationsAr extends AppLocalizations {
       'يحرر الصور المخزنة في الذاكرة؛ وتبقى الملفات المؤقتة على القرص.';
 
   @override
+  String get memoryCatalogTitle => 'فهرس الأفلام والمسلسلات المحلي';
+
+  @override
+  String memoryCatalogHelp(String size) {
+    return 'يشغل $size على هذا الجهاز. حذفه يحرر المساحة ويُعاد بناؤه عند التحديث التالي (تبقى الملفات الشخصية والمفضلة والسجل).';
+  }
+
+  @override
+  String get memoryCatalogCleared =>
+      'تم حذف الفهرس المحلي. ابدأ تحديثًا لإعادة بنائه.';
+
+  @override
   String get memoryPurge => 'إفراغ';
 
   @override
@@ -582,6 +594,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homeRefreshEmpty => 'اكتمل التحديث، لا توجد بيانات متاحة.';
 
   @override
+  String get homeRefreshRunning => 'جارٍ التحديث…';
+
+  @override
+  String homeRefreshIncomplete(String sources) {
+    return 'التحديث غير مكتمل ($sources) — أعد المحاولة بالزر ↻';
+  }
+
+  @override
+  String homeRefreshStale(int hours) {
+    return 'لم تُحدَّث البيانات منذ $hours ساعة — تحقق من الاشتراك أو اضغط ↻';
+  }
+
+  @override
   String get homeChangeSubscription => 'تغيير الاشتراك';
 
   @override
@@ -714,7 +739,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get preferenceQuickStartHelp =>
-      'مفعّل: تُحدَّث البيانات بعد دقيقة واحدة من التشغيل. معطّل: تحميل عادي عند التشغيل.';
+      'مفعّل: تُحدَّث البيانات بعد دقيقة واحدة من التشغيل. معطّل: تحميل عادي عند التشغيل. إعداد مشترك لهذا الجهاز.';
 
   @override
   String get preferenceAllowRecording => 'السماح بالتسجيل';
@@ -2759,7 +2784,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get dataAlreadyFresh => 'البيانات محدثة (أقل من 8 ساعات)';
+  String get dataAlreadyFresh => 'البيانات محدثة (منذ أقل من 15 دقيقة)';
 
   @override
   String get dataAndPrivacy => 'البيانات والخصوصية';

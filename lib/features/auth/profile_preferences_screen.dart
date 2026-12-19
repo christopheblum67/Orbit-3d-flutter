@@ -114,6 +114,7 @@ class _ProfilePreferencesScreenState
     final prefs = ref.watch(preferencesProvider);
     final notifier = ref.read(preferencesProvider.notifier);
     final profile = ref.watch(currentProfileProvider);
+    final quickStart = ref.watch(quickStartProvider);
 
     Future<void> setMultiTv(bool enabled) async {
       try {
@@ -133,9 +134,7 @@ class _ProfilePreferencesScreenState
 
     Future<void> setQuickStart(bool enabled) async {
       try {
-        await ref
-            .read(currentProfileProvider.notifier)
-            .setQuickStartEnabled(enabled);
+        await ref.read(quickStartProvider.notifier).setEnabled(enabled);
       } catch (_) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -240,16 +239,13 @@ class _ProfilePreferencesScreenState
             ),
           ),
           TvListRow(
-            enabled: profile != null,
-            onActivate: profile == null
-                ? null
-                : () => setQuickStart(!profile.quickStartEnabled),
+            onActivate: () => setQuickStart(!quickStart),
             child: SwitchListTile(
               secondary: const Icon(Icons.bolt_outlined),
               title: Text(l.preferenceQuickStart),
               subtitle: Text(l.preferenceQuickStartHelp),
-              value: profile?.quickStartEnabled ?? false,
-              onChanged: profile == null ? null : setQuickStart,
+              value: quickStart,
+              onChanged: setQuickStart,
             ),
           ),
           TvListRow(

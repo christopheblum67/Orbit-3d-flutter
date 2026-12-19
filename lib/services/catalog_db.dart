@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:orbit_3d_flutter/core/utils/app_log.dart';
 import 'package:orbit_3d_flutter/core/utils/logger_service.dart';
 import 'package:orbit_3d_flutter/models/movie.dart';
 import 'package:orbit_3d_flutter/models/movie_compact.dart';
@@ -49,21 +51,39 @@ enum CatalogSort {
 /// « base indisponible » : [isAvailable] devient faux et l'appelant retombe sur
 /// le chemin en mémoire. Aucune exception ne remonte.
 class CatalogDb {
-  CatalogDb._() : afterBatchForTesting = null;
+  CatalogDb._()
+      : afterBatchForTesting = null,
+        maxDatabaseBytes = _defaultMaxDatabaseBytes,
+        maxAbandonedGenerations = _defaultMaxAbandonedGenerations;
 
   static final CatalogDb instance = CatalogDb._();
 
   /// Constructeur de test : base et chemin injectés.
   @visibleForTesting
-  CatalogDb.forTesting(this._testPath, {this.afterBatchForTesting});
+  CatalogDb.forTesting(
+    this._testPath, {
+    this.afterBatchForTesting,
+    this.maxDatabaseBytes = _defaultMaxDatabaseBytes,
+    this.maxAbandonedGenerations = _defaultMaxAbandonedGenerations,
+  });
 
   static const String _dbName = 'orbit_catalog.db';
   static const int _schemaVersion = 8;
   static const int _insertChunk = 500;
+
+  /// Deux générations complètes (≈ 115 000 titres) pèsent ≈ 300 Mo ; au-delà de
+  /// ce seuil, la base est gonflée par des générations abandonnées.
+  static const int _defaultMaxDatabaseBytes = 800 * 1024 * 1024;
+
+  /// Nombre de générations abandonnées (écritures interrompues) à partir
+  /// duquel la base est recréée plutôt que nettoyée ligne à ligne.
+  static const int _defaultMaxAbandonedGenerations = 3;
   static int _nextGeneration = 0;
 
   String? _testPath;
   final Future<void> Function()? afterBatchForTesting;
+  final int maxDatabaseBytes;
+  final int maxAbandonedGenerations;
   Future<void> _writeTail = Future<void>.value();
   Future<Database?>? _opening;
   bool _failed = false;
@@ -81,6 +101,11 @@ class CatalogDb {
   /// base se rafraîchissent quand un nouveau catalogue devient disponible.
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
+  /// Incrémenté à chaque lot écrit : une écriture de ~100 000 titres dure
+  /// plusieurs minutes sur une TV d'entrée de gamme, les écrans de chargement
+  /// s'en servent pour distinguer « long mais actif » de « bloqué ».
+  static final ValueNotifier<int> writeProgress = ValueNotifier<int>(0);
+
   /// Empreinte du catalogue complet, différente de l'ancien format échantillonné.
   static String signatureOf(Uint8List bytes, int itemCount) {
     return 'sha256:${sha256.convert(bytes)}:$itemCount';
@@ -96,7 +121,7 @@ class CatalogDb {
     List<Movie> movies,
   ) async {
     if (await isCurrent(CatalogKind.vod, subKey, signature)) return;
-    await replaceMovies(subKey, signature, movies);
+    await replaceMovies(subKey, signature, movies, skipIfCurrent: true);
   }
 
   /// Réécrit les séries seulement si le contenu source a changé.
@@ -106,22 +131,64 @@ class CatalogDb {
     List<Series> series,
   ) async {
     if (await isCurrent(CatalogKind.series, subKey, signature)) return;
-    await replaceSeries(subKey, signature, series);
+    await replaceSeries(subKey, signature, series, skipIfCurrent: true);
   }
 
   Future<Database?> _db() {
     return _opening ??= _open();
   }
 
+  Future<int> _databaseBytes(String path) async {
+    var total = 0;
+    for (final suffix in const ['', '-wal', '-shm', '-journal']) {
+      try {
+        final file = File('$path$suffix');
+        if (await file.exists()) total += await file.length();
+      } catch (_) {
+        // Fichier supprimé entre-temps.
+      }
+    }
+    return total;
+  }
+
+  /// Taille des fichiers du dossier des bases : diagnostic d'un stockage saturé.
+  Future<void> _logDatabaseFiles(String path) async {
+    try {
+      final directory = Directory(p.dirname(path));
+      if (!await directory.exists()) return;
+      final parts = <String>[];
+      await for (final entity in directory.list(followLinks: false)) {
+        if (entity is! File) continue;
+        parts.add('${p.basename(entity.path)}=${await entity.length() ~/ 1024}Ko');
+      }
+      logDiag('STORAGE databases ${parts.join(' ')}');
+    } catch (_) {
+      // Journalisation de diagnostic : jamais bloquante.
+    }
+  }
+
   Future<Database?> _open() async {
     try {
       final path = _testPath ?? p.join(await getDatabasesPath(), _dbName);
-      final db = await openDatabase(
+      await _logDatabaseFiles(path);
+      if (await _databaseBytes(path) > maxDatabaseBytes) {
+        // Le catalogue n'est qu'un cache reconstructible : au-delà de ce seuil,
+        // des générations abandonnées (synchronisations interrompues) l'ont
+        // gonflé, et les supprimer ligne à ligne prendrait des heures.
+        logDiag('CATALOG db reset reason=size');
+        await deleteDatabase(path);
+      }
+      Future<Database> openAt() => openDatabase(
         path,
         version: _schemaVersion,
         onConfigure: (db) async {
+          // Doit précéder toute création de table : sur une base neuve, les
+          // pages libérées par un nettoyage peuvent être rendues au système
+          // (sinon le fichier ne rétrécit jamais).
+          await db.rawQuery('PRAGMA auto_vacuum = INCREMENTAL');
           await db.rawQuery('PRAGMA journal_mode = WAL');
           await db.execute('PRAGMA synchronous = NORMAL');
+          await db.rawQuery('PRAGMA journal_size_limit = 67108864');
         },
         onCreate: (db, _) async {
           await db.execute('''
@@ -241,6 +308,17 @@ class CatalogDb {
           }
         },
       );
+      var db = await openAt();
+      final abandoned = Sqflite.firstIntValue(
+            await db.rawQuery('SELECT COUNT(*) FROM pending_cleanup'),
+          ) ??
+          0;
+      if (abandoned >= maxAbandonedGenerations) {
+        logDiag('CATALOG db reset reason=abandoned generations=$abandoned');
+        await db.close();
+        await deleteDatabase(path);
+        db = await openAt();
+      }
       unawaited(_cleanupPending(db));
       return db;
     } catch (e) {
@@ -375,13 +453,15 @@ class CatalogDb {
   Future<void> replaceMovies(
     String subKey,
     String signature,
-    List<Movie> movies,
-  ) {
+    List<Movie> movies, {
+    bool skipIfCurrent = false,
+  }) {
     return _replace(
       CatalogKind.vod,
       subKey,
       signature,
       movies.length,
+      skipIfCurrent: skipIfCurrent,
       (i) {
         final m = movies[i];
         const filter = ContentFilter.none();
@@ -411,13 +491,15 @@ class CatalogDb {
   Future<void> replaceSeries(
     String subKey,
     String signature,
-    List<Series> series,
-  ) {
+    List<Series> series, {
+    bool skipIfCurrent = false,
+  }) {
     return _replace(
       CatalogKind.series,
       subKey,
       signature,
       series.length,
+      skipIfCurrent: skipIfCurrent,
       (i) {
         final s = series[i];
         const filter = ContentFilter.none();
@@ -493,14 +575,22 @@ class CatalogDb {
     String subKey,
     String signature,
     int total,
-    Map<String, Object?> Function(int index) rowAt,
-  ) async {
+    Map<String, Object?> Function(int index) rowAt, {
+    bool skipIfCurrent = false,
+  }) async {
     final previousWrite = _writeTail;
     final finished = Completer<void>();
     _writeTail = finished.future;
     await previousWrite;
     final db = await _db();
     if (db == null) {
+      finished.complete();
+      return;
+    }
+    // Une synchronisation identique peut déjà être passée pendant l'attente
+    // (deux mises à jour qui se chevauchent) : la réécrire doublerait des
+    // minutes d'écriture et de nettoyage sur une TV d'entrée de gamme.
+    if (skipIfCurrent && await isCurrent(kind, subKey, signature)) {
       finished.complete();
       return;
     }
@@ -513,6 +603,8 @@ class CatalogDb {
         'data_key': stageKey,
       });
       var i = 0;
+      var chunks = 0;
+      final writeWatch = Stopwatch()..start();
       while (i < total) {
         await db.transaction((txn) async {
           final end = (i + _insertChunk).clamp(0, total);
@@ -530,6 +622,11 @@ class CatalogDb {
           await batch.commit(noResult: true);
         });
         await afterBatchForTesting?.call();
+        writeProgress.value++;
+        if (++chunks % 40 == 0) {
+          logDiag('CATALOG kind=${kind.name} step=database_rows '
+              'rows=$i/$total elapsedMs=${writeWatch.elapsedMilliseconds}');
+        }
         await Future<void>.delayed(Duration.zero);
       }
       String? oldKey;
@@ -584,6 +681,7 @@ class CatalogDb {
           whereArgs: [kind.index, oldKey],
         );
       }
+      await _truncateWal(db);
     } catch (e) {
       _failed = true;
       LoggerService.instance.error('CatalogDb écriture : $e', tag: 'db');
@@ -648,6 +746,83 @@ class CatalogDb {
       );
       await Future<void>.delayed(Duration.zero);
     } while (deleted == _insertChunk);
+    await _reclaimFreePages(db);
+  }
+
+  /// Rend au système les pages libérées par un nettoyage, par tranches de 16 Mo
+  /// (une base en auto-vacuum incrémental uniquement : sur une ancienne base,
+  /// l'opération est sans effet et ne boucle pas).
+  Future<void> _reclaimFreePages(Database db) async {
+    try {
+      final mode = Sqflite.firstIntValue(
+        await db.rawQuery('PRAGMA auto_vacuum'),
+      );
+      if (mode != 2) return;
+      var free = Sqflite.firstIntValue(
+            await db.rawQuery('PRAGMA freelist_count'),
+          ) ??
+          0;
+      while (free > 0) {
+        await db.rawQuery('PRAGMA incremental_vacuum(4096)');
+        final remaining = Sqflite.firstIntValue(
+              await db.rawQuery('PRAGMA freelist_count'),
+            ) ??
+            0;
+        if (remaining >= free) break;
+        free = remaining;
+        await Future<void>.delayed(Duration.zero);
+      }
+    } catch (error) {
+      LoggerService.instance.error(
+        'CatalogDb compactage : ${error.runtimeType}',
+        tag: 'db',
+      );
+    }
+  }
+
+  /// Ramène le journal d'écriture (WAL) à zéro : sans cela il peut grossir de
+  /// plusieurs centaines de Mo pendant une longue synchronisation.
+  Future<void> _truncateWal(Database db) async {
+    try {
+      await db.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
+    } catch (error) {
+      LoggerService.instance.error(
+        'CatalogDb journal : ${error.runtimeType}',
+        tag: 'db',
+      );
+    }
+  }
+
+  /// Taille occupée sur le disque (base, journal et fichiers annexes).
+  Future<int> sizeOnDisk() async {
+    final path = _testPath ?? p.join(await getDatabasesPath(), _dbName);
+    return _databaseBytes(path);
+  }
+
+  /// Supprime tout le catalogue local (fichier compris). Sans danger : il se
+  /// reconstruit à la prochaine mise à jour ; en attendant, les écrans
+  /// retombent sur le chargement en mémoire.
+  Future<void> reset() async {
+    final previousWrite = _writeTail;
+    final finished = Completer<void>();
+    _writeTail = finished.future;
+    try {
+      await previousWrite;
+      final path = _testPath ?? p.join(await getDatabasesPath(), _dbName);
+      final opening = _opening;
+      _opening = null;
+      try {
+        final db = await opening;
+        await db?.close();
+      } catch (_) {
+        // Base déjà inutilisable : on supprime simplement le fichier.
+      }
+      await deleteDatabase(path);
+      _failed = false;
+      revision.value++;
+    } finally {
+      finished.complete();
+    }
   }
 
   /// Supprime le catalogue d'un abonnement (ou tout si [subKey] est nul).

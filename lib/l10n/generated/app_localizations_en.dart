@@ -165,6 +165,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Releases images cached in memory; cached files on disk are kept.';
 
   @override
+  String get memoryCatalogTitle => 'Local movies and series catalogue';
+
+  @override
+  String memoryCatalogHelp(String size) {
+    return 'Uses $size on this device. Deleting it frees the space; it is rebuilt on the next update (profiles, favourites and history are kept).';
+  }
+
+  @override
+  String get memoryCatalogCleared =>
+      'Local catalogue deleted. Run an update to rebuild it.';
+
+  @override
   String get memoryPurge => 'Clear';
 
   @override
@@ -593,6 +605,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeRefreshEmpty => 'Update complete; no data available.';
 
   @override
+  String get homeRefreshRunning => 'Updating…';
+
+  @override
+  String homeRefreshIncomplete(String sources) {
+    return 'Update incomplete ($sources) — retry with ↻';
+  }
+
+  @override
+  String homeRefreshStale(int hours) {
+    return 'Data not refreshed for $hours h — check the subscription or press ↻';
+  }
+
+  @override
   String get homeChangeSubscription => 'Change subscription';
 
   @override
@@ -726,7 +751,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get preferenceQuickStartHelp =>
-      'On: data updates 1 min after launch. Off: normal loading at launch.';
+      'On: data updates 1 min after launch. Off: normal loading at launch. Setting shared by this device.';
 
   @override
   String get preferenceAllowRecording => 'Allow recording';
@@ -2808,7 +2833,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get dataAlreadyFresh => 'Data already up to date (less than 8 hours)';
+  String get dataAlreadyFresh =>
+      'Data already up to date (updated less than 15 min ago)';
 
   @override
   String get dataAndPrivacy => 'Data & privacy';

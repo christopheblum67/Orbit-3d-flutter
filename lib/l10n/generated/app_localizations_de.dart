@@ -169,6 +169,18 @@ class AppLocalizationsDe extends AppLocalizations {
       'Gibt Bilder im Arbeitsspeicher frei; zwischengespeicherte Dateien auf dem Datenträger bleiben erhalten.';
 
   @override
+  String get memoryCatalogTitle => 'Lokaler Film- und Serienkatalog';
+
+  @override
+  String memoryCatalogHelp(String size) {
+    return 'Belegt $size auf diesem Gerät. Löschen gibt Speicher frei; er wird beim nächsten Update neu aufgebaut (Profile, Favoriten und Verlauf bleiben erhalten).';
+  }
+
+  @override
+  String get memoryCatalogCleared =>
+      'Lokaler Katalog gelöscht. Starten Sie ein Update, um ihn neu aufzubauen.';
+
+  @override
   String get memoryPurge => 'Leeren';
 
   @override
@@ -605,6 +617,19 @@ class AppLocalizationsDe extends AppLocalizations {
       'Aktualisierung abgeschlossen, keine Daten verfügbar.';
 
   @override
+  String get homeRefreshRunning => 'Aktualisierung läuft …';
+
+  @override
+  String homeRefreshIncomplete(String sources) {
+    return 'Aktualisierung unvollständig ($sources) – erneut mit ↻ versuchen';
+  }
+
+  @override
+  String homeRefreshStale(int hours) {
+    return 'Daten seit $hours Std. nicht aktualisiert – Abonnement prüfen oder ↻ drücken';
+  }
+
+  @override
   String get homeChangeSubscription => 'Abonnement wechseln';
 
   @override
@@ -741,7 +766,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get preferenceQuickStartHelp =>
-      'Ein: Daten werden 1 Min. nach dem Start aktualisiert. Aus: normales Laden beim Start.';
+      'Ein: Daten werden 1 Min. nach dem Start aktualisiert. Aus: normales Laden beim Start. Einstellung gilt für dieses Gerät.';
 
   @override
   String get preferenceAllowRecording => 'Aufnahme erlauben';
@@ -2858,7 +2883,8 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get dataAlreadyFresh => 'Daten bereits aktuell (weniger als 8 Std.)';
+  String get dataAlreadyFresh =>
+      'Daten bereits aktuell (vor weniger als 15 Min. aktualisiert)';
 
   @override
   String get dataAndPrivacy => 'Daten & Datenschutz';

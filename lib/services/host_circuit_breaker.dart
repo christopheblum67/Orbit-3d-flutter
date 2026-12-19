@@ -6,14 +6,22 @@ class _HostBreakerState {
 
   int failureCount = 0;
   DateTime? lastFailure;
-  DateTime? cooldownUntil;
+  Duration? _cooldownLength;
+  Stopwatch? _cooldownWatch;
 
-  bool get isInCooldown =>
-      cooldownUntil != null && DateTime.now().isBefore(cooldownUntil!);
+  // Chronomètre monotone : un changement d'heure de la TV (synchronisation,
+  // fuseau) ne doit ni prolonger ni annuler le délai d'attente d'un hôte.
+  Duration get _elapsed => _cooldownWatch?.elapsed ?? Duration.zero;
+
+  bool get isInCooldown {
+    final length = _cooldownLength;
+    return length != null && _elapsed < length;
+  }
 
   Duration get remainingCooldown {
-    if (cooldownUntil == null) return Duration.zero;
-    final remaining = cooldownUntil!.difference(DateTime.now());
+    final length = _cooldownLength;
+    if (length == null) return Duration.zero;
+    final remaining = length - _elapsed;
     return remaining.isNegative ? Duration.zero : remaining;
   }
 
@@ -21,25 +29,31 @@ class _HostBreakerState {
     failureCount++;
     lastFailure = DateTime.now();
     if (failureCount >= 2) {
-      cooldownUntil = DateTime.now().add(cooldown);
+      _cooldownLength = cooldown;
+      _cooldownWatch = Stopwatch()..start();
       if (kDebugMode) {
         debugPrint(
-          'HostCircuitBreaker: host entered cooldown until $cooldownUntil',
+          'HostCircuitBreaker: host entered cooldown for $cooldown',
         );
       }
     }
   }
 
+  void _clearCooldown() {
+    _cooldownLength = null;
+    _cooldownWatch = null;
+  }
+
   void recordSuccess() {
     failureCount = 0;
     lastFailure = null;
-    cooldownUntil = null;
+    _clearCooldown();
   }
 
   void reset() {
     failureCount = 0;
     lastFailure = null;
-    cooldownUntil = null;
+    _clearCooldown();
   }
 }
 

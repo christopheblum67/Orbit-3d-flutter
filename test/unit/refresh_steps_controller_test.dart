@@ -133,6 +133,7 @@ void main() {
       expect(c.doneSteps, contains(StartupStep.movies));
       expect(c.isFinished, isTrue);
       expect(c.error, isNotNull);
+      expect(c.failedSteps, {StartupStep.live});
     });
 
     test('la progression est pondérée par kRefreshStepWeights', () async {

@@ -210,6 +210,8 @@ void main() {
     final action = find.text('Supprimer les codes PIN des profils');
     final scrollable = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(action, 250, scrollable: scrollable);
+    await tester.ensureVisible(action);
+    await tester.pumpAndSettle();
     await tester.tap(action);
     await tester.pumpAndSettle();
     expect(find.text('Supprimer les codes PIN des profils ?'), findsOneWidget);
@@ -296,6 +298,8 @@ void main() {
     final action = find.text('Supprimer les codes PIN des profils');
     await tester.scrollUntilVisible(action, 250,
         scrollable: find.byType(Scrollable).first,);
+    await tester.ensureVisible(action);
+    await tester.pumpAndSettle();
     await tester.tap(action);
     await tester.pumpAndSettle();
     for (var i = 0; i < 3; i++) {

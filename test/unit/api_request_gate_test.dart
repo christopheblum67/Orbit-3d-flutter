@@ -37,6 +37,18 @@ void main() {
     );
   });
 
+  test('une horloge reculée de plusieurs heures ne bloque pas le portillon',
+      () async {
+    await gate.acquire();
+    gate.release();
+    gate.onRateLimited();
+    now = now.subtract(const Duration(hours: 9));
+
+    await gate.acquire();
+
+    expect(waits.every((wait) => wait <= const Duration(seconds: 2)), isTrue);
+  });
+
   test('increases spacing after rate limits and recovers after success',
       () async {
     gate.onRateLimited();

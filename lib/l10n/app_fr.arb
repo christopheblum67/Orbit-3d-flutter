@@ -101,6 +101,16 @@
     "memoryClear":  "Effacer",
     "memoryImagesTitle":  "Vider le cache d’images en mémoire",
     "memoryImagesHelp":  "Libère les images mises en cache en mémoire ; les fichiers en cache sur disque sont conservés.",
+    "memoryCatalogTitle":  "Catalogue local films et séries",
+    "memoryCatalogHelp":  "Occupe {size} sur cet appareil. Le supprimer libère la place ; il est reconstruit à la prochaine mise à jour (profils, favoris et historique sont conservés).",
+    "@memoryCatalogHelp":  {
+                               "placeholders":  {
+                                                    "size":  {
+                                                                 "type":  "String"
+                                                             }
+                                                }
+                           },
+    "memoryCatalogCleared":  "Catalogue local supprimé. Lancez une mise à jour pour le reconstruire.",
     "memoryPurge":  "Vider",
     "sortOptionsTitle":  "Options de tri avancé",
     "sortOptionsHelp":  "Sélectionnez un mode avec la télécommande :",
@@ -356,6 +366,23 @@
     "homeRefreshFailed":  "Échec de la mise à jour : aucune source n\u0027a répondu.",
     "homeRefreshDone":  "Mise à jour terminée.",
     "homeRefreshEmpty":  "Mise à jour terminée, aucune donnée disponible.",
+    "homeRefreshRunning":  "Mise à jour en cours…",
+    "homeRefreshIncomplete":  "Mise à jour incomplète ({sources}) — relancez avec ↻",
+    "@homeRefreshIncomplete":  {
+                                   "placeholders":  {
+                                                        "sources":  {
+                                                                        "type":  "String"
+                                                                    }
+                                                    }
+                               },
+    "homeRefreshStale":  "Données non rafraîchies depuis {hours} h — vérifiez l’abonnement ou lancez ↻",
+    "@homeRefreshStale":  {
+                              "placeholders":  {
+                                                   "hours":  {
+                                                                 "type":  "int"
+                                                             }
+                                               }
+                          },
     "homeChangeSubscription":  "Changer d’abonnement",
     "homeNoSubscription":  "Aucun abo",
     "homeAddOrChangeSubscription":  "Ajouter ou changer d’abonnement",
@@ -446,7 +473,7 @@
                                    },
     "preferenceMultiTvHelp":  "Afficher et autoriser la lecture multi-écran pour ce profil.",
     "preferenceQuickStart":  "Démarrage rapide",
-    "preferenceQuickStartHelp":  "Actif : mise à jour des données 1 min après le lancement. Inactif : chargement normal au lancement.",
+    "preferenceQuickStartHelp":  "Actif : mise à jour des données 1 min après le lancement. Inactif : chargement normal au lancement. Réglage commun à cet appareil.",
     "preferenceAllowRecording":  "Autoriser l’enregistrement",
     "preferenceRecordingHelp":  "Permettre l’enregistrement de mes contenus favoris",
     "preferenceLivePreview":  "Aperçu vidéo en direct",
@@ -1460,7 +1487,7 @@
     "createNewProfile":  "Créer un nouveau profil",
     "createProfile":  "Créer un profil",
     "currentProfileLabel":  "Profil courant : {name}",
-    "dataAlreadyFresh":  "Données déjà fraîches (moins de 8 h)",
+    "dataAlreadyFresh":  "Données déjà fraîches (mises à jour il y a moins de 15 min)",
     "dataAndPrivacy":  "Données \u0026 confidentialité",
     "deleteAll":  "Tout supprimer",
     "deleteAllConfirm":  "Tout supprimer ?",

@@ -727,6 +727,75 @@ void main() {
     expect(rows.single['n'], 0);
   });
 
+  test('recrée la base quand trop de générations ont été abandonnées',
+      () async {
+    final path = '${dir.path}\\t.db';
+    final raw = await databaseFactory.openDatabase(path);
+    for (var i = 0; i < 3; i++) {
+      await raw.insert('pending_cleanup', {
+        'kind': CatalogKind.vod.index,
+        'data_key': 'interrupted-$i',
+      });
+    }
+    await raw.close();
+
+    final reopened = CatalogDb.forTesting(path);
+    expect(await reopened.hasData(CatalogKind.vod, sub), isFalse);
+    expect(await reopened.count(CatalogKind.vod, sub), 0);
+    await reopened.replaceMovies(sub, 'again', [_movie('9', 'Zulu')]);
+    expect(await reopened.count(CatalogKind.vod, sub), 1);
+  });
+
+  test('recrée la base au-delà du plafond de taille', () async {
+    final path = '${dir.path}\\t.db';
+    final oversized = CatalogDb.forTesting(path, maxDatabaseBytes: 1);
+    expect(await oversized.hasData(CatalogKind.vod, sub), isFalse);
+    await oversized.closeForTesting();
+  });
+
+  test('une synchronisation identique déjà publiée n’est pas réécrite',
+      () async {
+    final before = CatalogDb.revision.value;
+    await db.syncMovies(sub, 'sig1', [_movie('9', 'Zulu')]);
+    expect(CatalogDb.revision.value, before);
+    expect(await db.count(CatalogKind.vod, sub), 3);
+
+    // Deux synchronisations identiques en file : la seconde ne réécrit rien.
+    final first = db.syncMovies(sub, 'sig2', [_movie('8', 'Yankee')]);
+    final second = db.syncMovies(sub, 'sig2', [_movie('8', 'Yankee')]);
+    await Future.wait([first, second]);
+    expect(CatalogDb.revision.value, before + 1);
+    expect(await db.count(CatalogKind.vod, sub), 1);
+  });
+
+  test('le fichier ne gonfle pas après des remplacements successifs', () async {
+    final rows = [
+      for (var i = 0; i < 4000; i++)
+        _movie('$i', 'Film numéro $i', description: 'x' * 200),
+    ];
+    await db.replaceMovies(sub, 'a', rows);
+    final first = await db.sizeOnDisk();
+    for (final signature in ['b', 'c', 'd']) {
+      await db.replaceMovies(sub, signature, rows);
+    }
+    final after = await db.sizeOnDisk();
+    expect(after, lessThan(first * 1.5));
+  });
+
+  test('reset supprime le catalogue et la base repart vide', () async {
+    expect(await db.hasData(CatalogKind.vod, sub), isTrue);
+    await db.reset();
+    expect(await db.hasData(CatalogKind.vod, sub), isFalse);
+    await db.replaceMovies(sub, 'again', [_movie('9', 'Zulu')]);
+    expect(await db.count(CatalogKind.vod, sub), 1);
+  });
+
+  test('chaque lot écrit signale sa progression', () async {
+    final before = CatalogDb.writeProgress.value;
+    await db.replaceMovies(sub, 'progress', [_movie('9', 'Zulu')]);
+    expect(CatalogDb.writeProgress.value, greaterThan(before));
+  });
+
   test('remplacements et suppression concurrents sont sérialisés', () async {
     final paused = Completer<void>();
     final resume = Completer<void>();
