@@ -209,9 +209,26 @@ class _VideoPlatform extends VideoPlayerPlatform {
 }
 
 void main() {
+  // Les moniteurs de connexion de ces tests écoutent un EventChannel : sans
+  // simulation, leurs appels « listen » / « cancel » partent vers le moteur et
+  // la réponse (MissingPluginException) arrive plus tard, en temps réel, pendant
+  // un autre test, qui échouait alors à tort (observé en CI Linux).
+  const connectivity = MethodChannel('dev.fluttercommunity.plus/connectivity');
+  const connectivityStatus =
+      MethodChannel('dev.fluttercommunity.plus/connectivity_status');
   setUp(() {
     resetProbeStateForTest();
     ScreenAwakeManager.instance.resetForTest();
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(connectivity, (_) async => ['wifi']);
+    messenger.setMockMethodCallHandler(connectivityStatus, (_) async => null);
+  });
+  tearDown(() {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(connectivity, null);
+    messenger.setMockMethodCallHandler(connectivityStatus, null);
   });
   for (final type in PlaybackContentType.values) {
     testWidgets('stream details hide the ${type.name} footer', (tester) async {
