@@ -174,6 +174,7 @@ class CatalogDb {
   }
 
   Future<Database?> _open() async {
+    final openWatch = Stopwatch()..start();
     try {
       final path = _testPath ?? p.join(await getDatabasesPath(), _dbName);
       await _logDatabaseFiles(path);
@@ -333,6 +334,7 @@ class CatalogDb {
         db = await openAt();
       }
       unawaited(_cleanupPending(db));
+      logDiag('DBQ open ms=${openWatch.elapsedMilliseconds}');
       return db;
     } catch (e) {
       _failed = true;
@@ -725,6 +727,9 @@ class CatalogDb {
     await previousWrite;
     try {
       final pending = await db.query('pending_cleanup');
+      if (pending.isNotEmpty) {
+        logDiag('DBQ cleanup start entries=${pending.length}');
+      }
       for (final entry in pending) {
         final kind = CatalogKind.values[_asInt(entry['kind'])];
         final key = entry['data_key'] as String;
@@ -913,9 +918,12 @@ class CatalogDb {
     try {
       final q = _where(kind, subKey, filter);
       return Sqflite.firstIntValue(
-            await db.rawQuery(
-              'SELECT COUNT(*) FROM items WHERE ${q.clause}',
-              q.args,
+            await _timed(
+              'count:${kind.name}:ids=${filter.onlyIds?.length}',
+              () => db.rawQuery(
+                'SELECT COUNT(*) FROM items WHERE ${q.clause}',
+                q.args,
+              ),
             ),
           ) ??
           0;
@@ -931,9 +939,12 @@ class CatalogDb {
     if (db == null) return false;
     try {
       final q = _where(kind, subKey, const CatalogFilter());
-      final rows = await db.rawQuery(
-        'SELECT 1 FROM items WHERE ${q.clause} AND sort_added > 0 LIMIT 1',
-        q.args,
+      final rows = await _timed(
+        'hasAddedDates:${kind.name}',
+        () => db.rawQuery(
+          'SELECT 1 FROM items WHERE ${q.clause} AND sort_added > 0 LIMIT 1',
+          q.args,
+        ),
       );
       return rows.isNotEmpty;
     } catch (_) {
@@ -956,10 +967,13 @@ class CatalogDb {
         subKey,
         filter ?? CatalogFilter(hiddenCategories: hiddenCategories),
       );
-      final rows = await db.rawQuery(
-        'SELECT category_id, COUNT(*) AS c FROM items WHERE ${q.clause} '
-        'GROUP BY category_id',
-        q.args,
+      final rows = await _timed(
+        'categoryCounts:${kind.name}:hid=${filter?.hiddenCategories.length ?? hiddenCategories.length}',
+        () => db.rawQuery(
+          'SELECT category_id, COUNT(*) AS c FROM items WHERE ${q.clause} '
+          'GROUP BY category_id',
+          q.args,
+        ),
       );
       return {
         for (final r in rows)
@@ -1360,6 +1374,28 @@ class CatalogDb {
     ];
   }
 
+  /// Opérations en cours sur l'unique connexion SQLite : une requête lente
+  /// retarde toutes les suivantes, la file d'attente est invisible sans cela.
+  int _opSeq = 0;
+  final Map<int, String> _running = <int, String>{};
+
+  /// Journalise (>= 150 ms) la durée d'une opération et celles déjà en cours
+  /// quand elle a été émise : mesure l'attente en file, pas seulement la requête.
+  Future<T> _timed<T>(String name, Future<T> Function() run) async {
+    final id = ++_opSeq;
+    final ahead = _running.values.join(',');
+    final watch = Stopwatch()..start();
+    _running[id] = name;
+    try {
+      return await run();
+    } finally {
+      _running.remove(id);
+      if (watch.elapsedMilliseconds >= 150) {
+        logDiag('DBQ $name ms=${watch.elapsedMilliseconds} ahead=[$ahead]');
+      }
+    }
+  }
+
   Future<List<Map<String, Object?>>> _page(
     CatalogKind kind,
     String subKey,
@@ -1375,7 +1411,13 @@ class CatalogDb {
     try {
       final query =
           _pageQuery(kind, subKey, filter, sort, limit, offset, after);
-      return await db.rawQuery(query.sql, query.args);
+      return await _timed(
+        'page:${kind.name}:${sort.name}:cursor=${after != null}:'
+        'cat=${filter.categoryId.isNotEmpty}:hid=${filter.hiddenCategories.length}:'
+        'ids=${filter.hiddenContentIds.length}:adult=${filter.hideAdultContent}:'
+        'viol=${filter.hideViolentContent}:q=${filter.query.isNotEmpty}',
+        () => db.rawQuery(query.sql, query.args),
+      );
     } catch (error) {
       LoggerService.instance.error(
         'CatalogDb : lecture de page impossible (${error.runtimeType})',
