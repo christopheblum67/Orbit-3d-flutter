@@ -30,6 +30,14 @@ class _WebViewPlatform extends WebViewPlatform {
   }
 }
 
+class _NoWebViewPlatform extends WebViewPlatform {
+  @override
+  PlatformWebViewController createPlatformWebViewController(
+      PlatformWebViewControllerCreationParams params,) {
+    throw StateError('no WebView expected');
+  }
+}
+
 class _Controller extends PlatformWebViewController {
   _Controller(super.params) : super.implementation();
 
@@ -166,6 +174,66 @@ void main() {
     await pending;
     expect(session.isReady, isTrue);
     expect(session.hasClearance, isFalse);
+    session.dispose();
+  });
+
+  testWidgets('an origin without challenge is remembered: no second probe',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    overrideSecretStoreForTesting(InMemorySecretStore());
+    addTearDown(restoreSecretStoreForTesting);
+    final platform = _WebViewPlatform();
+    WebViewPlatform.instance = platform;
+    const origin = 'https://provider.test';
+    final first = CloudflareSessionManager.forTesting();
+    final probe = first.initialize(baseUrl: origin);
+    await tester.pump();
+    await tester.pump();
+    platform.delegate.started('$origin/');
+    platform.delegate.finished('$origin/');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    await probe;
+    first.dispose();
+
+    // Nouveau démarrage : plus aucune WebView ne doit être créée.
+    WebViewPlatform.instance = _NoWebViewPlatform();
+    final second = CloudflareSessionManager.forTesting();
+    await second.initialize(baseUrl: origin);
+    expect(second.isReady, isTrue);
+    expect(second.hasClearance, isFalse);
+    expect(second.userAgent, 'Native WebView UA');
+    second.dispose();
+
+    // Un autre hôte, lui, doit être sondé.
+    final other = CloudflareSessionManager.forTesting(
+      attemptTimeouts: [const Duration(seconds: 1)],
+    );
+    await expectLater(
+      other.initialize(baseUrl: 'https://other.test'),
+      throwsA(isA<StateError>()),
+    );
+    other.dispose();
+  });
+
+  testWidgets('a stale no-challenge record is ignored', (tester) async {
+    final old = DateTime.now()
+        .subtract(const Duration(hours: 13))
+        .millisecondsSinceEpoch;
+    SharedPreferences.setMockInitialValues({
+      'cf_no_challenge':
+          '{"baseUrl":"https://provider.test","userAgent":"UA","at":$old}',
+    });
+    overrideSecretStoreForTesting(InMemorySecretStore());
+    addTearDown(restoreSecretStoreForTesting);
+    WebViewPlatform.instance = _NoWebViewPlatform();
+    final session = CloudflareSessionManager.forTesting(
+      attemptTimeouts: [const Duration(seconds: 1)],
+    );
+    await expectLater(
+      session.initialize(baseUrl: 'https://provider.test'),
+      throwsA(isA<StateError>()),
+    );
     session.dispose();
   });
 

@@ -87,6 +87,70 @@ class CloudflareSessionManager extends ChangeNotifier {
   static const String _prefsKeyBaseUrl = 'cf_base_url';
   static const String _prefsKeyExpiry = 'cf_cookie_expiry';
 
+  /// Mémoire persistante de « cet hôte n'a aucun challenge ». La sonde WebView
+  /// coûtait ≈ 3,3 s à chaque démarrage à froid sur la TV (mesuré) et bloquait
+  /// le fil principal ≈ 1,1 s, pour conclure à chaque fois la même chose.
+  static const String _prefsKeyNoChallenge = 'cf_no_challenge';
+
+  /// Au-delà, on resonde : un fournisseur peut activer Cloudflare. En cours de
+  /// processus, `_noChallengeRequired` est de toute façon conservé tel quel.
+  static const Duration _noChallengeLifetime = Duration(hours: 12);
+
+  Future<bool> _restoreNoChallenge(String origin) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_prefsKeyNoChallenge);
+      if (raw == null) return false;
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      final base = data['baseUrl'];
+      final userAgent = data['userAgent'];
+      final at = data['at'];
+      if (base != origin ||
+          userAgent is! String ||
+          userAgent.trim().isEmpty ||
+          at is! int) {
+        return false;
+      }
+      final age =
+          DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(at));
+      if (age.isNegative || age > _noChallengeLifetime) return false;
+      _userAgent = userAgent;
+      _baseUrl = origin;
+      _cookies = '';
+      _cookieExpiry = null;
+      _noChallengeRequired = true;
+      _isInitialized = true;
+      debugPrint('☁️ [CF] aucun challenge (mémorisé il y a '
+          '${age.inMinutes} min) : sonde WebView évitée');
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _rememberNoChallenge() async {
+    final record = jsonEncode({
+      'baseUrl': _baseUrl,
+      'userAgent': _userAgent,
+      'at': DateTime.now().millisecondsSinceEpoch,
+    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefsKeyNoChallenge, record);
+    } catch (_) {
+      // Non bloquant : la prochaine ouverture resondera.
+    }
+  }
+
+  Future<void> _forgetNoChallenge() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_prefsKeyNoChallenge);
+    } catch (_) {
+      // Non bloquant.
+    }
+  }
+
   Future<void> _loadFromPrefs() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -220,6 +284,10 @@ class CloudflareSessionManager extends ChangeNotifier {
         _cookies = '';
         _cookieExpiry = null;
       }
+      if (!_cookiesValid && await _restoreNoChallenge(origin)) {
+        _notify();
+        return;
+      }
       _baseUrl = origin;
       _isInitialized = false;
       await _runChallenge();
@@ -305,6 +373,7 @@ class CloudflareSessionManager extends ChangeNotifier {
 
     _isChallenging = true;
     _notify();
+    await _forgetNoChallenge();
     try {
       final result = await safeAsync<void>(
         _performChallenge,
@@ -347,6 +416,7 @@ class CloudflareSessionManager extends ChangeNotifier {
         // La page s'est chargee normalement sans emettre de cf_clearance :
         // cet hote n'est pas derriere un challenge. Inutile d'insister.
         _noChallengeRequired = true;
+        unawaited(_rememberNoChallenge());
         debugPrint('☁️ [CF] aucun challenge Cloudflare requis '
             '(page chargee en ${DateTime.now().difference(startedAt).inMilliseconds}ms)');
         return;
