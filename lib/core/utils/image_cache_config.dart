@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:orbit_3d_flutter/core/utils/poster_metrics.dart';
 
 /// Clé (donc nom de dossier) du cache disque des images.
 const String kOrbitImageCacheKey = 'orbit_image_cache';
@@ -108,6 +109,15 @@ class OriginBoundImageFileService extends FileService {
 
   @override
   Future<FileServiceResponse> get(
+    String url, {
+    Map<String, String>? headers,
+  }) =>
+      measureImageFetch<FileServiceResponse>(
+        () => _fetch(url, headers: headers),
+        contentLength: (response) => response.contentLength,
+      );
+
+  Future<FileServiceResponse> _fetch(
     String url, {
     Map<String, String>? headers,
   }) async {

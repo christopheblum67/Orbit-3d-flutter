@@ -7,6 +7,7 @@ import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
 import 'package:orbit_3d_flutter/core/widgets/widgets.dart';
 import 'package:orbit_3d_flutter/core/navigation/route_meta.dart';
 import 'package:orbit_3d_flutter/core/navigation/with_back_handling.dart';
+import 'package:orbit_3d_flutter/core/utils/startup_trace.dart';
 import 'package:orbit_3d_flutter/features/profile/pin_pad_screen.dart';
 import 'package:orbit_3d_flutter/models/subscription.dart';
 import 'package:orbit_3d_flutter/models/user_profile.dart';
@@ -42,6 +43,14 @@ class _ProfileSelectionScreenState
   final Map<String, FocusNode> _profileFocusNodes = {};
   final FocusNode _addProfileNode = FocusNode(debugLabel: 'Add profile');
   bool _authorizing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => StartupTrace.mark('profiles_first_frame'),
+    );
+  }
 
   @override
   void dispose() {
@@ -85,6 +94,7 @@ class _ProfileSelectionScreenState
   }
 
   Future<void> _finishSelect(UserProfile profile) async {
+    StartupTrace.mark('profile_selected');
     final refreshed = profile.copyWith(lastActiveAt: DateTime.now());
     ref.read(currentProfileProvider.notifier).setUserProfile(refreshed);
     ref.read(profileTypeProvider.notifier).loadFromProfile(refreshed);

@@ -14,6 +14,7 @@ import 'package:orbit_3d_flutter/features/startup/app_restart.dart';
 import 'package:orbit_3d_flutter/features/startup/widgets/refresh_progress_view.dart';
 import 'package:orbit_3d_flutter/core/utils/safe_async.dart';
 import 'package:orbit_3d_flutter/core/utils/app_log.dart';
+import 'package:orbit_3d_flutter/core/utils/startup_trace.dart';
 import 'package:orbit_3d_flutter/features/player/player_screen.dart';
 import 'package:orbit_3d_flutter/models/subscription.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
@@ -62,6 +63,7 @@ class _StartupSplashScreenState extends ConsumerState<StartupSplashScreen> {
   @override
   void initState() {
     super.initState();
+    StartupTrace.mark('splash_init');
     _startingSubscriptionId = ref.read(activeSubscriptionProvider)?.id;
     final api = ref.read(apiServiceProvider);
     // Le container survit au splash : le préchargement différé des catalogues
@@ -261,6 +263,7 @@ class _StartupSplashScreenState extends ConsumerState<StartupSplashScreen> {
     }
     await Future<void>.delayed(const Duration(milliseconds: 400));
     logDiag('STARTUP splashToProfilesMs=${_splashWatch.elapsedMilliseconds}');
+    StartupTrace.mark('splash_to_profiles');
     if (mounted) context.go('/profiles?startup=true');
   }
 
@@ -272,6 +275,7 @@ class _StartupSplashScreenState extends ConsumerState<StartupSplashScreen> {
       return;
     }
     _navigated = true;
+    StartupTrace.mark('splash_to_profiles');
     context.go('/profiles?startup=true');
   }
 
@@ -298,6 +302,7 @@ class _StartupSplashScreenState extends ConsumerState<StartupSplashScreen> {
       if (prepared == null && mounted) {
         logDiag('STARTUP sessionPreparation timedOut');
       }
+      StartupTrace.mark('cf_session_ready');
     } catch (_) {
       logDiag('STARTUP sessionPreparation failed');
     }

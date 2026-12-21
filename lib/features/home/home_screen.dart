@@ -14,6 +14,7 @@ import 'package:orbit_3d_flutter/core/services/refresh_freshness.dart';
 import 'package:orbit_3d_flutter/core/services/refresh_steps_controller.dart'
     show StartupStep;
 import 'package:orbit_3d_flutter/core/utils/startup_poster_warmup.dart';
+import 'package:orbit_3d_flutter/core/utils/startup_trace.dart';
 import 'package:orbit_3d_flutter/core/widgets/profile_avatar.dart';
 import 'package:orbit_3d_flutter/features/startup/refresh_progress_screen.dart';
 import 'package:orbit_3d_flutter/features/startup/widgets/refresh_progress_view.dart'
@@ -87,6 +88,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     // relance une mise à jour silencieuse au premier frame si les données
     // datent de plus de 8 h.
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      StartupTrace.mark('home_first_frame');
       if (mounted) {
         _showPendingRefreshMessage();
         _autoRefreshIfStale();

@@ -33,6 +33,7 @@ import 'package:orbit_3d_flutter/features/legal/legal_notice_screen.dart';
 import 'package:orbit_3d_flutter/core/navigation/initial_route.dart';
 import 'package:orbit_3d_flutter/core/utils/error_handler.dart';
 import 'package:orbit_3d_flutter/core/utils/image_cache_config.dart';
+import 'package:orbit_3d_flutter/core/utils/startup_trace.dart';
 import 'package:orbit_3d_flutter/orbit_app.dart';
 
 import 'package:orbit_3d_flutter/core/navigation/app_router.dart';
@@ -50,6 +51,7 @@ void main() {
 }
 
 Future<void> _bootstrap() async {
+  StartupTrace.mark('bootstrap');
   WidgetsFlutterBinding.ensureInitialized();
   configureOrbitImageCache(defaultTargetPlatform);
 
@@ -69,7 +71,9 @@ Future<void> _bootstrap() async {
     context: 'dotenv.load',
     fallbackValue: null,
   );
+  StartupTrace.mark('dotenv');
   await Hive.initFlutter();
+  StartupTrace.mark('hive_init');
   Hive.registerAdapter<Subscription>(SubscriptionAdapter());
   Hive.registerAdapter<SubscriptionType>(SubscriptionTypeAdapter());
   Hive.registerAdapter<TestResultStatus>(TestResultStatusAdapter());
@@ -91,7 +95,9 @@ Future<void> _bootstrap() async {
     );
   }
   final storageService = StorageService();
+  StartupTrace.mark('date_formats');
   await storageService.init();
+  StartupTrace.mark('storage');
   final favoritesService = FavoritesService();
   await favoritesService.init();
   final historyService = HistoryService();
@@ -106,6 +112,7 @@ Future<void> _bootstrap() async {
   await cloudSyncMirrorStore.init();
   final mediaLibraryManager = MediaLibraryManager();
   await mediaLibraryManager.init([]);
+  StartupTrace.mark('services');
 
   await BetaConfig.applyIfNeeded();
   // S'assure qu'un éventuel abonnement issu des préférences (source par défaut)
@@ -131,6 +138,7 @@ Future<void> _bootstrap() async {
           ? null
           : await loadLastRefresh(subscriptionId: activeSubscriptionId);
 
+  StartupTrace.mark('before_runApp');
   runApp(
     ProviderScope(
       overrides: [
@@ -160,6 +168,8 @@ Future<void> _bootstrap() async {
       child: const OrbitApp(),
     ),
   );
+  WidgetsBinding.instance
+      .addPostFrameCallback((_) => StartupTrace.mark('first_frame'));
 }
 
 Future<UserProfile?> _restoreLastProfile(StorageService storage) async {

@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:orbit_3d_flutter/core/utils/app_log.dart';
 import 'package:orbit_3d_flutter/core/utils/focus_dwell_warmer.dart';
 import 'package:orbit_3d_flutter/core/utils/poster_prefetcher.dart';
+import 'package:orbit_3d_flutter/core/utils/startup_trace.dart';
 import 'package:orbit_3d_flutter/core/widgets/dpad_search_field.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_cached_image.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
@@ -89,6 +90,8 @@ class _VodScreenState extends ConsumerState<VodScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => StartupTrace.mark('vod_first_frame'));
     _dbScroll.addListener(() {
       final p = _pager;
       if (p == null || !_dbScroll.hasClients) return;

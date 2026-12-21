@@ -127,6 +127,9 @@ class _OrbitCachedImageState extends State<OrbitCachedImage> {
           child: () => PosterMetrics.enabled
               ? _PosterProbe(
                   key: ValueKey(widget.imageUrl),
+                  url: widget.imageUrl,
+                  effectiveUrl:
+                      imageUrlForDecodeWidth(widget.imageUrl, decodeWidth),
                   builder: (probe) => _image(probe, decodeWidth),
                 )
               : _image(null, decodeWidth),
@@ -230,8 +233,15 @@ class _ScrollGateState extends State<_ScrollGate> {
 }
 
 class _PosterProbe extends StatefulWidget {
-  const _PosterProbe({super.key, required this.builder});
+  const _PosterProbe({
+    super.key,
+    required this.url,
+    required this.effectiveUrl,
+    required this.builder,
+  });
 
+  final String url;
+  final String effectiveUrl;
   final Widget Function(_PosterProbeState probe) builder;
 
   @override
@@ -242,6 +252,12 @@ class _PosterProbeState extends State<_PosterProbe> {
   final Stopwatch _watch = Stopwatch()..start();
   bool _sawPlaceholder = false;
   bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    PosterMetrics.recordUrlKind(widget.url, widget.effectiveUrl);
+  }
 
   void onPlaceholder() => _sawPlaceholder = true;
 
