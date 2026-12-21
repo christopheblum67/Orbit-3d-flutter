@@ -1351,15 +1351,21 @@ class CatalogDb {
       final result = <T>[];
       var lastOrder = -1;
       const batchSize = 1000;
+      final totalWatch = Stopwatch()..start();
+      var batches = 0;
       while (true) {
         if (stillValid?.call() == false) return null;
-        final rows = await db.rawQuery(
-          'SELECT id, title, poster, stream_id, ext, year, genre, rating, '
-          'category_id, pegi, added, source_order FROM items '
-          'WHERE ${q.clause} AND source_order > ? '
-          'ORDER BY source_order LIMIT ?',
-          [...q.args, lastOrder, batchSize],
+        final rows = await _timed(
+          'compact:${kind.name}:batch',
+          () => db.rawQuery(
+            'SELECT id, title, poster, stream_id, ext, year, genre, rating, '
+            'category_id, pegi, added, source_order FROM items '
+            'WHERE ${q.clause} AND source_order > ? '
+            'ORDER BY source_order LIMIT ?',
+            [...q.args, lastOrder, batchSize],
+          ),
         );
+        batches++;
         for (final row in rows) {
           result.add(convert(row));
         }
@@ -1367,6 +1373,10 @@ class CatalogDb {
         lastOrder = _asInt(rows.last['source_order']);
         await Future<void>.delayed(Duration.zero);
       }
+      logDiag(
+        'DBQ compact:${kind.name} total ms=${totalWatch.elapsedMilliseconds} '
+        'rows=${result.length} batches=$batches',
+      );
       final current = await generation();
       if (stillValid?.call() == false ||
           current.isEmpty ||

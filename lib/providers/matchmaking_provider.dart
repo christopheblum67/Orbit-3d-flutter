@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:orbit_3d_flutter/core/utils/staged_load.dart';
+import 'package:orbit_3d_flutter/core/utils/startup_trace.dart';
 import 'package:orbit_3d_flutter/models/favorite_entry.dart';
 import 'package:orbit_3d_flutter/models/movie.dart';
 import 'package:orbit_3d_flutter/models/movie_compact.dart';
@@ -921,6 +922,7 @@ Recommendation recommendationWithRealGenre(
 final matchmakingTabProvider = FutureProvider.autoDispose
     .family<TabMatchmaking, String>((ref, profileId) async {
   ref.keepAlive();
+  StartupTrace.mark('matchmaking_start');
   final profile = ref.watch(currentProfileProvider);
   if (profile == null || profile.id != profileId) {
     return (movies: const <ScoredReco>[], series: const <ScoredReco>[]);

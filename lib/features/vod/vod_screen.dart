@@ -171,6 +171,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
     final first = _railIds.indexWhere((c) => !isLocalCategory(c) && c.isNotEmpty);
     if (_initialWarmDone || first < 0) return;
     _initialWarmDone = true;
+    StartupTrace.mark('vod_warm_initial');
     _onRailFocused(_railIds[first], _railIds);
   }
 
@@ -627,11 +628,15 @@ class _VodScreenState extends ConsumerState<VodScreen> {
         });
       }
       final forYouProfile = ref.watch(currentProfileProvider);
-      if (forYouProfile != null &&
-          (_selectedCategoryId == kCatForYou || _initialWarmDone)) {
+      if (forYouProfile != null) {
         final cacheKey = '${forYouProfile.id}|movies';
-        final recos =
-            ref.watch(matchmakingTabProvider(forYouProfile.id)).value?.movies;
+        // Le recalcul de « Pour vous » relit tout le catalogue (plus de 30 s
+        // sur la TV) : lancé dès l'affichage de la liste, il retardait les
+        // jaquettes d'environ 6 s. On ne le démarre qu'à la sélection de la
+        // catégorie ; sinon la dernière sélection enregistrée est affichée.
+        final recos = _selectedCategoryId == kCatForYou
+            ? ref.watch(matchmakingTabProvider(forYouProfile.id)).value?.movies
+            : null;
         if (recos != null) {
           storeForYouIds(cacheKey, {for (final r in recos) r.reco.id});
         } else {

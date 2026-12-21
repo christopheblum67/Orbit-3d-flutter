@@ -168,8 +168,10 @@ Future<void> _bootstrap() async {
       child: const OrbitApp(),
     ),
   );
-  WidgetsBinding.instance
-      .addPostFrameCallback((_) => StartupTrace.mark('first_frame'));
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    StartupTrace.mark('first_frame');
+    StartupTrace.watchStalls();
+  });
 }
 
 Future<UserProfile?> _restoreLastProfile(StorageService storage) async {

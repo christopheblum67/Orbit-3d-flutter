@@ -405,11 +405,15 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
         });
       }
       final forYouProfile = ref.watch(currentProfileProvider);
-      if (forYouProfile != null &&
-          (_selectedCategoryId == kCatForYou || _initialWarmDone)) {
+      if (forYouProfile != null) {
         final cacheKey = '${forYouProfile.id}|series';
-        final recos =
-            ref.watch(matchmakingTabProvider(forYouProfile.id)).value?.series;
+        // Le recalcul de « Pour vous » relit tout le catalogue (plus de 30 s
+        // sur la TV) : lancé dès l'affichage de la liste, il retardait les
+        // jaquettes d'environ 6 s. On ne le démarre qu'à la sélection de la
+        // catégorie ; sinon la dernière sélection enregistrée est affichée.
+        final recos = _selectedCategoryId == kCatForYou
+            ? ref.watch(matchmakingTabProvider(forYouProfile.id)).value?.series
+            : null;
         if (recos != null) {
           storeForYouIds(cacheKey, {for (final r in recos) r.reco.id});
         } else {
