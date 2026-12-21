@@ -43,8 +43,11 @@ class CachedImage extends StatelessWidget {
           const SizedBox.shrink();
     }
 
+    final cacheKey = imageUrlForDecodeWidth(imageUrl, memCacheWidth);
+    final fetchUrl = imageFetchUrlForDecodeWidth(imageUrl, memCacheWidth);
     return CachedNetworkImage(
-      imageUrl: imageUrlForDecodeWidth(imageUrl, memCacheWidth),
+      imageUrl: fetchUrl,
+      cacheKey: fetchUrl == cacheKey ? null : cacheKey,
       width: width,
       height: height,
       fit: fit,

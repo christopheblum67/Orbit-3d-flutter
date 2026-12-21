@@ -33,7 +33,7 @@ const int _shortcutPosterCount = 24;
 ///
 /// Toutes les lectures de providers ont lieu avant le premier `await` : la
 /// tâche reste valide même si l'accueil est quitté entre-temps.
-Future<void> startStartupPosterWarmup(WidgetRef ref) async {
+Future<void> startStartupPosterWarmup(WidgetRef ref, {int? decodeWidth}) async {
   final subscription = ref.read(activeSubscriptionProvider);
   if (subscription == null || subscription.type == SubscriptionType.m3u) {
     return;
@@ -117,6 +117,7 @@ Future<void> startStartupPosterWarmup(WidgetRef ref) async {
     PosterPrefetcher(maxConcurrent: 4).prefetch(
       urls.where((u) => u.isNotEmpty).toSet(),
       headersFor: (url) => posterHeadersForSession(session, url),
+      decodeWidth: decodeWidth,
     );
   } catch (e) {
     // Optimisation opportuniste : les grilles chargent de toute façon.

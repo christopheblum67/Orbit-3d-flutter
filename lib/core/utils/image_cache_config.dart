@@ -23,6 +23,13 @@ const int kThumbnailMaxDecodeWidth = 640;
 /// Largeur TMDB (`w500`) utilisée pour les vignettes d'affiches.
 const int kThumbnailTmdbWidth = 500;
 
+/// Largeur de décodage (pixels) en deçà de laquelle le téléchargement passe de
+/// `w500` à `w342` : une tuile TV décode 320 px, `w342` pèse ≈ 40 % de moins.
+const int kThumbnailLightMaxDecodeWidth = 342;
+
+/// Largeur TMDB légère, effectivement téléchargée pour ces petits décodages.
+const int kThumbnailLightTmdbWidth = 342;
+
 final RegExp _tmdbSizedImage = RegExp(
   r'^(https?://image\.tmdb\.org/t/p/)'
   r'(original|w(\d+)(?:_and_h\d+\w*)?)'
@@ -47,10 +54,32 @@ String thumbnailImageUrl(String url) {
 
 /// URL effectivement chargée pour une image décodée à [decodeWidth] pixels :
 /// la vignette quand le décodage est petit, l'URL d'origine sinon (fonds).
+///
+/// C'est aussi la **clé de cache** de l'image : elle reste `w500` pour les
+/// petits décodages, ce qui conserve les fichiers déjà en cache disque. Le
+/// téléchargement lui-même passe par [imageFetchUrlForDecodeWidth].
 String imageUrlForDecodeWidth(String url, int? decodeWidth) =>
     decodeWidth != null && decodeWidth <= kThumbnailMaxDecodeWidth
         ? thumbnailImageUrl(url)
         : url;
+
+final RegExp _tmdbThumbnail = RegExp(
+  r'^(https?://image\.tmdb\.org/t/p/)w500(/[^?#]+(?:[?#].*)?)$',
+);
+
+/// URL téléchargée pour une image décodée à [decodeWidth] pixels : `w342` pour
+/// les tuiles TV (≤ [kThumbnailLightMaxDecodeWidth]), sinon la même que
+/// [imageUrlForDecodeWidth]. À utiliser avec [imageUrlForDecodeWidth] comme
+/// clé de cache, pour que les fichiers `w500` déjà présents restent valables.
+String imageFetchUrlForDecodeWidth(String url, int? decodeWidth) {
+  final key = imageUrlForDecodeWidth(url, decodeWidth);
+  if (decodeWidth == null || decodeWidth > kThumbnailLightMaxDecodeWidth) {
+    return key;
+  }
+  final match = _tmdbThumbnail.firstMatch(key);
+  if (match == null) return key;
+  return '${match.group(1)}w$kThumbnailLightTmdbWidth${match.group(2)}';
+}
 
 /// Supprime les fichiers les plus anciens de [directory] jusqu'à ce que le total
 /// passe sous [maxBytes] ; renvoie les octets libérés.

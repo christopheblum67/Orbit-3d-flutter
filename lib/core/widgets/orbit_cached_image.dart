@@ -128,8 +128,10 @@ class _OrbitCachedImageState extends State<OrbitCachedImage> {
               ? _PosterProbe(
                   key: ValueKey(widget.imageUrl),
                   url: widget.imageUrl,
-                  effectiveUrl:
-                      imageUrlForDecodeWidth(widget.imageUrl, decodeWidth),
+                  effectiveUrl: imageFetchUrlForDecodeWidth(
+                    widget.imageUrl,
+                    decodeWidth,
+                  ),
                   builder: (probe) => _image(probe, decodeWidth),
                 )
               : _image(null, decodeWidth),
@@ -153,9 +155,12 @@ class _OrbitCachedImageState extends State<OrbitCachedImage> {
               color: Colors.grey,
               size: 32,
             );
+    final imageUrl = imageUrlForDecodeWidth(widget.imageUrl, decodeWidth);
+    final fetchUrl = imageFetchUrlForDecodeWidth(widget.imageUrl, decodeWidth);
     return CachedNetworkImage(
       key: ValueKey(_attempt),
-      imageUrl: imageUrlForDecodeWidth(widget.imageUrl, decodeWidth),
+      imageUrl: fetchUrl,
+      cacheKey: fetchUrl == imageUrl ? null : imageUrl,
       httpHeaders: widget.httpHeaders,
       width: widget.width,
       height: widget.height,

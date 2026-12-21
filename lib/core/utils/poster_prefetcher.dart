@@ -45,17 +45,24 @@ Map<String, String>? posterHeadersForSession(
 /// catégorie, les téléchargements non démarrés sont abandonnés.
 ///
 /// Les URL TMDB surdimensionnées sont ramenées à la même vignette que celle
-/// chargée par `OrbitCachedImage` ([thumbnailImageUrl]) : sans cela, la clé du
-/// cache différerait et le préchargement serait inutile.
+/// chargée par `OrbitCachedImage` ([imageUrlForDecodeWidth] pour la clé de
+/// cache, [imageFetchUrlForDecodeWidth] pour le téléchargement) : sans cela, la
+/// clé du cache différerait et le préchargement serait inutile. [decodeWidth]
+/// est la largeur de décodage des tuiles, la même que celle de la grille.
 class PosterPrefetcher {
   PosterPrefetcher({
     this.maxConcurrent = 8,
     @visibleForTesting
-    Future<void> Function(String url, Map<String, String>? headers)? fetch,
+    Future<void> Function(String url, Map<String, String>? headers, String key)?
+        fetch,
   }) : _fetch = fetch ?? _fetchToDiskCache;
 
   final int maxConcurrent;
-  final Future<void> Function(String url, Map<String, String>? headers) _fetch;
+  final Future<void> Function(
+    String url,
+    Map<String, String>? headers,
+    String key,
+  ) _fetch;
   final Queue<_Job> _queue = Queue<_Job>();
   int _active = 0;
   int _generation = 0;
@@ -63,10 +70,11 @@ class PosterPrefetcher {
   static Future<void> _fetchToDiskCache(
     String url,
     Map<String, String>? headers,
+    String key,
   ) async {
     final cache = OrbitCacheManager.shared;
-    if (await cache.getFileFromCache(url) == null) {
-      await cache.downloadFile(url, authHeaders: headers);
+    if (await cache.getFileFromCache(key) == null) {
+      await cache.downloadFile(url, key: key, authHeaders: headers);
     }
   }
 
@@ -74,27 +82,40 @@ class PosterPrefetcher {
   void prefetch(
     Iterable<String> urls, {
     Map<String, String>? Function(String url)? headersFor,
+    int? decodeWidth,
   }) {
     _generation++;
     _queue.clear();
-    _add(urls, headersFor);
+    _add(urls, headersFor, decodeWidth);
   }
 
   /// Ajoute [urls] à la file sans abandonner le travail en attente.
   void enqueue(
     Iterable<String> urls, {
     Map<String, String>? Function(String url)? headersFor,
+    int? decodeWidth,
   }) =>
-      _add(urls, headersFor);
+      _add(urls, headersFor, decodeWidth);
 
   void _add(
     Iterable<String> urls,
     Map<String, String>? Function(String url)? headersFor,
+    int? decodeWidth,
   ) {
     for (final url in urls) {
       if (url.isEmpty) continue;
+      // Clé = celle de la vignette `w500` (comme avant) ; l'URL téléchargée
+      // devient `w342` seulement pour les petites tuiles, comme dans le widget.
+      final key = thumbnailImageUrl(url);
+      final light =
+          decodeWidth != null && decodeWidth <= kThumbnailLightMaxDecodeWidth;
       _queue.add(
-        _Job(thumbnailImageUrl(url), headersFor?.call(url), _generation),
+        _Job(
+          light ? imageFetchUrlForDecodeWidth(url, decodeWidth) : key,
+          key,
+          headersFor?.call(url),
+          _generation,
+        ),
       );
     }
     _pump();
@@ -116,7 +137,7 @@ class PosterPrefetcher {
 
   Future<void> _run(_Job job) async {
     try {
-      await _fetch(job.url, job.headers);
+      await _fetch(job.url, job.headers, job.key);
     } catch (_) {
       // Préchargement opportuniste : une erreur sera retentée à l'affichage.
     } finally {
@@ -127,8 +148,9 @@ class PosterPrefetcher {
 }
 
 class _Job {
-  _Job(this.url, this.headers, this.generation);
+  _Job(this.url, this.key, this.headers, this.generation);
   final String url;
+  final String key;
   final Map<String, String>? headers;
   final int generation;
 }

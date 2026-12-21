@@ -38,6 +38,27 @@ void main() {
       expect(imageUrlForDecodeWidth(original, 800), original);
       expect(imageUrlForDecodeWidth(original, null), original);
     });
+
+    test('les tuiles TV téléchargent w342 sous la clé w500 déjà en cache', () {
+      const original = 'https://image.tmdb.org/t/p/original/a.jpg';
+      expect(imageFetchUrlForDecodeWidth(original, 320), '$base/w342/a.jpg');
+      expect(imageFetchUrlForDecodeWidth('$base/w500/a.jpg?x=1', 320),
+          '$base/w342/a.jpg?x=1',);
+      // La clé reste celle des fichiers déjà téléchargés par les versions
+      // précédentes : aucun retéléchargement des jaquettes en cache.
+      expect(imageUrlForDecodeWidth(original, 320), '$base/w500/a.jpg');
+    });
+
+    test('w342 ne remplace pas les autres cas', () {
+      const original = 'https://image.tmdb.org/t/p/original/a.jpg';
+      expect(imageFetchUrlForDecodeWidth(original, 512), '$base/w500/a.jpg');
+      expect(imageFetchUrlForDecodeWidth(original, 800), original);
+      expect(imageFetchUrlForDecodeWidth(original, null), original);
+      expect(imageFetchUrlForDecodeWidth('$base/w185/a.jpg', 320),
+          '$base/w185/a.jpg',);
+      const other = 'https://provider.example/p/w500/poster.jpg';
+      expect(imageFetchUrlForDecodeWidth(other, 320), other);
+    });
   });
 
   group('trimDirectoryToBytes', () {
@@ -101,9 +122,13 @@ void main() {
   group('PosterPrefetcher', () {
     test('normalise les URL TMDB mais calcule les en-têtes sur l\'URL d\'origine', () async {
       final fetched = <String>[];
+      final keys = <String>[];
       final headersSeenFor = <String>[];
       final prefetcher = PosterPrefetcher(
-        fetch: (url, headers) async => fetched.add(url),
+        fetch: (url, headers, key) async {
+          fetched.add(url);
+          keys.add(key);
+        },
       );
 
       prefetcher.prefetch(
@@ -122,7 +147,28 @@ void main() {
         'https://image.tmdb.org/t/p/w500/a.jpg',
         'https://image.tmdb.org/t/p/w185/b.jpg',
       ]);
+      expect(keys, fetched);
       expect(headersSeenFor.first, 'https://image.tmdb.org/t/p/original/a.jpg');
+    });
+
+    test('télécharge w342 sous la clé w500 pour les petites tuiles', () async {
+      final fetched = <String>[];
+      final keys = <String>[];
+      final prefetcher = PosterPrefetcher(
+        fetch: (url, headers, key) async {
+          fetched.add(url);
+          keys.add(key);
+        },
+      );
+
+      prefetcher.prefetch(
+        const ['https://image.tmdb.org/t/p/original/a.jpg'],
+        decodeWidth: 320,
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(fetched, ['https://image.tmdb.org/t/p/w342/a.jpg']);
+      expect(keys, ['https://image.tmdb.org/t/p/w500/a.jpg']);
     });
 
     test('borne la concurrence', () async {
@@ -130,7 +176,7 @@ void main() {
       var peak = 0;
       final prefetcher = PosterPrefetcher(
         maxConcurrent: 3,
-        fetch: (url, headers) async {
+        fetch: (url, headers, key) async {
           peak = peak < ++active ? active : peak;
           await Future<void>.delayed(const Duration(milliseconds: 5));
           active--;

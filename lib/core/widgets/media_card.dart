@@ -10,6 +10,15 @@ import 'package:orbit_3d_flutter/providers/preferences_provider.dart';
 bool isTvMediaLayout(BuildContext context) =>
     MediaQuery.sizeOf(context).width >= 900;
 
+/// Largeur de décodage (pixels physiques) des affiches de [MediaCard],
+/// arrondie à un multiple de 64 pour éviter un redimensionnement par
+/// contrainte non entière. Les préchargements l'utilisent pour télécharger la
+/// même vignette que la tuile.
+int mediaCardPosterDecodeWidth(BuildContext context) {
+  final dpr = MediaQuery.devicePixelRatioOf(context);
+  return ((isTvMediaLayout(context) ? 160 : 200) * dpr / 64).ceil() * 64;
+}
+
 /// Grille d'affiches commune (films, séries, favoris, navigation, matchmaking).
 ///
 /// Même densité que XCIPTV : 5 colonnes sur TV, environ 3 en portrait sur
@@ -193,11 +202,7 @@ class MediaCard extends ConsumerWidget {
     // un unique `double`.
     final fontScale = ref.watch(preferencesProvider.select((p) => p.fontScale));
     final compactLayout = isTvMediaLayout(context);
-    // Largeur de decode en pixels physiques, arrondie à un multiple de 64 pour
-    // éviter un redimensionnement par contrainte non entière.
-    final dpr = MediaQuery.devicePixelRatioOf(context);
-    final posterDecodeWidth =
-        ((compactLayout ? 160 : 200) * dpr / 64).ceil() * 64;
+    final posterDecodeWidth = mediaCardPosterDecodeWidth(context);
     final metaStyle = TextStyle(
       color: scheme.onSurfaceVariant,
       fontSize: (compactLayout ? 10 : 12) * fontScale,

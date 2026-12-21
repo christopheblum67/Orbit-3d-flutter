@@ -48,7 +48,7 @@ void main() {
   testWidgets('loads the thumbnail for small decodes and the original otherwise',
       (tester) async {
     const original = 'https://image.tmdb.org/t/p/original/a.jpg';
-    Future<String> loadedUrl({int? memCacheWidth}) async {
+    Future<CachedNetworkImage> load({int? memCacheWidth}) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Center(
@@ -63,16 +63,20 @@ void main() {
           ),
         ),
       );
-      return tester
-          .widget<CachedNetworkImage>(find.byType(CachedNetworkImage))
-          .imageUrl;
+      return tester.widget<CachedNetworkImage>(find.byType(CachedNetworkImage));
     }
 
-    expect(
-      await loadedUrl(memCacheWidth: 320),
-      'https://image.tmdb.org/t/p/w500/a.jpg',
-    );
-    expect(await loadedUrl(memCacheWidth: 1280), original);
+    // Tuile TV (320 px) : w342 téléchargé, sous la clé w500 des fichiers déjà
+    // en cache.
+    var image = await load(memCacheWidth: 320);
+    expect(image.imageUrl, 'https://image.tmdb.org/t/p/w342/a.jpg');
+    expect(image.cacheKey, 'https://image.tmdb.org/t/p/w500/a.jpg');
+    image = await load(memCacheWidth: 512);
+    expect(image.imageUrl, 'https://image.tmdb.org/t/p/w500/a.jpg');
+    expect(image.cacheKey, isNull);
+    image = await load(memCacheWidth: 1280);
+    expect(image.imageUrl, original);
+    expect(image.cacheKey, isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

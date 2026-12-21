@@ -140,11 +140,20 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
           final urls = items.map((s) => s.coverUrl).where((u) => u.isNotEmpty);
           Map<String, String>? headers(String url) =>
               posterHeadersFor(ref, url);
+          final decodeWidth = mediaCardPosterDecodeWidth(context);
           if (first) {
-            _prefetcher.prefetch(urls, headersFor: headers);
+            _prefetcher.prefetch(
+              urls,
+              headersFor: headers,
+              decodeWidth: decodeWidth,
+            );
             first = false;
           } else {
-            _prefetcher.enqueue(urls, headersFor: headers);
+            _prefetcher.enqueue(
+              urls,
+              headersFor: headers,
+              decodeWidth: decodeWidth,
+            );
           }
         } catch (_) {
           return;
@@ -791,6 +800,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                                 'series|${ref.read(activeSubscriptionProvider)?.id}|$_selectedCategoryId',
                             urls: [for (final s in visibleSeries) s.coverUrl],
                             headersFor: (url) => posterHeadersFor(ref, url),
+                            decodeWidth: mediaCardPosterDecodeWidth(context),
                             child: DirectionalFocusBoundary(
                             lockedAxis: Axis.vertical,
                             child: CustomScrollView(

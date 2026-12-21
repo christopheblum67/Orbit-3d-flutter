@@ -204,11 +204,20 @@ class _VodScreenState extends ConsumerState<VodScreen> {
           );
           if (!mounted) return;
           final urls = items.map((m) => m.posterUrl).where((u) => u.isNotEmpty);
+          final decodeWidth = mediaCardPosterDecodeWidth(context);
           if (first) {
-            _prefetcher.prefetch(urls, headersFor: _posterHeaders);
+            _prefetcher.prefetch(
+              urls,
+              headersFor: _posterHeaders,
+              decodeWidth: decodeWidth,
+            );
             first = false;
           } else {
-            _prefetcher.enqueue(urls, headersFor: _posterHeaders);
+            _prefetcher.enqueue(
+              urls,
+              headersFor: _posterHeaders,
+              decodeWidth: decodeWidth,
+            );
           }
           unawaited(_warmTmdb(items.take(15).toList(), generation));
         } catch (_) {
@@ -920,6 +929,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
                                 'vod|${subscription?.id}|$_selectedCategoryId',
                             urls: [for (final m in visibleMovies) m.posterUrl],
                             headersFor: _posterHeaders,
+                            decodeWidth: mediaCardPosterDecodeWidth(context),
                             child: DirectionalFocusBoundary(
                             lockedAxis: Axis.vertical,
                             child: GridView.builder(

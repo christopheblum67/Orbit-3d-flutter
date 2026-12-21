@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:orbit_3d_flutter/core/widgets/tv_key_handler_wrapper.dart';
+import 'package:orbit_3d_flutter/core/widgets/media_card.dart'
+    show mediaCardPosterDecodeWidth;
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
 import 'package:orbit_3d_flutter/core/widgets/home_clock.dart';
 import 'package:orbit_3d_flutter/core/widgets/app_version_label.dart';
@@ -103,7 +105,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final delay = HomeScreen.posterWarmupDelay;
     if (delay == null || _posterWarmupTimer != null) return;
     _posterWarmupTimer = Timer(delay, () {
-      if (mounted) unawaited(startStartupPosterWarmup(ref));
+      if (!mounted) return;
+      unawaited(
+        startStartupPosterWarmup(
+          ref,
+          decodeWidth: mediaCardPosterDecodeWidth(context),
+        ),
+      );
     });
   }
 

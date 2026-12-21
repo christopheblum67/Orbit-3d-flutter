@@ -15,6 +15,7 @@ class PosterWarmupGate extends StatefulWidget {
     required this.urls,
     required this.child,
     this.headersFor,
+    this.decodeWidth,
     this.maxWait = const Duration(seconds: 3),
     super.key,
   });
@@ -22,6 +23,9 @@ class PosterWarmupGate extends StatefulWidget {
   final String warmKey;
   final List<String> urls;
   final Map<String, String>? Function(String url)? headersFor;
+
+  /// Largeur de décodage des tuiles : détermine la vignette téléchargée.
+  final int? decodeWidth;
   final Duration maxWait;
   final Widget child;
 
@@ -84,9 +88,15 @@ class _PosterWarmupGateState extends State<PosterWarmupGate> {
       // Même clé que `OrbitCachedImage` : sans cela l'image resterait à
       // télécharger au moment de l'affichage.
       final key = thumbnailImageUrl(url);
+      final width = widget.decodeWidth;
+      final fetchUrl =
+          width != null && width <= kThumbnailLightMaxDecodeWidth
+              ? imageFetchUrlForDecodeWidth(url, width)
+              : key;
       if (await cache.getFileFromCache(key) == null) {
         await cache.downloadFile(
-          key,
+          fetchUrl,
+          key: key,
           authHeaders: widget.headersFor?.call(url),
         );
       }
