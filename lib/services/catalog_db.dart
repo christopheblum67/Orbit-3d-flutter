@@ -68,7 +68,13 @@ class CatalogDb {
   });
 
   static const String _dbName = 'orbit_catalog.db';
-  static const int _schemaVersion = 8;
+  static const int _schemaVersion = 9;
+  static const String _createAddedIndex =
+      'CREATE INDEX idx_items_added_full ON items('
+      'kind, sub_key, sort_added DESC, title_key, id)';
+  static const String _createCategoryAddedIndex =
+      'CREATE INDEX idx_items_cat_added ON items('
+      'kind, sub_key, category_id, sort_added DESC, title_key, id)';
   static const int _insertChunk = 500;
 
   /// Deux générations complètes (≈ 115 000 titres) pèsent ≈ 300 Mo ; au-delà de
@@ -216,12 +222,8 @@ class CatalogDb {
               PRIMARY KEY (kind, sub_key, id)
             ) WITHOUT ROWID
           ''');
-          await db.execute(
-            'CREATE INDEX idx_items_cat ON items(kind, sub_key, category_id)',
-          );
-          await db.execute(
-            'CREATE INDEX idx_items_added ON items(kind, sub_key, sort_added DESC)',
-          );
+          await db.execute(_createAddedIndex);
+          await db.execute(_createCategoryAddedIndex);
           await db.execute(
             'CREATE INDEX idx_items_title ON items(kind, sub_key, title_key)',
           );
@@ -305,6 +307,17 @@ class CatalogDb {
             await db.execute(
               'CREATE INDEX idx_items_source_order ON items(kind, sub_key, source_order)',
             );
+          }
+          if (oldVersion < 9) {
+            // Index couvrant tout le ORDER BY des pages : sans eux, la première
+            // page de Films (tri « récemment ajoutés ») parcourait et triait
+            // ≈ 100 000 lignes, ≈ 5 s mesurés sur la TV. Les anciens index
+            // `idx_items_added` et `idx_items_cat` en sont des préfixes : ils
+            // deviennent inutiles et alourdissaient les écritures.
+            await db.execute(_createAddedIndex);
+            await db.execute(_createCategoryAddedIndex);
+            await db.execute('DROP INDEX IF EXISTS idx_items_added');
+            await db.execute('DROP INDEX IF EXISTS idx_items_cat');
           }
         },
       );
@@ -1360,15 +1373,9 @@ class CatalogDb {
     if (db == null) return const [];
     final stopwatch = kDebugMode ? (Stopwatch()..start()) : null;
     try {
-      final q = _where(kind, subKey, filter);
-      final cursor = after == null ? null : _after(sort, after);
-      return await db.rawQuery(
-        'SELECT id, title, poster, stream_id, ext, year, genre, rating, '
-        'category_id, pegi, added, sort_added FROM items WHERE ${q.clause} '
-        '${cursor == null ? '' : 'AND ${cursor.clause} '}'
-        'ORDER BY ${_orderBy(sort)} LIMIT ? OFFSET ?',
-        [...q.args, ...?cursor?.args, limit, after == null ? offset : 0],
-      );
+      final query =
+          _pageQuery(kind, subKey, filter, sort, limit, offset, after);
+      return await db.rawQuery(query.sql, query.args);
     } catch (error) {
       LoggerService.instance.error(
         'CatalogDb : lecture de page impossible (${error.runtimeType})',
@@ -1383,6 +1390,44 @@ class CatalogDb {
         );
       }
     }
+  }
+
+  static ({String sql, List<Object?> args}) _pageQuery(
+    CatalogKind kind,
+    String subKey,
+    CatalogFilter filter,
+    CatalogSort sort,
+    int limit,
+    int offset,
+    CatalogCursor? after,
+  ) {
+    final q = _where(kind, subKey, filter);
+    final cursor = after == null ? null : _after(sort, after);
+    return (
+      sql: 'SELECT id, title, poster, stream_id, ext, year, genre, rating, '
+          'category_id, pegi, added, sort_added FROM items WHERE ${q.clause} '
+          '${cursor == null ? '' : 'AND ${cursor.clause} '}'
+          'ORDER BY ${_orderBy(sort)} LIMIT ? OFFSET ?',
+      args: [...q.args, ...?cursor?.args, limit, after == null ? offset : 0],
+    );
+  }
+
+  /// Plan SQLite d'une page du catalogue : sert à vérifier qu'un tri s'appuie
+  /// sur un index sans tri temporaire (un tri complet de ~100 000 lignes prenait
+  /// ≈ 5 s sur la TV au premier affichage de Films).
+  @visibleForTesting
+  Future<List<String>> explainPage(
+    CatalogKind kind,
+    String subKey, {
+    CatalogFilter filter = const CatalogFilter(),
+    CatalogSort sort = CatalogSort.recentlyAdded,
+    CatalogCursor? after,
+  }) async {
+    final db = await _db();
+    if (db == null) return const [];
+    final query = _pageQuery(kind, subKey, filter, sort, 72, 0, after);
+    final rows = await db.rawQuery('EXPLAIN QUERY PLAN ${query.sql}', query.args);
+    return [for (final r in rows) r['detail'] as String];
   }
 
   static ({String clause, List<Object> args}) _after(

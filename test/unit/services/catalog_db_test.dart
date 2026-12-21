@@ -94,6 +94,110 @@ void main() {
     expect(await db.count(CatalogKind.vod, sub), 3);
   });
 
+  group('index des pages', () {
+    // Sans index couvrant tout le ORDER BY, la première page de Films triait
+    // ≈ 100 000 lignes (≈ 5 s sur la TV).
+    Future<void> expectIndexed(List<String> plan, String index) {
+      final text = plan.join(' | ');
+      expect(text, contains(index), reason: text);
+      expect(text, isNot(contains('TEMP B-TREE')), reason: text);
+      return Future<void>.value();
+    }
+
+    test('tri par défaut, page suivante et catégorie sans tri temporaire',
+        () async {
+      await expectIndexed(
+        await db.explainPage(CatalogKind.vod, sub),
+        'idx_items_added_full',
+      );
+      await expectIndexed(
+        await db.explainPage(
+          CatalogKind.vod,
+          sub,
+          after: const CatalogCursor(
+            id: '1',
+            title: 'Alpha',
+            added: 1700000000,
+            rating: 7,
+            year: 2001,
+          ),
+        ),
+        'idx_items_added_full',
+      );
+      await expectIndexed(
+        await db.explainPage(
+          CatalogKind.vod,
+          sub,
+          filter: const CatalogFilter(categoryId: 'c1'),
+        ),
+        'idx_items_cat_added',
+      );
+    });
+
+    test('une base v8 reçoit les index et perd les anciens', () async {
+      final path = '${dir.path}\\v8.db';
+      final old = await databaseFactory.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: 8,
+          onCreate: (db, _) async {
+            await db.execute('''
+              CREATE TABLE items (
+                kind INTEGER NOT NULL, sub_key TEXT NOT NULL, id TEXT NOT NULL,
+                title TEXT NOT NULL, title_key TEXT NOT NULL,
+                search_key TEXT NOT NULL, poster TEXT NOT NULL,
+                year INTEGER NOT NULL, genre TEXT NOT NULL,
+                rating REAL NOT NULL, category_id TEXT NOT NULL, pegi TEXT,
+                added INTEGER NOT NULL, sort_added INTEGER NOT NULL,
+                stream_id TEXT NOT NULL DEFAULT '', ext TEXT NOT NULL DEFAULT '',
+                is_adult INTEGER NOT NULL DEFAULT -1,
+                is_violent INTEGER NOT NULL DEFAULT -1,
+                full_json TEXT NOT NULL DEFAULT '',
+                source_order INTEGER NOT NULL DEFAULT -1,
+                PRIMARY KEY (kind, sub_key, id)
+              ) WITHOUT ROWID''');
+            for (final index in [
+              'idx_items_cat ON items(kind, sub_key, category_id)',
+              'idx_items_added ON items(kind, sub_key, sort_added DESC)',
+              'idx_items_title ON items(kind, sub_key, title_key)',
+              'idx_items_cat_title ON items(kind, sub_key, category_id, title_key, id)',
+              'idx_items_source_order ON items(kind, sub_key, source_order)',
+            ]) {
+              await db.execute('CREATE INDEX $index');
+            }
+            await db.execute('''
+              CREATE TABLE meta (
+                kind INTEGER NOT NULL, sub_key TEXT NOT NULL,
+                signature TEXT NOT NULL, count INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL, data_key TEXT,
+                classification_version INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (kind, sub_key))''');
+            await db.execute('''
+              CREATE TABLE pending_cleanup (
+                kind INTEGER NOT NULL, data_key TEXT NOT NULL,
+                PRIMARY KEY (kind, data_key)) WITHOUT ROWID''');
+          },
+        ),
+      );
+      await old.close();
+
+      final upgraded = CatalogDb.forTesting(path);
+      await upgraded.explainPage(CatalogKind.vod, sub);
+
+      final raw = await databaseFactory.openDatabase(path);
+      final names = [
+        for (final row in await raw.rawQuery(
+          "SELECT name FROM sqlite_master WHERE type = 'index'",
+        ))
+          row['name'] as String,
+      ];
+      await raw.close();
+      expect(names, containsAll(['idx_items_added_full', 'idx_items_cat_added']));
+      expect(names, isNot(contains('idx_items_added')));
+      expect(names, isNot(contains('idx_items_cat')));
+    });
+  });
+
   test('only a complete classified generation matches the cached source',
       () async {
     final bytes = Uint8List.fromList(utf8.encode('[{"id":"a"},{"id":"b"}]'));

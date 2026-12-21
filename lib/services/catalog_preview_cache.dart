@@ -67,6 +67,10 @@ class CatalogPreviewCache {
   String? _dirPath;
   final Map<String, String> _lastSignatures = {};
 
+  /// Écritures en cours par section : deux `replace` simultanés partageaient le
+  /// même fichier `.tmp`, et le second échouait au renommage (« No such file »).
+  final Map<String, Future<void>> _writeTails = {};
+
   Future<Directory> _dir() async {
     final known = _dirPath;
     if (known != null) return Directory(known);
@@ -115,20 +119,27 @@ class CatalogPreviewCache {
     final signature = top.map((e) => '${e.id}|${e.imageUrl}').join(',');
     final key = '$kind|$subscriptionId';
     if (_lastSignatures[key] == signature) return;
-    await safeAsync<void>(
-      () async {
-        final file = await _file(kind, subscriptionId);
-        final temp = File('${file.path}.tmp');
-        await temp.writeAsString(
-          jsonEncode([for (final item in top) item.toJson()]),
-          flush: true,
-        );
-        await temp.rename(file.path);
-        _lastSignatures[key] = signature;
-      },
-      context: 'CatalogPreviewCache.replace',
-      fallbackValue: null,
-    );
+    final previous = _writeTails[key] ?? Future<void>.value();
+    final write = previous.then((_) async {
+      if (_lastSignatures[key] == signature) return;
+      await safeAsync<void>(
+        () async {
+          final file = await _file(kind, subscriptionId);
+          final temp = File('${file.path}.tmp');
+          await temp.writeAsString(
+            jsonEncode([for (final item in top) item.toJson()]),
+            flush: true,
+          );
+          await temp.rename(file.path);
+          _lastSignatures[key] = signature;
+        },
+        context: 'CatalogPreviewCache.replace',
+        fallbackValue: null,
+      );
+    });
+    _writeTails[key] = write;
+    await write;
+    if (identical(_writeTails[key], write)) _writeTails.remove(key);
   }
 
   /// Supprime tous les aperçus (purge du cache).
