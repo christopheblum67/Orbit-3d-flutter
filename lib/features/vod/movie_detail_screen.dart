@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:orbit_3d_flutter/core/navigation/detail_stack_guard.dart';
 import 'package:orbit_3d_flutter/core/widgets/directional_focus_boundary.dart';
 import 'package:orbit_3d_flutter/core/widgets/keywords_panel.dart';
+import 'package:orbit_3d_flutter/core/widgets/media_action_button.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_cached_image.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_loading_cinematic.dart';
 import 'package:orbit_3d_flutter/features/vod/widgets/movie_playback_actions.dart';
@@ -181,89 +182,67 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
     _focusResumeIfReady();
     _focusInitialButton();
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: context.canPop()
-            ? Focus(
-                canRequestFocus: false,
-                onKeyEvent: _onHeaderKey,
-                child: TvFocus(
-                  autofocus: true,
-                  onActivate: () => context.pop(),
-                  child: IconButton(
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    tooltip:
-                        MaterialLocalizations.of(context).backButtonTooltip,
-                    onPressed: () => context.pop(),
-                  ),
-                ),
-              )
-            : null,
-        // Le titre est déjà affiché dans l'en-tête de la fiche ; il ne reste dans
-        // la barre que pendant le chargement ou en cas d'erreur.
-        title: detail != null || movie.title.isEmpty
-            ? null
-            : Text(movie.title),
-        actions: [
-          Focus(
-            canRequestFocus: !context.canPop(),
-            autofocus: !context.canPop(),
-            onKeyEvent: _onHeaderKey,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (!sourceMovie.isCatalogSummary || detail != null)
-                  FavoriteToggle(
-                    entry: FavoriteEntry(
-                      type: ContentType.vod,
-                      id: movie.id,
-                      title: movie.title,
-                      posterUrl: movie.posterUrl,
-                      subtitle: movie.year > 0 ? '${movie.year}' : '',
-                      streamUrl: movie.streamUrl,
-                    ),
-                  ),
-                if (widget.offlineTask == null &&
-                    (!sourceMovie.isCatalogSummary || detail != null))
-                  DownloadButton(
-                    mediaItemId: movie.id,
-                    title: movie.title,
-                    streamUrl: movie.streamUrl,
-                    posterUrl: movie.posterUrl,
-                    contentType: 'vod',
-                    movie: sourceMovie,
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-      body: detailAsync.when(
-        data: (detail) => TvScrollToTop(
-          child: _MovieDetailContent(
-            detail: detail,
-            movie: movie,
-            startFocus: _startFocus,
-            resumeFocus: _resumeFocus,
-            onPlayerReturned: _onPlayerReturned,
-            offlineTask: widget.offlineTask,
+    // Favori et téléchargement : posés au-dessus des mots-clés, à la place de
+    // l'ancienne barre d'application (flèche retour retirée : le retour se fait
+    // par la touche Retour de la télécommande ou le geste système).
+    final headerActions = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FavoriteToggle(
+          entry: FavoriteEntry(
+            type: ContentType.vod,
+            id: movie.id,
+            title: movie.title,
+            posterUrl: movie.posterUrl,
+            subtitle: movie.year > 0 ? '${movie.year}' : '',
+            streamUrl: movie.streamUrl,
           ),
         ),
-        loading: () => const Center(child: OrbitDelayedLoadingIndicator()),
-        error: (err, _) => Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.error_outline, size: 48, color: Colors.red),
-              const SizedBox(height: 16),
-              Text(l.errorLoading(err.toString())),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () =>
-                    ref.invalidate(movieDetailProvider(sourceMovie)),
-                child: Text(l.retry),
-              ),
-            ],
+        if (widget.offlineTask == null)
+          DownloadButton(
+            mediaItemId: movie.id,
+            title: movie.title,
+            streamUrl: movie.streamUrl,
+            posterUrl: movie.posterUrl,
+            contentType: 'vod',
+            movie: sourceMovie,
+          ),
+      ],
+    );
+
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: detailAsync.when(
+          data: (detail) => TvScrollToTop(
+            child: _MovieDetailContent(
+              detail: detail,
+              movie: movie,
+              startFocus: _startFocus,
+              resumeFocus: _resumeFocus,
+              onPlayerReturned: _onPlayerReturned,
+              offlineTask: widget.offlineTask,
+              headerActions: headerActions,
+              onActionsKey: _onHeaderKey,
+            ),
+          ),
+          loading: () => const Center(child: OrbitDelayedLoadingIndicator()),
+          error: (err, _) => Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                const SizedBox(height: 16),
+                Text(l.errorLoading(err.toString())),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  autofocus: true,
+                  onPressed: () =>
+                      ref.invalidate(movieDetailProvider(sourceMovie)),
+                  child: Text(l.retry),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -278,6 +257,8 @@ class _MovieDetailContent extends ConsumerWidget {
     required this.startFocus,
     required this.resumeFocus,
     required this.onPlayerReturned,
+    required this.headerActions,
+    required this.onActionsKey,
     this.offlineTask,
   });
 
@@ -286,6 +267,8 @@ class _MovieDetailContent extends ConsumerWidget {
   final FocusNode startFocus;
   final FocusNode resumeFocus;
   final VoidCallback onPlayerReturned;
+  final Widget headerActions;
+  final FocusOnKeyEventCallback onActionsKey;
   final DownloadTask? offlineTask;
 
   String _progressId(String profileId) =>
@@ -375,8 +358,17 @@ class _MovieDetailContent extends ConsumerWidget {
     final keywordsTitle =
         detail.keywords.isNotEmpty ? l.detailKeywords : l.detailGenres;
     final keywordItems = keywordPanelItems(detail.keywords, detail.genre);
-    final keywordsBeside =
-        keywordItems.isNotEmpty && MediaQuery.sizeOf(context).width >= 900;
+    // Le bloc existe toujours : il porte aussi favori / téléchargement.
+    final keywordsBeside = MediaQuery.sizeOf(context).width >= 900;
+    // À côté du poster, la flèche bas des icônes rejoint directement les
+    // boutons de lecture situés plus bas.
+    final panelActions = keywordsBeside
+        ? Focus(
+            canRequestFocus: false,
+            onKeyEvent: onActionsKey,
+            child: headerActions,
+          )
+        : headerActions;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -622,6 +614,7 @@ class _MovieDetailContent extends ConsumerWidget {
                   child: KeywordsPanel(
                     title: keywordsTitle,
                     items: keywordItems,
+                    actions: panelActions,
                   ),
                 ),
               ],
@@ -680,10 +673,14 @@ class _MovieDetailContent extends ConsumerWidget {
                   ),
                 ],
               ),
-          // Mots-clés sous le synopsis quand l'écran est trop étroit
-          if (keywordItems.isNotEmpty && !keywordsBeside) ...[
+          // Mots-clés et icônes sous le synopsis quand l'écran est trop étroit
+          if (!keywordsBeside) ...[
             const SizedBox(height: 20),
-            KeywordsPanel(title: keywordsTitle, items: keywordItems),
+            KeywordsPanel(
+              title: keywordsTitle,
+              items: keywordItems,
+              actions: panelActions,
+            ),
           ],
           // Distribution (Cast) - Carrousel horizontal
           const SizedBox(height: 24),

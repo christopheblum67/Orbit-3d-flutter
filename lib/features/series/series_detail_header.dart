@@ -43,8 +43,23 @@ class _SeriesHeader extends ConsumerWidget {
     final keywordsTitle =
         series.keywords.isNotEmpty ? l.detailKeywords : l.detailGenres;
     final keywordItems = keywordPanelItems(series.keywords, series.genre);
-    final keywordsBeside =
-        keywordItems.isNotEmpty && MediaQuery.sizeOf(context).width >= 900;
+    // Favori : posé au-dessus des mots-clés (plus de barre d'application).
+    final Widget? panelActions = offline
+        ? null
+        : FavoriteToggle(
+            entry: FavoriteEntry(
+              type: ContentType.series,
+              id: baseSeries.id,
+              title: baseSeries.title,
+              posterUrl: baseSeries.coverUrl,
+              subtitle: baseSeries.genre,
+              streamUrl: baseSeries.episodes.isNotEmpty
+                  ? baseSeries.episodes.first.streamUrl
+                  : '',
+            ),
+          );
+    final hasPanel = keywordItems.isNotEmpty || panelActions != null;
+    final keywordsBeside = hasPanel && MediaQuery.sizeOf(context).width >= 900;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
@@ -161,6 +176,7 @@ class _SeriesHeader extends ConsumerWidget {
                   child: KeywordsPanel(
                     title: keywordsTitle,
                     items: keywordItems,
+                    actions: panelActions,
                   ),
                 ),
               ],
@@ -181,6 +197,15 @@ class _SeriesHeader extends ConsumerWidget {
               isSeries: true,
               originalLanguageCode: series.originalLanguage,
             ),
+          // Écran étroit : mots-clés et favori sous le synopsis
+          if (hasPanel && !keywordsBeside) ...[
+            const SizedBox(height: 12),
+            KeywordsPanel(
+              title: keywordsTitle,
+              items: keywordItems,
+              actions: panelActions,
+            ),
+          ],
           // Cast principal (compact)
           const SizedBox(height: 12),
           if (series.cast.isNotEmpty)

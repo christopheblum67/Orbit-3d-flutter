@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:orbit_3d_flutter/core/widgets/keywords_panel.dart';
+import 'package:orbit_3d_flutter/features/downloads/widgets/download_button.dart';
+import 'package:orbit_3d_flutter/features/favorites/widgets/favorite_toggle.dart';
 import 'package:orbit_3d_flutter/features/vod/movie_detail_screen.dart';
 import 'package:orbit_3d_flutter/l10n/app_delegates.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
@@ -110,6 +112,42 @@ void main() {
       greaterThan(tester.getTopLeft(find.text('Démarrer')).dy),
     );
   });
+
+  testWidgets('keywords are compact fully-rounded pills', (tester) async {
+    await _pumpDetail(
+      tester,
+      size: const Size(1000, 700),
+      keywords: ['espace'],
+    );
+    final chip = tester.widget<Chip>(find.widgetWithText(Chip, 'espace'));
+    expect(chip.shape, isA<StadiumBorder>());
+    expect(chip.labelStyle?.fontSize, lessThanOrEqualTo(12));
+    expect(
+      tester.getSize(find.widgetWithText(Chip, 'espace')).height,
+      lessThanOrEqualTo(26),
+    );
+  });
+
+  for (final width in [1000.0, 600.0]) {
+    testWidgets('no app bar: favorite and download sit above the keywords '
+        '(width $width)', (tester) async {
+      await _pumpDetail(
+        tester,
+        size: Size(width, 900),
+        keywords: ['espace'],
+      );
+      expect(find.byType(AppBar), findsNothing);
+      expect(find.byIcon(Icons.arrow_back_rounded), findsNothing);
+      final favorite = find.byType(FavoriteToggle);
+      final download = find.byType(DownloadButton);
+      expect(favorite, findsOneWidget);
+      expect(download, findsOneWidget);
+      final chipTop =
+          tester.getTopLeft(find.widgetWithText(Chip, 'espace')).dy;
+      expect(tester.getBottomLeft(favorite).dy, lessThanOrEqualTo(chipTop));
+      expect(tester.getBottomLeft(download).dy, lessThanOrEqualTo(chipTop));
+    });
+  }
 
   testWidgets('genres stand in when a film has no keywords', (tester) async {
     await _pumpDetail(

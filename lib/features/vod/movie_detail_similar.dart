@@ -454,27 +454,18 @@ class _CrewToggleButtonState extends ConsumerState<_CrewToggleButton> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final isTvLayout = MediaQuery.sizeOf(context).width >= 900;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        TvFocus(
-          onActivate: () => setState(() => _expanded = !_expanded),
-          child: OutlinedButton.icon(
-            onPressed: () => setState(() => _expanded = !_expanded),
-            icon: Icon(_expanded ? Icons.expand_less : Icons.expand_more),
-            label: Text(
-              _expanded ? l.detailHideCrew : l.detailShowCrew,
-              style:
-                  textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(44),
-              side: BorderSide(color: scheme.outlineVariant),
-            ),
-          ),
+        // Même bouton que « Démarrer » / « Reprendre » : teinte douce, coins
+        // arrondis, halo de focus identique.
+        MediaActionButton(
+          onPressed: () => setState(() => _expanded = !_expanded),
+          icon: _expanded ? Icons.expand_less : Icons.expand_more,
+          label: _expanded ? l.detailHideCrew : l.detailShowCrew,
+          isTvLayout: isTvLayout,
         ),
         AnimatedCrossFade(
           firstChild: const SizedBox.shrink(),

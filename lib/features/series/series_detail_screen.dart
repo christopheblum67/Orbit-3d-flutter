@@ -87,38 +87,40 @@ class OfflineSeriesDetailScreen extends ConsumerWidget {
           : a.$1.episode.episodeNumber.compareTo(b.$1.episode.episodeNumber);
     });
     return Scaffold(
-      appBar: AppBar(),
-      body: ListView(
-        children: [
-          _SeriesHeader(
-            series: detail,
-            baseSeries: series,
-            l: l,
-            offline: true,
-          ),
-          for (final (saved, item) in episodes)
-            Builder(
-              builder: (context) {
-                final episode = saved.episode;
-                final number = 'S${episode.season.toString().padLeft(2, '0')}'
-                    'E${episode.episodeNumber.toString().padLeft(2, '0')}';
-                void open() {
-                  if (canOpenDownloadedContent(context, item)) {
-                    context.push('/episode/detail', extra: (saved, item));
-                  }
-                }
-
-                return TvFocus(
-                  onActivate: open,
-                  child: ListTile(
-                    leading: const Icon(Icons.download_done),
-                    title: Text('$number — ${episode.title}'),
-                    onTap: open,
-                  ),
-                );
-              },
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          children: [
+            _SeriesHeader(
+              series: detail,
+              baseSeries: series,
+              l: l,
+              offline: true,
             ),
-        ],
+            for (final (saved, item) in episodes)
+              Builder(
+                builder: (context) {
+                  final episode = saved.episode;
+                  final number = 'S${episode.season.toString().padLeft(2, '0')}'
+                      'E${episode.episodeNumber.toString().padLeft(2, '0')}';
+                  void open() {
+                    if (canOpenDownloadedContent(context, item)) {
+                      context.push('/episode/detail', extra: (saved, item));
+                    }
+                  }
+
+                  return TvFocus(
+                    onActivate: open,
+                    child: ListTile(
+                      leading: const Icon(Icons.download_done),
+                      title: Text('$number — ${episode.title}'),
+                      onTap: open,
+                    ),
+                  );
+                },
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -173,46 +175,25 @@ class SeriesDetailScreen extends ConsumerWidget {
         final detailAsync = ref.watch(seriesDetailProvider(baseSeries));
 
         return Scaffold(
-          appBar: AppBar(
-            leading: context.canPop()
-                ? TvFocus(
-                    onActivate: () => context.pop(),
-                    child: IconButton(
-                      icon: const Icon(Icons.arrow_back_rounded),
-                      tooltip: l.profileBack,
-                      onPressed: () => context.pop(),
-                    ),
-                  )
-                : null,
-            // Le titre est déjà affiché dans l'en-tête de la fiche.
-            actions: [
-              FavoriteToggle(
-                entry: FavoriteEntry(
-                  type: ContentType.series,
-                  id: baseSeries.id,
-                  title: baseSeries.title,
-                  posterUrl: baseSeries.coverUrl,
-                  subtitle: baseSeries.genre,
-                  streamUrl: baseSeries.episodes.isNotEmpty
-                      ? baseSeries.episodes.first.streamUrl
-                      : '',
+          // Pas de barre d'application : le retour passe par la touche Retour
+          // et le favori se trouve au-dessus des mots-clés de la fiche.
+          body: SafeArea(
+            bottom: false,
+            child: detailAsync.when(
+              data: (detail) => TvScrollToTop(
+                child: _SeriesDetailContent(
+                  detail: detail,
+                  baseSeries: baseSeries,
                 ),
               ),
-            ],
-          ),
-          body: detailAsync.when(
-            data: (detail) => TvScrollToTop(
-              child: _SeriesDetailContent(
-                detail: detail,
-                baseSeries: baseSeries,
+              loading: () => LoadingState(message: l.seriesEnriching),
+              error: (err, _) => ErrorState(
+                icon: Icons.tv,
+                title: l.detailUnavailable,
+                message: userFriendlyError(err),
+                onRetry: () =>
+                    ref.invalidate(seriesDetailProvider(baseSeries)),
               ),
-            ),
-            loading: () => LoadingState(message: l.seriesEnriching),
-            error: (err, _) => ErrorState(
-              icon: Icons.tv,
-              title: l.detailUnavailable,
-              message: userFriendlyError(err),
-              onRetry: () => ref.invalidate(seriesDetailProvider(baseSeries)),
             ),
           ),
         );
@@ -408,6 +389,10 @@ class _SeriesDetailContentState extends ConsumerState<_SeriesDetailContent> {
           SliverToBoxAdapter(
             child: CastCarousel(
               actors: guests,
+              // Sans cela, les invités (tout en bas de la page) volaient le
+              // focus initial au détriment de l'épisode à reprendre, et le
+              // D-pad démarrait hors écran.
+              autofocus: false,
               title: l.specialGuestsSeason(season!),
               maxVisible: 10,
               showCharacter: true,
@@ -417,6 +402,9 @@ class _SeriesDetailContentState extends ConsumerState<_SeriesDetailContent> {
                   context.pushDetail('/actor/detail', extra: actor),
             ),
           ),
+        // Marge basse : la dernière rangée focalisée (halo + zoom) ne colle
+        // plus au bord de l'écran.
+        const SliverToBoxAdapter(child: SizedBox(height: 32)),
       ],
     );
     if (seasons.length < 2) return scrollView;

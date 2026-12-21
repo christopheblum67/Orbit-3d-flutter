@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:orbit_3d_flutter/core/widgets/keywords_panel.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
 import 'package:orbit_3d_flutter/features/vod/movie_detail_screen.dart';
 import 'package:orbit_3d_flutter/features/player/player_route_data.dart';
@@ -331,9 +332,10 @@ void main() {
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
       final headerButtons = find.descendant(
-        of: find.byType(AppBar),
+        of: find.byType(KeywordsPanel),
         matching: find.byType(IconButton),
       );
+      expect(headerButtons, findsWidgets);
       for (final button
           in tester.widgetList<IconButton>(headerButtons).toList()) {
         final finder = find.byWidget(button);
