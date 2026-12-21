@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -82,6 +83,13 @@ class CatalogPager<T> {
   /// un indicateur de chargement plutôt qu'un faux « aucun résultat ».
   bool loaded = false;
   int _generation = 0;
+  final Completer<void> _firstPage = Completer<void>();
+
+  /// Se complète quand la première page est disponible. Les requêtes
+  /// secondaires (compteurs de catégories…) l'attendent : la connexion SQLite
+  /// est unique, et un comptage de plusieurs secondes émis avant la première
+  /// page la retardait d'autant (5,1 s mesurés sur la TV).
+  Future<void> get firstPageReady => _firstPage.future;
 
   /// Préremplit la liste avec une première page déjà connue : affichage
   /// immédiat, la suite se charge à partir du dernier élément.
@@ -93,6 +101,7 @@ class CatalogPager<T> {
     done = page.length < pageSize || (maxItems != null && page.length >= maxItems!);
     loading = false;
     loaded = true;
+    if (!_firstPage.isCompleted) _firstPage.complete();
   }
 
   /// Première page à mémoriser pour un retour rapide sur cette vue.
@@ -126,6 +135,7 @@ class CatalogPager<T> {
     if (maxItems != null && items.length >= maxItems!) done = true;
     loading = false;
     loaded = true;
+    if (!_firstPage.isCompleted) _firstPage.complete();
     onChange();
   }
 

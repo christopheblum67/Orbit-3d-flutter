@@ -51,6 +51,33 @@ void main() {
     expect(pager.loading, isFalse);
   });
 
+  test('firstPageReady se complète avec la première page, pas avant',
+      () async {
+    final page = Completer<List<int>>();
+    final pager = CatalogPager<int>(
+      fetch: (_, __) => page.future,
+      onChange: () {},
+    );
+    var ready = false;
+    unawaited(pager.firstPageReady.then((_) => ready = true));
+    final loading = pager.reset();
+    await Future<void>.delayed(Duration.zero);
+    // Les compteurs de catégories attendent ce signal : émis avant, leur scan
+    // du catalogue retardait la première page de plusieurs secondes.
+    expect(ready, isFalse);
+    page.complete([1]);
+    await loading;
+    await Future<void>.delayed(Duration.zero);
+    expect(ready, isTrue);
+  });
+
+  test('une page préremplie compte comme première page', () async {
+    final pager = CatalogPager<int>(fetch: (_, __) async => [], onChange: () {});
+    pager.seed([1, 2]);
+    await pager.firstPageReady;
+    expect(pager.loaded, isTrue);
+  });
+
   test('la page suivante utilise la dernière entrée comme curseur', () async {
     final cursors = <int?>[];
     final pager = CatalogPager<int>(

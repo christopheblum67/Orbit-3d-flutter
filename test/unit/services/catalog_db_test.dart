@@ -134,12 +134,16 @@ void main() {
       );
     });
 
-    test('une base v8 reçoit les index et perd les anciens', () async {
-      final path = '${dir.path}\\v8.db';
+    /// Base telle qu'une ancienne version de l'application la laissait.
+    Future<List<String>> upgradedIndexes({
+      required int version,
+      required List<String> indexes,
+    }) async {
+      final path = '${dir.path}\\v$version.db';
       final old = await databaseFactory.openDatabase(
         path,
         options: OpenDatabaseOptions(
-          version: 8,
+          version: version,
           onCreate: (db, _) async {
             await db.execute('''
               CREATE TABLE items (
@@ -156,13 +160,7 @@ void main() {
                 source_order INTEGER NOT NULL DEFAULT -1,
                 PRIMARY KEY (kind, sub_key, id)
               ) WITHOUT ROWID''');
-            for (final index in [
-              'idx_items_cat ON items(kind, sub_key, category_id)',
-              'idx_items_added ON items(kind, sub_key, sort_added DESC)',
-              'idx_items_title ON items(kind, sub_key, title_key)',
-              'idx_items_cat_title ON items(kind, sub_key, category_id, title_key, id)',
-              'idx_items_source_order ON items(kind, sub_key, source_order)',
-            ]) {
+            for (final index in indexes) {
               await db.execute('CREATE INDEX $index');
             }
             await db.execute('''
@@ -192,9 +190,41 @@ void main() {
           row['name'] as String,
       ];
       await raw.close();
-      expect(names, containsAll(['idx_items_added_full', 'idx_items_cat_added']));
+      return names;
+    }
+
+    const common = [
+      'idx_items_title ON items(kind, sub_key, title_key)',
+      'idx_items_cat_title ON items(kind, sub_key, category_id, title_key, id)',
+      'idx_items_source_order ON items(kind, sub_key, source_order)',
+    ];
+
+    test('une base v8 reçoit les index couvrants, garde le comptage étroit',
+        () async {
+      final names = await upgradedIndexes(version: 8, indexes: [
+        'idx_items_cat ON items(kind, sub_key, category_id)',
+        'idx_items_added ON items(kind, sub_key, sort_added DESC)',
+        ...common,
+      ]);
+      expect(
+        names,
+        containsAll(
+          ['idx_items_added_full', 'idx_items_cat_added', 'idx_items_cat'],
+        ),
+      );
       expect(names, isNot(contains('idx_items_added')));
-      expect(names, isNot(contains('idx_items_cat')));
+    });
+
+    test('une base v9 retrouve l\'index étroit des comptages de catégories',
+        () async {
+      // Les versions 1.0.61-1.0.62 l'avaient supprimé : le comptage par
+      // catégorie passait de quelques centaines de ms à 5,1 s sur la TV.
+      final names = await upgradedIndexes(version: 9, indexes: [
+        'idx_items_added_full ON items(kind, sub_key, sort_added DESC, title_key, id)',
+        'idx_items_cat_added ON items(kind, sub_key, category_id, sort_added DESC, title_key, id)',
+        ...common,
+      ]);
+      expect(names, contains('idx_items_cat'));
     });
   });
 

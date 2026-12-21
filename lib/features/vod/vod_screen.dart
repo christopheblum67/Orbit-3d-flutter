@@ -370,7 +370,14 @@ class _VodScreenState extends ConsumerState<VodScreen> {
         '${parental.hideAdultContent}|${parental.hideViolentContent}';
     if (countsSignature != _dbCountsSignature) {
       _dbCountsSignature = countsSignature;
+      final firstPage = _pager?.firstPageReady;
       unawaited(() async {
+        // Après la première page : les comptages parcourent tout le catalogue
+        // et la connexion SQLite est unique (voir CatalogPager.firstPageReady).
+        if (firstPage != null) {
+          await firstPage.timeout(const Duration(seconds: 8), onTimeout: () {});
+          if (!mounted || countsSignature != _dbCountsSignature) return;
+        }
         final db = CatalogDb.instance;
         final counts = await db.categoryCounts(
           CatalogKind.vod,

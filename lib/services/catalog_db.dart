@@ -68,7 +68,9 @@ class CatalogDb {
   });
 
   static const String _dbName = 'orbit_catalog.db';
-  static const int _schemaVersion = 9;
+  static const int _schemaVersion = 10;
+  static const String _createCategoryIndex =
+      'CREATE INDEX idx_items_cat ON items(kind, sub_key, category_id)';
   static const String _createAddedIndex =
       'CREATE INDEX idx_items_added_full ON items('
       'kind, sub_key, sort_added DESC, title_key, id)';
@@ -223,6 +225,7 @@ class CatalogDb {
               PRIMARY KEY (kind, sub_key, id)
             ) WITHOUT ROWID
           ''');
+          await db.execute(_createCategoryIndex);
           await db.execute(_createAddedIndex);
           await db.execute(_createCategoryAddedIndex);
           await db.execute(
@@ -311,14 +314,20 @@ class CatalogDb {
           }
           if (oldVersion < 9) {
             // Index couvrant tout le ORDER BY des pages : sans eux, la première
-            // page de Films (tri « récemment ajoutés ») parcourait et triait
-            // ≈ 100 000 lignes, ≈ 5 s mesurés sur la TV. Les anciens index
-            // `idx_items_added` et `idx_items_cat` en sont des préfixes : ils
-            // deviennent inutiles et alourdissaient les écritures.
+            // page de Films (tri « récemment ajoutés ») pouvait parcourir et
+            // trier ≈ 100 000 lignes (≈ 0,2-0,7 s sur PC, bien plus sur TV).
+            // `idx_items_added` en est un préfixe : il devient inutile.
             await db.execute(_createAddedIndex);
             await db.execute(_createCategoryAddedIndex);
             await db.execute('DROP INDEX IF EXISTS idx_items_added');
-            await db.execute('DROP INDEX IF EXISTS idx_items_cat');
+          }
+          if (oldVersion < 10) {
+            // Index étroit servant aux comptages par catégorie (GROUP BY) : le
+            // retirer en v9 faisait passer ce comptage de quelques centaines de
+            // ms à 5,1 s sur la TV (mesuré), devant la première page de Films.
+            await db.execute(
+              'CREATE INDEX IF NOT EXISTS idx_items_cat ON items(kind, sub_key, category_id)',
+            );
           }
         },
       );
@@ -962,22 +971,34 @@ class CatalogDb {
     final db = await _db();
     if (db == null) return const {};
     try {
+      final active = filter ?? CatalogFilter(hiddenCategories: hiddenCategories);
+      // Les catégories masquées sont retirées ensuite, en Dart : un NOT IN de
+      // ~100 identifiants ajouté au GROUP BY coûtait 5,1 s sur la TV (107
+      // catégories masquées mesurées), et empêche de se contenter d'un index.
+      final hidden = active.hiddenCategories;
       final q = _where(
         kind,
         subKey,
-        filter ?? CatalogFilter(hiddenCategories: hiddenCategories),
-      );
-      final rows = await _timed(
-        'categoryCounts:${kind.name}:hid=${filter?.hiddenCategories.length ?? hiddenCategories.length}',
-        () => db.rawQuery(
-          'SELECT category_id, COUNT(*) AS c FROM items WHERE ${q.clause} '
-          'GROUP BY category_id',
-          q.args,
+        CatalogFilter(
+          categoryId: active.categoryId,
+          onlyIds: active.onlyIds,
+          query: active.query,
+          hiddenContentIds: active.hiddenContentIds,
+          hideAdultContent: active.hideAdultContent,
+          hideViolentContent: active.hideViolentContent,
         ),
+      );
+      final sql = 'SELECT category_id, COUNT(*) AS c FROM items WHERE ${q.clause} '
+          'GROUP BY category_id';
+      unawaited(_explainOnce(db, 'categoryCounts:${kind.name}', sql, q.args));
+      final rows = await _timed(
+        'categoryCounts:${kind.name}:hid=${hidden.length}',
+        () => db.rawQuery(sql, q.args),
       );
       return {
         for (final r in rows)
-          if ((r['category_id'] as String).isNotEmpty)
+          if ((r['category_id'] as String).isNotEmpty &&
+              !hidden.contains(r['category_id']))
             r['category_id'] as String: _asInt(r['c']),
       };
     } catch (_) {
@@ -1378,6 +1399,26 @@ class CatalogDb {
   /// retarde toutes les suivantes, la file d'attente est invisible sans cela.
   int _opSeq = 0;
   final Map<int, String> _running = <int, String>{};
+  final Set<String> _explained = <String>{};
+
+  /// Journalise une fois par clé le plan SQLite réel de la requête (version
+  /// de SQLite et statistiques de l'appareil, pas celles d'un poste de test).
+  Future<void> _explainOnce(
+    Database db,
+    String key,
+    String sql,
+    List<Object?> args,
+  ) async {
+    if (!_explained.add(key)) return;
+    try {
+      final rows = await db.rawQuery('EXPLAIN QUERY PLAN $sql', args);
+      logDiag(
+        'DBQ plan $key: ${rows.map((r) => r['detail']).join(' | ')}',
+      );
+    } catch (_) {
+      // Diagnostic seulement.
+    }
+  }
 
   /// Journalise (>= 150 ms) la durée d'une opération et celles déjà en cours
   /// quand elle a été émise : mesure l'attente en file, pas seulement la requête.
@@ -1411,6 +1452,12 @@ class CatalogDb {
     try {
       final query =
           _pageQuery(kind, subKey, filter, sort, limit, offset, after);
+      unawaited(_explainOnce(
+        db,
+        'page:${kind.name}:${sort.name}:cursor=${after != null}',
+        query.sql,
+        query.args,
+      ));
       return await _timed(
         'page:${kind.name}:${sort.name}:cursor=${after != null}:'
         'cat=${filter.categoryId.isNotEmpty}:hid=${filter.hiddenCategories.length}:'
