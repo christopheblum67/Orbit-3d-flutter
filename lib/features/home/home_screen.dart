@@ -344,13 +344,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final multiTvEnabled =
-        ref.watch(currentProfileProvider.select((p) => p?.multiTvEnabled)) ??
-            true;
-    final items = _OrbitItem.buildAll(
-      multiTvEnabled: multiTvEnabled,
-      l: l,
-    );
+    final items = _OrbitItem.buildAll(l: l);
 
     return PopScope(
       canPop: false,

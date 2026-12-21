@@ -130,12 +130,6 @@ abstract class AppLocalizations {
   /// **'Radio'**
   String get radioTitle;
 
-  /// No description provided for @multiTvTitle.
-  ///
-  /// In fr, this message translates to:
-  /// **'Multi TV'**
-  String get multiTvTitle;
-
   /// No description provided for @playAction.
   ///
   /// In fr, this message translates to:
@@ -523,19 +517,19 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingEcoDescription.
   ///
   /// In fr, this message translates to:
-  /// **'Démarrage rapide (1,5 s) · max 1080p · 3D désactivée · multi-vue désactivée'**
+  /// **'Démarrage rapide (1,5 s) · max 1080p · 3D désactivée'**
   String get onboardingEcoDescription;
 
   /// No description provided for @onboardingStandardDescription.
   ///
   /// In fr, this message translates to:
-  /// **'Démarrage rapide (2 s) · rendu 3D fluide · multi-vue x2'**
+  /// **'Démarrage rapide (2 s) · rendu 3D fluide'**
   String get onboardingStandardDescription;
 
   /// No description provided for @onboardingUltraDescription.
   ///
   /// In fr, this message translates to:
-  /// **'Zapping rapide (3 s · 4K HDR possible) · multi-vue x4'**
+  /// **'Zapping rapide (3 s · 4K HDR possible)'**
   String get onboardingUltraDescription;
 
   /// No description provided for @onboardingResetRecommendation.
@@ -565,7 +559,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingEcoHint.
   ///
   /// In fr, this message translates to:
-  /// **'Effets 3D et multi-vue désactivés.'**
+  /// **'Effets 3D désactivés.'**
   String get onboardingEcoHint;
 
   /// No description provided for @duoTitle.
@@ -1150,12 +1144,6 @@ abstract class AppLocalizations {
   /// **'Ajouter ou changer d’abonnement'**
   String get homeAddOrChangeSubscription;
 
-  /// No description provided for @homeMultiStream.
-  ///
-  /// In fr, this message translates to:
-  /// **'Jusqu\'à 4 flux à la fois'**
-  String get homeMultiStream;
-
   /// No description provided for @homeRadioStations.
   ///
   /// In fr, this message translates to:
@@ -1318,11 +1306,11 @@ abstract class AppLocalizations {
   /// **'Effacer'**
   String get widevineClear;
 
-  /// No description provided for @preferenceMultiTvFailed.
+  /// No description provided for @preferenceSaveFailed.
   ///
   /// In fr, this message translates to:
-  /// **'Impossible d’enregistrer le réglage Multi TV.'**
-  String get preferenceMultiTvFailed;
+  /// **'Impossible d’enregistrer le réglage.'**
+  String get preferenceSaveFailed;
 
   /// No description provided for @preferenceLight.
   ///
@@ -1347,12 +1335,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Activé · Restriction {restriction}'**
   String preferenceParentalEnabled(String restriction);
-
-  /// No description provided for @preferenceMultiTvHelp.
-  ///
-  /// In fr, this message translates to:
-  /// **'Afficher et autoriser la lecture multi-écran pour ce profil.'**
-  String get preferenceMultiTvHelp;
 
   /// No description provided for @preferenceQuickStart.
   ///
@@ -1504,12 +1486,6 @@ abstract class AppLocalizations {
   /// **'Maximum : {count} flux sur cet appareil.'**
   String multiMaxStreams(int count);
 
-  /// No description provided for @multiDisabledProfile.
-  ///
-  /// In fr, this message translates to:
-  /// **'Multi TV est désactivée pour ce profil. Activez-la dans les préférences du profil.'**
-  String get multiDisabledProfile;
-
   /// No description provided for @multiAnalyzingDevice.
   ///
   /// In fr, this message translates to:
@@ -1521,12 +1497,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Analyse de l’appareil impossible'**
   String get multiDeviceAnalysisFailed;
-
-  /// No description provided for @multiDisabledEconomy.
-  ///
-  /// In fr, this message translates to:
-  /// **'Multi-vue désactivée par le profil Économique.\nRéglez le profil dans Configurer l’appareil.'**
-  String get multiDisabledEconomy;
 
   /// No description provided for @engineInternal.
   ///
@@ -1695,6 +1665,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Flux radio indisponible sur cette station'**
   String get radioStreamUnavailable;
+
+  /// No description provided for @radioStop.
+  ///
+  /// In fr, this message translates to:
+  /// **'Arrêter la lecture'**
+  String get radioStop;
 
   /// No description provided for @livePreviousCategory.
   ///
@@ -5524,18 +5500,6 @@ abstract class AppLocalizations {
   /// **'Films indisponibles'**
   String get moviesUnavailable;
 
-  /// No description provided for @multiScreen.
-  ///
-  /// In fr, this message translates to:
-  /// **'Multi-écrans'**
-  String get multiScreen;
-
-  /// No description provided for @multiVideo.
-  ///
-  /// In fr, this message translates to:
-  /// **'Multi-vidéo'**
-  String get multiVideo;
-
   /// No description provided for @myProfile.
   ///
   /// In fr, this message translates to:
@@ -7461,30 +7425,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Favoris et Téléchargements'**
   String get favoritesAndDownloads;
-
-  /// No description provided for @activeAudio.
-  ///
-  /// In fr, this message translates to:
-  /// **'Son actif sur cet écran'**
-  String get activeAudio;
-
-  /// No description provided for @addChannel.
-  ///
-  /// In fr, this message translates to:
-  /// **'Ajouter une chaîne'**
-  String get addChannel;
-
-  /// No description provided for @noChannelSelected.
-  ///
-  /// In fr, this message translates to:
-  /// **'Aucune chaîne sélectionnée'**
-  String get noChannelSelected;
-
-  /// No description provided for @removeChannel.
-  ///
-  /// In fr, this message translates to:
-  /// **'Retirer la chaîne'**
-  String get removeChannel;
 
   /// No description provided for @avatarCategoryAll.
   ///

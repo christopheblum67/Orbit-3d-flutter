@@ -67,9 +67,6 @@ class MainActivity : FlutterActivity() {
         PlaybackServiceChannel.register(flutterEngine, this)
         UpdateChannel.register(flutterEngine, this)
         RestartChannel.register(flutterEngine, this)
-        TvInputChannel.register(flutterEngine, this)
-        flutterEngine.platformViewsController.registry
-            .registerViewFactory("orbit/tv_input_view", TvInputViewFactory())
         AppExitChannel.register(flutterEngine, this)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "orbit/cloudflare_cookies")
             .setMethodCallHandler { call, result ->
@@ -110,7 +107,6 @@ class MainActivity : FlutterActivity() {
         AppLogChannel.detach()
         NightFocusChannel.detach()
         PlayerConfigChannel.detach()
-        TvInputChannel.detach()
         HardwareChannel.detach()
         PipChannel.detach()
         RestartChannel.detach()

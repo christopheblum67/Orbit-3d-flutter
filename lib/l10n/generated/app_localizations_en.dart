@@ -21,9 +21,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get radioTitle => 'Radio';
 
   @override
-  String get multiTvTitle => 'Multi TV';
-
-  @override
   String get playAction => 'Start playback';
 
   @override
@@ -247,15 +244,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingEcoDescription =>
-      'Fast start (1.5 s) · max 1080p · 3D disabled · multi-view off';
+      'Fast start (1.5 s) · max 1080p · 3D disabled';
 
   @override
-  String get onboardingStandardDescription =>
-      'Fast start (2 s) · smooth 3D · multi-view x2';
+  String get onboardingStandardDescription => 'Fast start (2 s) · smooth 3D';
 
   @override
   String get onboardingUltraDescription =>
-      'Fast channel switching (3 s · 4K HDR possible) · multi-view x4';
+      'Fast channel switching (3 s · 4K HDR possible)';
 
   @override
   String get onboardingResetRecommendation => 'Reset recommendation';
@@ -270,7 +266,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingRecommendedProfile => 'Recommended profile';
 
   @override
-  String get onboardingEcoHint => '3D effects and multi-view disabled.';
+  String get onboardingEcoHint => '3D effects disabled.';
 
   @override
   String get duoTitle => 'Duo mode';
@@ -627,9 +623,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeAddOrChangeSubscription => 'Add or change subscription';
 
   @override
-  String get homeMultiStream => 'Up to 4 streams at once';
-
-  @override
   String get homeRadioStations => 'Live stations';
 
   @override
@@ -726,7 +719,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get widevineClear => 'Clear';
 
   @override
-  String get preferenceMultiTvFailed => 'Could not save the Multi TV setting.';
+  String get preferenceSaveFailed => 'Could not save the setting.';
 
   @override
   String get preferenceLight => 'Light';
@@ -741,10 +734,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String preferenceParentalEnabled(String restriction) {
     return 'Enabled · Restriction $restriction';
   }
-
-  @override
-  String get preferenceMultiTvHelp =>
-      'Show and allow multi-screen playback for this profile.';
 
   @override
   String get preferenceQuickStart => 'Quick start';
@@ -832,18 +821,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get multiDisabledProfile =>
-      'Multi TV is disabled for this profile. Enable it in the profile preferences.';
-
-  @override
   String get multiAnalyzingDevice => 'Analyzing device…';
 
   @override
   String get multiDeviceAnalysisFailed => 'Unable to analyze device';
-
-  @override
-  String get multiDisabledEconomy =>
-      'Multi-view is disabled by the Economy profile.\nChange the profile in Configure device.';
 
   @override
   String engineInternal(String name) {
@@ -949,6 +930,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get radioStreamUnavailable =>
       'Radio stream unavailable for this station';
+
+  @override
+  String get radioStop => 'Stop playback';
 
   @override
   String get livePreviousCategory => 'Previous category';
@@ -3131,12 +3115,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moviesUnavailable => 'Movies unavailable';
 
   @override
-  String get multiScreen => 'Multi-screen';
-
-  @override
-  String get multiVideo => 'Multi-video';
-
-  @override
   String get myProfile => 'My profile';
 
   @override
@@ -4174,18 +4152,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get favoritesAndDownloads => 'Favorites & Downloads';
-
-  @override
-  String get activeAudio => 'Audio playing on this screen';
-
-  @override
-  String get addChannel => 'Add a channel';
-
-  @override
-  String get noChannelSelected => 'No channel selected';
-
-  @override
-  String get removeChannel => 'Remove channel';
 
   @override
   String get avatarCategoryAll => 'All';

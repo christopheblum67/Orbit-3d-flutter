@@ -4,7 +4,6 @@
     "commonSkip":  "Passer",
     "commonIgnore":  "Ignorer",
     "radioTitle":  "Radio",
-    "multiTvTitle":  "Multi TV",
     "playAction":  "Lancer la lecture",
     "epgReplayPrograms":  "Programmes en replay",
     "epgWatchChannel":  "Regarder {name}",
@@ -153,14 +152,14 @@
                                                              }
                                                 }
                            },
-    "onboardingEcoDescription":  "Démarrage rapide (1,5 s) · max 1080p · 3D désactivée · multi-vue désactivée",
-    "onboardingStandardDescription":  "Démarrage rapide (2 s) · rendu 3D fluide · multi-vue x2",
-    "onboardingUltraDescription":  "Zapping rapide (3 s · 4K HDR possible) · multi-vue x4",
+    "onboardingEcoDescription":  "Démarrage rapide (1,5 s) · max 1080p · 3D désactivée",
+    "onboardingStandardDescription":  "Démarrage rapide (2 s) · rendu 3D fluide",
+    "onboardingUltraDescription":  "Zapping rapide (3 s · 4K HDR possible)",
     "onboardingResetRecommendation":  "Réinitialiser la recommandation",
     "onboardingAdjust":  "Ajuster manuellement",
     "onboardingChooseProfile":  "Choisissez un profil",
     "onboardingRecommendedProfile":  "Profil recommandé",
-    "onboardingEcoHint":  "Effets 3D et multi-vue désactivés.",
+    "onboardingEcoHint":  "Effets 3D désactivés.",
     "duoTitle":  "Mode Duo",
     "duoChooseOthers":  "Choisissez 1 à {max} profil(s) supplémentaire(s)",
     "@duoChooseOthers":  {
@@ -386,7 +385,6 @@
     "homeChangeSubscription":  "Changer d’abonnement",
     "homeNoSubscription":  "Aucun abo",
     "homeAddOrChangeSubscription":  "Ajouter ou changer d’abonnement",
-    "homeMultiStream":  "Jusqu\u0027à 4 flux à la fois",
     "homeRadioStations":  "Stations en direct",
     "homeRefreshUnknown":  "Dernière mise à jour inconnue",
     "homeRefreshMinutes":  "Mis à jour il y a {minutes} min",
@@ -459,7 +457,7 @@
     "widevineStorageHelp":  "La configuration est stockée dans le coffre sécurisé. Elle est liée à cet abonnement. Elle ne rend pas compatible un moteur de lecture qui ne prend pas en charge Widevine.",
     "widevineCopyLegacy":  "Copier l’ancienne configuration globale",
     "widevineClear":  "Effacer",
-    "preferenceMultiTvFailed":  "Impossible d’enregistrer le réglage Multi TV.",
+    "preferenceSaveFailed":  "Impossible d’enregistrer le réglage.",
     "preferenceLight":  "Clair",
     "preferenceDark":  "Sombre",
     "preferenceDisabled":  "Désactivé",
@@ -471,7 +469,6 @@
                                                                             }
                                                         }
                                    },
-    "preferenceMultiTvHelp":  "Afficher et autoriser la lecture multi-écran pour ce profil.",
     "preferenceQuickStart":  "Démarrage rapide",
     "preferenceQuickStartHelp":  "Actif : mise à jour des données 1 min après le lancement. Inactif : chargement normal au lancement. Réglage commun à cet appareil.",
     "preferenceAllowRecording":  "Autoriser l’enregistrement",
@@ -514,10 +511,8 @@
                                                             }
                                               }
                          },
-    "multiDisabledProfile":  "Multi TV est désactivée pour ce profil. Activez-la dans les préférences du profil.",
     "multiAnalyzingDevice":  "Analyse de l’appareil…",
     "multiDeviceAnalysisFailed":  "Analyse de l’appareil impossible",
-    "multiDisabledEconomy":  "Multi-vue désactivée par le profil Économique.\nRéglez le profil dans Configurer l’appareil.",
     "engineInternal":  "{name} (Interne)",
     "@engineInternal":  {
                             "placeholders":  {
@@ -581,6 +576,7 @@
                                                  }
                             },
     "radioStreamUnavailable":  "Flux radio indisponible sur cette station",
+    "radioStop":  "Arrêter la lecture",
     "livePreviousCategory":  "Catégorie précédente",
     "liveNextCategory":  "Catégorie suivante",
     "liveGuideUnavailable":  "Guide indisponible",
@@ -1592,8 +1588,6 @@
     "memory":  "Mémoire",
     "moreResults":  "Voir plus de résultats",
     "moviesUnavailable":  "Films indisponibles",
-    "multiScreen":  "Multi-écrans",
-    "multiVideo":  "Multi-vidéo",
     "myProfile":  "Mon profil",
     "nameOptional":  "Nom (optionnel)",
     "nameOrNickname":  "Nom / Pseudo",
@@ -1945,10 +1939,6 @@
     "advancedAccessWrong":  "Code incorrect",
     "advancedHiddenHint":  "Maintenir appuyé pour les réglages avancés",
     "favoritesAndDownloads":  "Favoris et Téléchargements",
-    "activeAudio":  "Son actif sur cet écran",
-    "addChannel":  "Ajouter une chaîne",
-    "noChannelSelected":  "Aucune chaîne sélectionnée",
-    "removeChannel":  "Retirer la chaîne",
     "avatarCategoryAll":  "Toutes",
     "avatarCategoryCharacters":  "Personnages",
     "avatarCategorySuperheroes":  "Super-héros",

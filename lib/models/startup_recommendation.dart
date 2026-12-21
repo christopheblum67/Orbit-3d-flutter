@@ -5,7 +5,7 @@ import 'package:orbit_3d_flutter/models/channel.dart';
 /// Une carte de recommandation affichée pendant l'écran de démarrage.
 class StartupRecommendation {
   final String title;
-  final String category; // 'Film', 'Série', 'Radio', 'Replay', 'Multi-écran'
+  final String category; // 'Film', 'Série', 'Radio', 'Replay'
   final String posterUrl;
   final String reason;
   final double rating;

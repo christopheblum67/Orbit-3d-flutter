@@ -44,7 +44,7 @@ import 'package:orbit_3d_flutter/features/settings/unified_settings_screen.dart'
 import 'package:orbit_3d_flutter/features/settings/category_filter_screen.dart';
 import 'package:orbit_3d_flutter/features/subscriptions/subscriptions_screen.dart';
 import 'package:orbit_3d_flutter/features/player/player_screen.dart';
-import 'package:orbit_3d_flutter/features/multivideo/multivideo_screen.dart';
+
 import 'package:orbit_3d_flutter/features/library/library_screen.dart';
 import 'package:orbit_3d_flutter/features/history/history_screen.dart';
 import 'package:orbit_3d_flutter/core/navigation/form_back_handler.dart';
@@ -327,33 +327,6 @@ final GoRouter router = GoRouter(
               isLocalFile: routeData.isLocalFile,
               headers: routeData.headers,
             ),
-          ),
-        );
-      },
-    ),
-    GoRoute(
-      path: '/multivideo',
-      pageBuilder: (context, state) {
-        final multiVideoKey = GlobalKey<MultiVideoScreenState>();
-        return MaterialPage(
-          key: state.pageKey,
-          restorationId: 'multivideo',
-          child: WithBackHandling(
-            meta: RouteMeta.custom(
-              (context, router) {
-                final state = multiVideoKey.currentState;
-                if (state != null) {
-                  state.disposeAllControllers();
-                }
-                if (router.canPop()) {
-                  router.pop();
-                } else {
-                  router.go('/home');
-                }
-              },
-              restorationId: 'multivideo',
-            ),
-            child: MultiVideoScreen(key: multiVideoKey),
           ),
         );
       },

@@ -21,9 +21,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get radioTitle => 'Radio';
 
   @override
-  String get multiTvTitle => 'Multi TV';
-
-  @override
   String get playAction => 'Lancer la lecture';
 
   @override
@@ -256,15 +253,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get onboardingEcoDescription =>
-      'Démarrage rapide (1,5 s) · max 1080p · 3D désactivée · multi-vue désactivée';
+      'Démarrage rapide (1,5 s) · max 1080p · 3D désactivée';
 
   @override
   String get onboardingStandardDescription =>
-      'Démarrage rapide (2 s) · rendu 3D fluide · multi-vue x2';
+      'Démarrage rapide (2 s) · rendu 3D fluide';
 
   @override
   String get onboardingUltraDescription =>
-      'Zapping rapide (3 s · 4K HDR possible) · multi-vue x4';
+      'Zapping rapide (3 s · 4K HDR possible)';
 
   @override
   String get onboardingResetRecommendation => 'Réinitialiser la recommandation';
@@ -279,7 +276,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get onboardingRecommendedProfile => 'Profil recommandé';
 
   @override
-  String get onboardingEcoHint => 'Effets 3D et multi-vue désactivés.';
+  String get onboardingEcoHint => 'Effets 3D désactivés.';
 
   @override
   String get duoTitle => 'Mode Duo';
@@ -640,9 +637,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get homeAddOrChangeSubscription => 'Ajouter ou changer d’abonnement';
 
   @override
-  String get homeMultiStream => 'Jusqu\'à 4 flux à la fois';
-
-  @override
   String get homeRadioStations => 'Stations en direct';
 
   @override
@@ -740,8 +734,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get widevineClear => 'Effacer';
 
   @override
-  String get preferenceMultiTvFailed =>
-      'Impossible d’enregistrer le réglage Multi TV.';
+  String get preferenceSaveFailed => 'Impossible d’enregistrer le réglage.';
 
   @override
   String get preferenceLight => 'Clair';
@@ -756,10 +749,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String preferenceParentalEnabled(String restriction) {
     return 'Activé · Restriction $restriction';
   }
-
-  @override
-  String get preferenceMultiTvHelp =>
-      'Afficher et autoriser la lecture multi-écran pour ce profil.';
 
   @override
   String get preferenceQuickStart => 'Démarrage rapide';
@@ -847,18 +836,10 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get multiDisabledProfile =>
-      'Multi TV est désactivée pour ce profil. Activez-la dans les préférences du profil.';
-
-  @override
   String get multiAnalyzingDevice => 'Analyse de l’appareil…';
 
   @override
   String get multiDeviceAnalysisFailed => 'Analyse de l’appareil impossible';
-
-  @override
-  String get multiDisabledEconomy =>
-      'Multi-vue désactivée par le profil Économique.\nRéglez le profil dans Configurer l’appareil.';
 
   @override
   String engineInternal(String name) {
@@ -966,6 +947,9 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get radioStreamUnavailable =>
       'Flux radio indisponible sur cette station';
+
+  @override
+  String get radioStop => 'Arrêter la lecture';
 
   @override
   String get livePreviousCategory => 'Catégorie précédente';
@@ -3183,12 +3167,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get moviesUnavailable => 'Films indisponibles';
 
   @override
-  String get multiScreen => 'Multi-écrans';
-
-  @override
-  String get multiVideo => 'Multi-vidéo';
-
-  @override
   String get myProfile => 'Mon profil';
 
   @override
@@ -4243,18 +4221,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get favoritesAndDownloads => 'Favoris et Téléchargements';
-
-  @override
-  String get activeAudio => 'Son actif sur cet écran';
-
-  @override
-  String get addChannel => 'Ajouter une chaîne';
-
-  @override
-  String get noChannelSelected => 'Aucune chaîne sélectionnée';
-
-  @override
-  String get removeChannel => 'Retirer la chaîne';
 
   @override
   String get avatarCategoryAll => 'Toutes';

@@ -21,9 +21,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get radioTitle => 'Radio';
 
   @override
-  String get multiTvTitle => 'Multi TV';
-
-  @override
   String get playAction => 'Avvia la riproduzione';
 
   @override
@@ -639,9 +636,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get homeAddOrChangeSubscription => 'Aggiungi o cambia abbonamento';
 
   @override
-  String get homeMultiStream => 'Fino a 4 flussi contemporaneamente';
-
-  @override
   String get homeRadioStations => 'Stazioni in diretta';
 
   @override
@@ -739,8 +733,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get widevineClear => 'Cancella';
 
   @override
-  String get preferenceMultiTvFailed =>
-      'Impossibile salvare l’impostazione Multi TV.';
+  String get preferenceSaveFailed => 'Impossibile salvare l’impostazione.';
 
   @override
   String get preferenceLight => 'Chiaro';
@@ -755,10 +748,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String preferenceParentalEnabled(String restriction) {
     return 'Attivato · Restrizione $restriction';
   }
-
-  @override
-  String get preferenceMultiTvHelp =>
-      'Mostra e consenti la riproduzione multischermo per questo profilo.';
 
   @override
   String get preferenceQuickStart => 'Avvio rapido';
@@ -846,19 +835,11 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get multiDisabledProfile =>
-      'Multi TV è disattivata per questo profilo. Attivala nelle preferenze del profilo.';
-
-  @override
   String get multiAnalyzingDevice => 'Analisi del dispositivo…';
 
   @override
   String get multiDeviceAnalysisFailed =>
       'Impossibile analizzare il dispositivo';
-
-  @override
-  String get multiDisabledEconomy =>
-      'La multivista è disattivata dal profilo Economico.\nCambia il profilo in Configura dispositivo.';
 
   @override
   String engineInternal(String name) {
@@ -964,6 +945,9 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get radioStreamUnavailable =>
       'Flusso radio non disponibile per questa stazione';
+
+  @override
+  String get radioStop => 'Interrompi la riproduzione';
 
   @override
   String get livePreviousCategory => 'Categoria precedente';
@@ -3175,12 +3159,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get moviesUnavailable => 'Film non disponibili';
 
   @override
-  String get multiScreen => 'Multi-schermo';
-
-  @override
-  String get multiVideo => 'Multi-video';
-
-  @override
   String get myProfile => 'Il mio profilo';
 
   @override
@@ -4237,18 +4215,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get favoritesAndDownloads => 'Preferiti e Download';
-
-  @override
-  String get activeAudio => 'Audio su questo schermo';
-
-  @override
-  String get addChannel => 'Aggiungi un canale';
-
-  @override
-  String get noChannelSelected => 'Nessun canale selezionato';
-
-  @override
-  String get removeChannel => 'Rimuovi canale';
 
   @override
   String get avatarCategoryAll => 'Tutte';

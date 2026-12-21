@@ -259,7 +259,6 @@ class _OrbitItem {
   bool get hasRoute => route != null;
 
   static List<_OrbitItem> buildAll({
-    required bool multiTvEnabled,
     required AppLocalizations l,
   }) {
     return [
@@ -317,14 +316,6 @@ class _OrbitItem {
         route: '/replay',
         refreshCategory: _RefreshCategory.replay,
       ),
-      if (multiTvEnabled)
-        _OrbitItem(
-          title: l.multiScreen,
-          icon: Icons.grid_view_rounded,
-          color: const Color(0xFF26A69A),
-          subtitle: l.homeMultiStream,
-          route: '/multivideo',
-        ),
       _OrbitItem(
         title: 'Radio',
         icon: Icons.radio_rounded,
@@ -337,7 +328,7 @@ class _OrbitItem {
 }
 
 /// Pastilles de position du carrousel : indiquent « où l'on en est » sur les
-/// 8-9 tuiles sans ajouter de focus.
+/// 8 tuiles sans ajouter de focus.
 class _PositionDots extends StatelessWidget {
   const _PositionDots({required this.count, required this.position});
 

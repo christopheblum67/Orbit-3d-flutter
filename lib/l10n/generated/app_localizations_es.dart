@@ -21,9 +21,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get radioTitle => 'Radio';
 
   @override
-  String get multiTvTitle => 'Multi TV';
-
-  @override
   String get playAction => 'Iniciar reproducción';
 
   @override
@@ -638,9 +635,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get homeAddOrChangeSubscription => 'Añadir o cambiar suscripción';
 
   @override
-  String get homeMultiStream => 'Hasta 4 transmisiones a la vez';
-
-  @override
   String get homeRadioStations => 'Emisoras en directo';
 
   @override
@@ -739,8 +733,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get widevineClear => 'Borrar';
 
   @override
-  String get preferenceMultiTvFailed =>
-      'No se pudo guardar el ajuste de Multi TV.';
+  String get preferenceSaveFailed => 'No se pudo guardar el ajuste.';
 
   @override
   String get preferenceLight => 'Claro';
@@ -755,10 +748,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String preferenceParentalEnabled(String restriction) {
     return 'Activado · Restricción $restriction';
   }
-
-  @override
-  String get preferenceMultiTvHelp =>
-      'Mostrar y permitir la reproducción multipantalla para este perfil.';
 
   @override
   String get preferenceQuickStart => 'Inicio rápido';
@@ -846,18 +835,10 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get multiDisabledProfile =>
-      'Multi TV está desactivado para este perfil. Actívalo en las preferencias del perfil.';
-
-  @override
   String get multiAnalyzingDevice => 'Analizando el dispositivo…';
 
   @override
   String get multiDeviceAnalysisFailed => 'No se pudo analizar el dispositivo';
-
-  @override
-  String get multiDisabledEconomy =>
-      'La multivista está desactivada por el perfil Económico.\nCambia el perfil en Configurar dispositivo.';
 
   @override
   String engineInternal(String name) {
@@ -964,6 +945,9 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get radioStreamUnavailable =>
       'La transmisión de esta emisora no está disponible';
+
+  @override
+  String get radioStop => 'Detener la reproducción';
 
   @override
   String get livePreviousCategory => 'Categoría anterior';
@@ -3184,12 +3168,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get moviesUnavailable => 'Películas no disponibles';
 
   @override
-  String get multiScreen => 'Multi-pantalla';
-
-  @override
-  String get multiVideo => 'Multi-vídeo';
-
-  @override
   String get myProfile => 'Mi perfil';
 
   @override
@@ -4243,18 +4221,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get favoritesAndDownloads => 'Favoritos y Descargas';
-
-  @override
-  String get activeAudio => 'Audio en esta pantalla';
-
-  @override
-  String get addChannel => 'Añadir un canal';
-
-  @override
-  String get noChannelSelected => 'Ningún canal seleccionado';
-
-  @override
-  String get removeChannel => 'Quitar canal';
 
   @override
   String get avatarCategoryAll => 'Todas';

@@ -21,9 +21,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get radioTitle => 'الراديو';
 
   @override
-  String get multiTvTitle => 'تلفاز متعدد';
-
-  @override
   String get playAction => 'بدء التشغيل';
 
   @override
@@ -616,9 +613,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homeAddOrChangeSubscription => 'إضافة اشتراك أو تغييره';
 
   @override
-  String get homeMultiStream => 'حتى 4 تدفقات في الوقت نفسه';
-
-  @override
   String get homeRadioStations => 'محطات مباشرة';
 
   @override
@@ -714,7 +708,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get widevineClear => 'مسح';
 
   @override
-  String get preferenceMultiTvFailed => 'تعذر حفظ إعداد Multi TV.';
+  String get preferenceSaveFailed => 'تعذر حفظ الإعداد.';
 
   @override
   String get preferenceLight => 'فاتح';
@@ -729,10 +723,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String preferenceParentalEnabled(String restriction) {
     return 'مفعّل · الحد العمري $restriction';
   }
-
-  @override
-  String get preferenceMultiTvHelp =>
-      'إظهار التشغيل متعدد الشاشات والسماح به لهذا الملف الشخصي.';
 
   @override
   String get preferenceQuickStart => 'البدء السريع';
@@ -817,18 +807,10 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get multiDisabledProfile =>
-      'ميزة Multi TV معطلة لهذا الملف الشخصي. فعّلها في تفضيلات الملف الشخصي.';
-
-  @override
   String get multiAnalyzingDevice => 'جارٍ تحليل الجهاز…';
 
   @override
   String get multiDeviceAnalysisFailed => 'تعذر تحليل الجهاز';
-
-  @override
-  String get multiDisabledEconomy =>
-      'العرض المتعدد معطل بسبب الملف الاقتصادي.\nغيّر الملف من إعداد الجهاز.';
 
   @override
   String engineInternal(String name) {
@@ -937,6 +919,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get radioStreamUnavailable => 'بث الراديو غير متاح لهذه المحطة';
+
+  @override
+  String get radioStop => 'إيقاف التشغيل';
 
   @override
   String get livePreviousCategory => 'الفئة السابقة';
@@ -3078,12 +3063,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get moviesUnavailable => 'الأفلام غير متاحة';
 
   @override
-  String get multiScreen => 'شاشات متعددة';
-
-  @override
-  String get multiVideo => 'فيديو متعدد';
-
-  @override
   String get myProfile => 'ملفي الشخصي';
 
   @override
@@ -4115,18 +4094,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get favoritesAndDownloads => 'المفضلة والتنزيلات';
-
-  @override
-  String get activeAudio => 'الصوت يعمل على هذه الشاشة';
-
-  @override
-  String get addChannel => 'إضافة قناة';
-
-  @override
-  String get noChannelSelected => 'لم يتم تحديد أي قناة';
-
-  @override
-  String get removeChannel => 'إزالة القناة';
 
   @override
   String get avatarCategoryAll => 'جميع';

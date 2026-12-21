@@ -48,7 +48,7 @@ class Media3PlaybackProfile {
   ///
   /// - Eco : tampon long (8 s) pour les appareils faiblement dotés, plafonné
   ///   à 1080p (les flux 4K satureraient le décodage).
-  /// - Standard : tampon intermédiaire (4 s), rendu 3D et multi-vue X2.
+  /// - Standard : tampon intermédiaire (4 s) et rendu 3D.
   /// - Ultra : tampon court (1,5 s) pour un zapping immédiat, 4K HDR possible.
   ///
   /// `bufferForPlaybackMs` est le **seul** réglage qui gouverne la latence de

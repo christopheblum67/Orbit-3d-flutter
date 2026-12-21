@@ -21,9 +21,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get radioTitle => 'Radio';
 
   @override
-  String get multiTvTitle => 'Multi-TV';
-
-  @override
   String get playAction => 'Wiedergabe starten';
 
   @override
@@ -253,15 +250,15 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get onboardingEcoDescription =>
-      'Schnellstart (1,5 s) · max. 1080p · 3D und Multiview aus';
+      'Schnellstart (1,5 s) · max. 1080p · 3D aus';
 
   @override
   String get onboardingStandardDescription =>
-      'Schnellstart (2 s) · flüssiges 3D · Multiview x2';
+      'Schnellstart (2 s) · flüssiges 3D';
 
   @override
   String get onboardingUltraDescription =>
-      'Schneller Senderwechsel (3 s · 4K HDR möglich) · Multiview x4';
+      'Schneller Senderwechsel (3 s · 4K HDR möglich)';
 
   @override
   String get onboardingResetRecommendation => 'Empfehlung zurücksetzen';
@@ -276,7 +273,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get onboardingRecommendedProfile => 'Empfohlenes Profil';
 
   @override
-  String get onboardingEcoHint => '3D-Effekte und Multiview deaktiviert.';
+  String get onboardingEcoHint => '3D-Effekte deaktiviert.';
 
   @override
   String get duoTitle => 'Duo-Modus';
@@ -640,9 +637,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Abonnement hinzufügen oder wechseln';
 
   @override
-  String get homeMultiStream => 'Bis zu 4 Streams gleichzeitig';
-
-  @override
   String get homeRadioStations => 'Live-Sender';
 
   @override
@@ -740,8 +734,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get widevineClear => 'Löschen';
 
   @override
-  String get preferenceMultiTvFailed =>
-      'Die Multi-TV-Einstellung konnte nicht gespeichert werden.';
+  String get preferenceSaveFailed =>
+      'Die Einstellung konnte nicht gespeichert werden.';
 
   @override
   String get preferenceLight => 'Hell';
@@ -756,10 +750,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String preferenceParentalEnabled(String restriction) {
     return 'Aktiviert · Altersbeschränkung $restriction';
   }
-
-  @override
-  String get preferenceMultiTvHelp =>
-      'Multibildschirm-Wiedergabe für dieses Profil anzeigen und zulassen.';
 
   @override
   String get preferenceQuickStart => 'Schnellstart';
@@ -846,18 +836,10 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get multiDisabledProfile =>
-      'Multi TV ist für dieses Profil deaktiviert. Aktiviere es in den Profileinstellungen.';
-
-  @override
   String get multiAnalyzingDevice => 'Gerät wird analysiert…';
 
   @override
   String get multiDeviceAnalysisFailed => 'Geräteanalyse fehlgeschlagen';
-
-  @override
-  String get multiDisabledEconomy =>
-      'Multiview ist im Sparprofil deaktiviert.\nÄndere das Profil unter Gerät konfigurieren.';
 
   @override
   String engineInternal(String name) {
@@ -963,6 +945,9 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get radioStreamUnavailable =>
       'Radiostream für diesen Sender nicht verfügbar';
+
+  @override
+  String get radioStop => 'Wiedergabe stoppen';
 
   @override
   String get livePreviousCategory => 'Vorherige Kategorie';
@@ -3183,12 +3168,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get moviesUnavailable => 'Filme nicht verfügbar';
 
   @override
-  String get multiScreen => 'Mehr Bildschirme';
-
-  @override
-  String get multiVideo => 'Multi-Video';
-
-  @override
   String get myProfile => 'Mein Profil';
 
   @override
@@ -4243,18 +4222,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get favoritesAndDownloads => 'Favoriten & Downloads';
-
-  @override
-  String get activeAudio => 'Ton auf diesem Bildschirm';
-
-  @override
-  String get addChannel => 'Sender hinzufügen';
-
-  @override
-  String get noChannelSelected => 'Kein Sender ausgewählt';
-
-  @override
-  String get removeChannel => 'Sender entfernen';
 
   @override
   String get avatarCategoryAll => 'Alle';

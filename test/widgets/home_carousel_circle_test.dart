@@ -295,7 +295,7 @@ void main() {
     expect(find.byKey(const ValueKey('/series')), findsOneWidget);
   });
 
-  testWidgets('Multi TV tile follows the active profile setting',
+  testWidgets('home carousel lists exactly 8 tiles and no Multi TV tile',
       (tester) async {
     tester.view.physicalSize = const Size(1920, 1080);
     tester.view.devicePixelRatio = 2;
@@ -320,7 +320,6 @@ void main() {
       dateOfBirth: DateTime(1990),
       gender: '',
       favoriteGenres: const [],
-      settings: const {'multiTvEnabled': false},
     );
     container.read(currentProfileProvider.notifier).setUserProfile(profile);
     await tester.pumpWidget(UncontrolledProviderScope(
@@ -332,22 +331,12 @@ void main() {
       ),
     ),);
     await tester.pumpAndSettle();
-    var page = tester.widget<PageView>(find.byType(PageView));
+    final page = tester.widget<PageView>(find.byType(PageView));
     expect(page.childrenDelegate.estimatedChildCount, 8);
     page.controller!.jumpToPage(7);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('/radio')), findsOneWidget);
     expect(find.byKey(const ValueKey('/multivideo')), findsNothing);
-
-    container.read(currentProfileProvider.notifier).setUserProfile(
-          profile.copyWith(settings: const {'multiTvEnabled': true}),
-        );
-    await tester.pumpAndSettle();
-    page = tester.widget<PageView>(find.byType(PageView));
-    expect(page.childrenDelegate.estimatedChildCount, 9);
-    page.controller!.jumpToPage(7);
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('/multivideo')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -637,7 +626,7 @@ void main() {
 
     final controller =
         tester.widget<PageView>(find.byType(PageView)).controller!;
-    controller.jumpToPage(8);
+    controller.jumpToPage(7);
     await tester.pumpAndSettle();
     final lastTile = find.byKey(const ValueKey('/radio'));
     tester.widget<TvFocus>(lastTile).focusNode!.requestFocus();
@@ -662,7 +651,7 @@ void main() {
     );
     expect(
       tester.widget<PageView>(find.byType(PageView)).controller!.page,
-      closeTo(8, 0.01),
+      closeTo(7, 0.01),
     );
     expect(tester.takeException(), isNull);
   });

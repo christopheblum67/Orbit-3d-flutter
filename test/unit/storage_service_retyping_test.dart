@@ -91,7 +91,7 @@ void main() {
       gender: 'other',
       favoriteGenres: const [],
       pinHash: firstHash,
-      settings: const {'multiTvEnabled': false},
+      settings: const {'quickStart': true},
     );
     await storage.saveProfile(profile);
     await Hive.close();
@@ -101,7 +101,7 @@ void main() {
     expect(restored.pinHash, firstHash);
     expect(await ProfilePin.verify(restored, '1234'), isTrue);
     expect(await ProfilePin.verify(restored, '9999'), isFalse);
-    expect(restored.multiTvEnabled, isFalse);
+    expect(restored.quickStartEnabled, isTrue);
 
     final secondHash = await ProfilePin.create('5678');
     await storage.saveProfile(restored.copyWith(pinHash: secondHash));
@@ -118,7 +118,7 @@ void main() {
     restored = (await storage.getProfiles()).single;
     expect(restored.hasPin, isFalse);
     expect(restored.pinHash, isNull);
-    expect(restored.multiTvEnabled, isFalse);
+    expect(restored.quickStartEnabled, isTrue);
   });
 
   test('clearProfilePins removes all PINs while preserving profile data',

@@ -66,7 +66,7 @@ void main() {
       radioChannelsProvider.overrideWith((ref) async => []),
       replaysProvider.overrideWith((ref) async => []),
       epgDataCacheProvider.overrideWithValue(_EmptyEpgCache()),
-    ]);
+    ],);
     addTearDown(container.dispose);
     return container;
   }

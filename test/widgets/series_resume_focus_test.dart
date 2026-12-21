@@ -187,9 +187,10 @@ Future<void> _openSeriesDetail(
         currentProfileProvider.overrideWithBuild((ref, notifier) => profile),
         favoritesProvider.overrideWithBuild((ref, notifier) => {}),
         seriesInfoProvider('series').overrideWith((ref) async => series),
-        seriesDetailProvider(series).overrideWith((ref) async =>
-            SeriesDetail.fromSeries(series)
-                .copyWith(guestStarsPerSeason: guests)),
+        seriesDetailProvider(series).overrideWith(
+          (ref) async => SeriesDetail.fromSeries(series)
+              .copyWith(guestStarsPerSeason: guests),
+        ),
         playbackProgressServiceProvider
             .overrideWith((ref) => _Progress(progressById)),
         watchedEpisodesServiceProvider

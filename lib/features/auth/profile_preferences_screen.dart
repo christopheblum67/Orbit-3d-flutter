@@ -113,24 +113,7 @@ class _ProfilePreferencesScreenState
     final l = AppLocalizations.of(context);
     final prefs = ref.watch(preferencesProvider);
     final notifier = ref.read(preferencesProvider.notifier);
-    final profile = ref.watch(currentProfileProvider);
     final quickStart = ref.watch(quickStartProvider);
-
-    Future<void> setMultiTv(bool enabled) async {
-      try {
-        await ref
-            .read(currentProfileProvider.notifier)
-            .setMultiTvEnabled(enabled);
-      } catch (_) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(l.preferenceMultiTvFailed),
-            ),
-          );
-        }
-      }
-    }
 
     Future<void> setQuickStart(bool enabled) async {
       try {
@@ -138,7 +121,7 @@ class _ProfilePreferencesScreenState
       } catch (_) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(l.preferenceMultiTvFailed)),
+            SnackBar(content: Text(l.preferenceSaveFailed)),
           );
         }
       }
@@ -223,19 +206,6 @@ class _ProfilePreferencesScreenState
               subtitle: Text(_langLabel(prefs.language)),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: chooseLanguage,
-            ),
-          ),
-          TvListRow(
-            enabled: profile != null,
-            onActivate: profile == null
-                ? null
-                : () => setMultiTv(!profile.multiTvEnabled),
-            child: SwitchListTile(
-              secondary: const Icon(Icons.grid_view_rounded),
-              title: Text(l.multiTvTitle),
-              subtitle: Text(l.preferenceMultiTvHelp),
-              value: profile?.multiTvEnabled ?? true,
-              onChanged: profile == null ? null : setMultiTv,
             ),
           ),
           TvListRow(

@@ -4,9 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
 import 'package:orbit_3d_flutter/providers/radio_favorites_provider.dart';
 import 'package:orbit_3d_flutter/models/channel.dart';
+import 'package:orbit_3d_flutter/core/utils/device_type.dart';
 import 'package:orbit_3d_flutter/core/widgets/widgets.dart';
 import 'package:orbit_3d_flutter/core/utils/xtream_taxonomy.dart';
-import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
+import 'package:orbit_3d_flutter/features/radio/widgets/radio_station_card.dart';
 import 'package:orbit_3d_flutter/services/user_friendly_error.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 
@@ -103,180 +104,62 @@ class _RadioScreenState extends ConsumerState<RadioScreen> {
                             : radios
                                 .where((r) => _countryOf(r.name) == selected)
                                 .toList();
-                    return ListView.builder(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: shown.length + 1,
-                      itemBuilder: (context, index) {
-                        if (index == 0) {
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              SectionHeader(
-                                icon: Icons.graphic_eq,
-                                title: l.radioStations,
-                                subtitle: l.radioStationsCount(shown.length),
-                              ),
-                              if (countries.length > 1) ...[
-                                const SizedBox(height: 8),
-                                SingleChildScrollView(
-                                  scrollDirection: Axis.horizontal,
-                                  child: Row(
-                                    children: [
-                                      if (favorites.isNotEmpty)
-                                        Padding(
-                                          padding:
-                                              const EdgeInsets.only(right: 8),
-                                          child: ChoiceChip(
-                                            avatar: const Icon(Icons.favorite,
-                                                size: 16,),
-                                            label: Text(
-                                                '${l.favorites} (${favorites.length})',),
-                                            selected: onlyFavorites,
-                                            onSelected: (_) => setState(
-                                                () => _onlyFavorites = true,),
-                                          ),
-                                        ),
-                                      Padding(
-                                        padding:
-                                            const EdgeInsets.only(right: 8),
-                                        child: ChoiceChip(
-                                          label: Text(l.searchAllCategories),
-                                          selected: selected == null &&
-                                              !onlyFavorites,
-                                          onSelected: (_) => setState(() {
-                                            _country = null;
-                                            _onlyFavorites = false;
-                                          }),
-                                        ),
-                                      ),
-                                      for (final c in countries)
-                                        Padding(
-                                          padding:
-                                              const EdgeInsets.only(right: 8),
-                                          child: ChoiceChip(
-                                            label: Text(c),
-                                            selected:
-                                                !onlyFavorites && selected == c,
-                                            onSelected: (_) => setState(() {
-                                              _country = c;
-                                              _onlyFavorites = false;
-                                            }),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                              const SizedBox(height: 8),
-                            ],
-                          );
-                        }
-                        final radio = shown[index - 1];
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: TvFocus(
-                            autofocus: index == 1,
-                            enableTvEffects: false,
-                            onActivate: () => _toggleStation(radio),
-                            onLongPress: () => _toggleFavorite(radio),
-                            child: Builder(
-                              builder: (context) => ExcludeFocus(
-                              child: ChannelTile(
-                                title: _displayName(radio.name),
-                                subtitle: radio.group,
-                                icon: Icons.radio,
-                                focused: Focus.of(context).hasFocus,
-                                isActive:
-                                    stationName == radio.name && isPlaying,
-                                trailing: _unavailable.contains(radio.name)
-                                    ? Tooltip(
-                                        message: l.radioStreamUnavailable,
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 10,
-                                            vertical: 6,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .errorContainer,
-                                            borderRadius:
-                                                BorderRadius.circular(8),
-                                          ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Icon(
-                                                Icons.error_outline_rounded,
-                                                size: 16,
-                                                color: Theme.of(context)
-                                                    .colorScheme
-                                                    .onErrorContainer,
-                                              ),
-                                              const SizedBox(width: 4),
-                                              Text(
-                                                l.subtitleUnavailable,
-                                                style: TextStyle(
-                                                  fontSize: 12,
-                                                  color: Theme.of(context)
-                                                      .colorScheme
-                                                      .onErrorContainer,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      )
-                                    : Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          ExcludeFocus(
-                                            child: IconButton(
-                                              tooltip:
-                                                  favorites.contains(radio.name)
-                                                      ? l.favoritesRemove
-                                                      : l.favoritesAdd,
-                                              icon: Icon(
-                                                favorites.contains(radio.name)
-                                                    ? Icons.favorite
-                                                    : Icons.favorite_border,
-                                                color: favorites
-                                                        .contains(radio.name)
-                                                    ? const Color(0xFFFF5252)
-                                                    : null,
-                                              ),
-                                              onPressed: () =>
-                                                  _toggleFavorite(radio),
-                                            ),
-                                          ),
-                                          IconButton(
-                                            icon: Icon(
-                                              stationName == radio.name &&
-                                                      isPlaying
-                                                  ? Icons.stop_circle_outlined
-                                                  : Icons.play_circle_outline,
-                                            ),
-                                            color: stationName == radio.name &&
-                                                    isPlaying
-                                                ? Theme.of(context)
-                                                    .colorScheme
-                                                    .primary
-                                                : Theme.of(context)
-                                                    .colorScheme
-                                                    .onSurfaceVariant,
-                                            onPressed: () =>
-                                                _toggleStation(radio),
-                                          ),
-                                        ],
-                                      ),
-                                onTap: () => _toggleStation(radio),
-                                onLongPress: () => _toggleFavorite(radio),
-                              ),
-                            ),
+                    final isTv = context.isTv;
+                    return CustomScrollView(
+                      slivers: [
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                          sliver: SliverToBoxAdapter(
+                            child: _Header(
+                              shownCount: shown.length,
+                              countries: countries,
+                              favoritesCount: favorites.length,
+                              onlyFavorites: onlyFavorites,
+                              selected: selected,
+                              onAll: () => setState(() {
+                                _country = null;
+                                _onlyFavorites = false;
+                              }),
+                              onFavorites: () =>
+                                  setState(() => _onlyFavorites = true),
+                              onCountry: (c) => setState(() {
+                                _country = c;
+                                _onlyFavorites = false;
+                              }),
                             ),
                           ),
-                        );
-                      },
+                        ),
+                        SliverPadding(
+                          padding: const EdgeInsets.all(16),
+                          sliver: SliverGrid(
+                            gridDelegate:
+                                radioGridDelegate(context, isTv: isTv),
+                            delegate: SliverChildBuilderDelegate(
+                              childCount: shown.length,
+                              (context, index) {
+                                final radio = shown[index];
+                                return RadioStationCard(
+                                  key: ValueKey(
+                                    radio.id.isEmpty ? radio.name : radio.id,
+                                  ),
+                                  autofocus: index == 0,
+                                  name: _displayName(radio.name),
+                                  subtitle: radio.group,
+                                  logoUrl: radio.logoUrl,
+                                  isPlaying:
+                                      stationName == radio.name && isPlaying,
+                                  isFavorite: favorites.contains(radio.name),
+                                  unavailable:
+                                      _unavailable.contains(radio.name),
+                                  onToggleStation: () => _toggleStation(radio),
+                                  onToggleFavorite: () =>
+                                      _toggleFavorite(radio),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                      ],
                     );
                   },
                 ),
@@ -361,5 +244,82 @@ class _RadioScreenState extends ConsumerState<RadioScreen> {
         }
       });
     }
+  }
+}
+
+/// En-tête de la grille : titre, nombre de stations et filtres (favoris,
+/// tous, pays).
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.shownCount,
+    required this.countries,
+    required this.favoritesCount,
+    required this.onlyFavorites,
+    required this.selected,
+    required this.onAll,
+    required this.onFavorites,
+    required this.onCountry,
+  });
+
+  final int shownCount;
+  final List<String> countries;
+  final int favoritesCount;
+  final bool onlyFavorites;
+  final String? selected;
+  final VoidCallback onAll;
+  final VoidCallback onFavorites;
+  final ValueChanged<String> onCountry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(
+          icon: Icons.graphic_eq,
+          title: l.radioStations,
+          subtitle: l.radioStationsCount(shownCount),
+        ),
+        if (countries.length > 1) ...[
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                if (favoritesCount > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      avatar: const Icon(Icons.favorite, size: 16),
+                      label: Text('${l.favorites} ($favoritesCount)'),
+                      selected: onlyFavorites,
+                      onSelected: (_) => onFavorites(),
+                    ),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(l.searchAllCategories),
+                    selected: selected == null && !onlyFavorites,
+                    onSelected: (_) => onAll(),
+                  ),
+                ),
+                for (final c in countries)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(c),
+                      selected: !onlyFavorites && selected == c,
+                      onSelected: (_) => onCountry(c),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 8),
+      ],
+    );
   }
 }

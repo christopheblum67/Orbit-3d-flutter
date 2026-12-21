@@ -41,7 +41,6 @@ class UserProfile {
   bool get isChild => profileType == ProfileType.child;
   bool get isExpert => profileType == ProfileType.expert;
   bool get hasPin => pinHash != null && pinHash!.trim().isNotEmpty;
-  bool get multiTvEnabled => settings['multiTvEnabled'] != false;
 
   /// Démarrage rapide (inactif par défaut) : actif, la mise à jour silencieuse
   /// (live, VOD, séries, EPG) attend 1 min après le lancement ; inactif, le

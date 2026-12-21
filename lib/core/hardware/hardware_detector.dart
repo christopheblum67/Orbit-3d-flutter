@@ -15,13 +15,6 @@ enum DeviceProfile {
         DeviceProfile.ultra => 'Ultra',
       };
 
-  /// Nombre maximal de flux simultanés en multi-vue (0 = désactivé).
-  int get maxMultiView => switch (this) {
-        DeviceProfile.eco => 0,
-        DeviceProfile.standard => 2,
-        DeviceProfile.ultra => 4,
-      };
-
   /// Les grilles 3D (EPG, effervescences) sont désactivées en Eco.
   bool get disable3D => this == DeviceProfile.eco;
 
@@ -61,16 +54,6 @@ class HardwareSpecs {
   final ConnectionKind connection;
   final DeviceProfile recommendedProfile;
   final String chipset;
-
-  bool get limitMultiView =>
-      isTv &&
-      (lowRam ||
-          (totalRamMb > 0 && totalRamMb < 3072) ||
-          chipset.toLowerCase().contains('realtek') ||
-          RegExp(r'\brtd\d', caseSensitive: false).hasMatch(chipset));
-
-  int safeMaxMultiView(DeviceProfile profile) =>
-      limitMultiView && profile.maxMultiView > 2 ? 2 : profile.maxMultiView;
 
   String get memoryLabel => totalRamMb > 0
       ? (totalRamMb >= 1024
