@@ -47,6 +47,34 @@ void main() {
     await directory.delete(recursive: true);
   });
 
+  test('la progression est limitée à quelques mises à jour par seconde',
+      () async {
+    // Plusieurs centaines de messages par seconde provoquaient autant
+    // d'écritures Hive et de reconstructions de la page Téléchargements.
+    final bytes = List<int>.generate(8 * 1024 * 1024, (i) => i % 251);
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server!.listen((request) async {
+      request.response.contentLength = bytes.length;
+      request.response.add(bytes);
+      await request.response.close();
+    });
+    var events = 0;
+    final subscription = manager.tasksStream.listen((_) => events++);
+    addTearDown(subscription.cancel);
+
+    final task = await manager.createTask(
+      mediaItemId: 'gros',
+      title: 'Gros film',
+      streamUrl: 'http://127.0.0.1:${server!.port}/gros',
+      contentType: 'vod',
+    );
+    await _waitUntil(() => task.status == DownloadStatus.completed);
+
+    expect(await File(task.localPath).length(), bytes.length);
+    expect(task.progress.bytesDownloaded, bytes.length);
+    expect(events, lessThan(20));
+  });
+
   test('une fiche enregistrée accompagne un vrai téléchargement après réouverture',
       () async {
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);

@@ -92,6 +92,11 @@ class TvFocus extends ConsumerStatefulWidget {
   /// Halo lumineux autour de la bordure de focus. À désactiver sur les tuiles
   /// transparentes : l'ombre y est peinte sous la tuile et forme un fond.
   final bool glow;
+
+  /// Agrandissement au focus. À réduire pour les éléments pleine largeur : à
+  /// ×1,10, une tuile de la largeur de l'écran déborde de ~5 % de chaque côté
+  /// et ses bords sont rognés.
+  final double focusScale;
   const TvFocus({
     super.key,
     required this.child,
@@ -105,6 +110,7 @@ class TvFocus extends ConsumerStatefulWidget {
     this.circular = false,
     this.fillFocusBackground = false,
     this.glow = true,
+    this.focusScale = 1.10,
   });
 
   @override
@@ -133,7 +139,7 @@ class _TvFocusState extends ConsumerState<TvFocus>
     );
     // Agrandissement ~20 % au focus pour signaler clairement la section
     // courante (icône) tout en réduisant le halo lumineux autour.
-    _scaleAnimation = Tween<double>(begin: 1.0, end: 1.10).animate(
+    _scaleAnimation = Tween<double>(begin: 1.0, end: widget.focusScale).animate(
       CurvedAnimation(parent: _scaleController, curve: Curves.easeOut),
     );
     try {

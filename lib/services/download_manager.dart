@@ -941,6 +941,7 @@ Future<void> _runDownload(
     ),);
 
     final stopwatch = Stopwatch()..start();
+    int? lastReportMs;
     final head = <int>[];
     await for (final chunk in response) {
       if (stopped() != null) break;
@@ -956,6 +957,14 @@ Future<void> _runDownload(
       await output.writeFrom(chunk);
       bytesDownloaded += chunk.length;
       final elapsed = stopwatch.elapsedMilliseconds;
+      // Un message par bloc (plusieurs centaines par seconde) provoquait, côté
+      // interface, une écriture Hive et une reconstruction complète de la page
+      // Téléchargements à chaque fois : la TV saturait et la progression
+      // semblait figée. Le compte d'octets final est de toute façon envoyé à
+      // la fin, et la reprise lit la taille du fichier.
+      final lastMs = lastReportMs;
+      if (lastMs != null && elapsed - lastMs < _progressIntervalMs) continue;
+      lastReportMs = elapsed;
       final speed =
           elapsed > 0 ? (bytesDownloaded - start) * 1000 / elapsed : 0.0;
       final remaining = speed > 0 && totalBytes > bytesDownloaded
@@ -1025,6 +1034,9 @@ Future<void> _runDownload(
 /// Nombre d'octets à inspecter au début d'un téléchargement pour détecter un
 /// manifest HLS/DASH et refuser la tâche avec un message explicite.
 const int _manifestHeadLimit = 16;
+
+/// Intervalle minimal entre deux messages de progression d'un téléchargement.
+const int _progressIntervalMs = 500;
 
 /// Détecte une playlist HLS/DASH (m3u8/mpd) depuis ses premiers octets.
 bool _isPlaylistManifest(List<int> bytes) {

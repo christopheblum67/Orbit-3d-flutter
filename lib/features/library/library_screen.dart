@@ -129,11 +129,15 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
           // Texte seul : les icônes n'apportaient rien ici et mangeaient la
           // hauteur d'une barre déjà en concurrence avec les puces de type.
           tabs: [
-            Tab(text: _withCount(l.favorites, favorites.length)),
             Tab(
-              text: _withCount(
-                l.downloads,
-                dlCounts.values.fold(0, (a, b) => a + b),
+              child: _TabLabel(_withCount(l.favorites, favorites.length)),
+            ),
+            Tab(
+              child: _TabLabel(
+                _withCount(
+                  l.downloads,
+                  dlCounts.values.fold(0, (a, b) => a + b),
+                ),
               ),
             ),
           ],
@@ -219,4 +223,35 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
 
   static String _withCount(String label, int count) =>
       count > 0 ? '$label ($count)' : label;
+}
+
+/// Libellé d'onglet avec un repère de focus visible à la télécommande.
+///
+/// Le `TabBar` n'affichait pour le focus qu'une très faible surbrillance, à
+/// peine visible sur fond sombre : sur TV, rien n'indiquait que l'onglet
+/// « Téléchargements » était atteint, ni lequel des deux était sélectionné.
+/// `Focus.maybeOf` désigne ici le nœud de l'`InkWell` du `Tab`.
+class _TabLabel extends StatelessWidget {
+  const _TabLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final focused = Focus.maybeOf(context)?.hasFocus ?? false;
+    final scheme = Theme.of(context).colorScheme;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 120),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        color: focused ? scheme.primary.withValues(alpha: 0.22) : null,
+        border: Border.all(
+          color: focused ? scheme.primary : Colors.transparent,
+          width: 2,
+        ),
+      ),
+      child: Text(text),
+    );
+  }
 }

@@ -84,6 +84,29 @@ void main() {
     expect(find.byIcon(Icons.delete_sweep), findsNothing);
   });
 
+  testWidgets('un onglet atteint à la télécommande est visiblement actif',
+      (tester) async {
+    await tester.pumpWidget(wrap(const LibraryScreen()));
+    await tester.pumpAndSettle();
+
+    final label = find.text('Téléchargements');
+    BoxDecoration decoration() => tester
+        .widget<AnimatedContainer>(
+          find.ancestor(of: label, matching: find.byType(AnimatedContainer)),
+        )
+        .decoration! as BoxDecoration;
+    final primary = Theme.of(tester.element(label)).colorScheme.primary;
+
+    expect(decoration().border!.top.color, Colors.transparent);
+
+    // Le focus du `Tab` est celui de son `InkWell`, atteint par le D-pad.
+    Focus.of(tester.element(label)).requestFocus();
+    await tester.pumpAndSettle();
+
+    expect(decoration().border!.top.color, primary);
+    expect(decoration().color, isNotNull);
+  });
+
   test('le tri des téléchargements est stable et lisible', () {
     // Un téléchargement en cours doit passer avant un échec : l'utilisateur
     // regarde d'abord ce qui travaille.

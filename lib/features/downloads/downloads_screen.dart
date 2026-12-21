@@ -154,6 +154,7 @@ class DownloadList extends ConsumerWidget {
                 final task = active[index];
                 return TvFocus(
                   autofocus: index == 0,
+                  focusScale: 1.02,
                   onActivate: () => openDownloadedContent(context, task),
                   child: DownloadTile(
                     task: task,
@@ -403,6 +404,11 @@ class DownloadTile extends ConsumerWidget {
               _ProgressBar(
                 progress: task.progress,
                 isPaused: task.status == DownloadStatus.paused,
+                // Taille inconnue (réponse sans Content-Length) ou préparation :
+                // une barre à 0 % ressemble à un téléchargement à l'arrêt.
+                indeterminate: (task.status == DownloadStatus.downloading ||
+                        task.status == DownloadStatus.preparing) &&
+                    task.progress.totalBytes <= 0,
               ),
               const SizedBox(height: 8),
               Row(
@@ -623,10 +629,15 @@ class _ActionButtons extends StatelessWidget {
 
 /// Barre de progression animée.
 class _ProgressBar extends StatelessWidget {
-  const _ProgressBar({required this.progress, this.isPaused = false});
+  const _ProgressBar({
+    required this.progress,
+    this.isPaused = false,
+    this.indeterminate = false,
+  });
 
   final DownloadProgress progress;
   final bool isPaused;
+  final bool indeterminate;
 
   @override
   Widget build(BuildContext context) {
@@ -637,7 +648,7 @@ class _ProgressBar extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         LinearProgressIndicator(
-          value: fraction,
+          value: indeterminate ? null : fraction,
           backgroundColor: scheme.surfaceContainerHighest,
           valueColor: AlwaysStoppedAnimation<Color>(
             fraction >= 1.0
@@ -651,7 +662,9 @@ class _ProgressBar extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          '${(fraction * 100).toStringAsFixed(1)}% • ${_formatBytes(progress.bytesDownloaded)} / ${_formatBytes(progress.totalBytes)}',
+          indeterminate
+              ? _formatBytes(progress.bytesDownloaded)
+              : '${(fraction * 100).toStringAsFixed(1)}% • ${_formatBytes(progress.bytesDownloaded)} / ${_formatBytes(progress.totalBytes)}',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
