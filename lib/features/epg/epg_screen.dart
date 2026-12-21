@@ -38,6 +38,15 @@ part 'epg_screen_bars.dart';
 part 'epg_screen_grid_wrapper.dart';
 part 'epg_screen_category_bar.dart';
 
+/// Le guide a besoin de toute la dalle (grille + 4 barres d'information) : on
+/// n'y garde qu'une marge d'overscan réduite, sans retrait sous la barre
+/// d'application, au lieu des 48/27 dp standard (96 px par côté en 1080p).
+const EdgeInsets _epgOverscanInsets = EdgeInsets.fromLTRB(16, 0, 16, 8);
+
+/// Barre d'application compacte (56 dp par défaut) : le titre tient sur une
+/// ligne et le bouton d'actualisation garde une cible tactile de 48 dp.
+const double _epgToolbarHeight = 48;
+
 /// Guide TV (EPG) : affiche la Grille EPG seule.
 ///
 /// Les vues lourdes (Orbite 3D) et annexes (Favoris, Recherche) ont été
@@ -174,6 +183,7 @@ class _EpgScreenState extends ConsumerState<EpgScreen> {
     final l = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: _epgToolbarHeight,
         leading: context.canPop()
             ? IconButton(
                 icon: const Icon(Icons.arrow_back_rounded),
@@ -196,7 +206,10 @@ class _EpgScreenState extends ConsumerState<EpgScreen> {
           ),
         ],
       ),
-      body: TvSafeArea(child: _buildGrid2DTab()),
+      body: TvSafeArea(
+        minimum: _epgOverscanInsets,
+        child: _buildGrid2DTab(),
+      ),
     );
   }
 

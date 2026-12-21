@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:orbit_3d_flutter/features/epg/epg_screen.dart';
+import 'package:orbit_3d_flutter/core/utils/device_info.dart';
+import 'package:orbit_3d_flutter/providers/tv_mode_provider.dart';
 import 'package:orbit_3d_flutter/features/epg/widgets/catch_up_screen.dart';
 import 'package:orbit_3d_flutter/features/epg/widgets/epg_grid_2d_view.dart';
 import 'package:orbit_3d_flutter/features/player/player_route_data.dart';
@@ -89,11 +91,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  Future<void> open(WidgetTester tester) async {
+  Future<void> open(WidgetTester tester, {bool tv = false}) async {
     tester.view.physicalSize = const Size(1920, 1080);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    final tvController = TvModeController();
+    addTearDown(tvController.dispose);
+    if (tv) {
+      await tvController.updateFromDetection(
+        const DeviceDetectionResult(
+          deviceType: DeviceType.tv,
+          isTv: true,
+          confidence: 1,
+        ),
+      );
+      tvController.enable();
+    }
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const EpgScreen()),
       GoRoute(
@@ -108,6 +122,7 @@ void main() {
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
+        tvModeControllerProvider.overrideWithValue(tvController),
         liveChannelsProvider.overrideWith((ref) async => [channel]),
         activeSubscriptionProvider.overrideWith((ref) => sub),
         apiServiceProvider.overrideWith((ref) => _Api()),
@@ -158,6 +173,16 @@ void main() {
     ),);
     await tester.pumpAndSettle();
     expect(find.widgetWithText(ChoiceChip, 'Jan 2'), findsOneWidget);
+  });
+
+  testWidgets('sur TV, la grille occupe presque toute la dalle (marge réduite)',
+      (tester) async {
+    await open(tester, tv: true);
+    final grid = tester.getRect(find.byType(EpgGrid2DView));
+    expect(grid.left, 16);
+    expect(grid.right, 1920 - 16);
+    expect(grid.bottom, 1080 - 8);
+    expect(tester.getRect(find.byType(AppBar)).height, 48);
   });
 
   testWidgets('program sheet opens live player with typed data',
