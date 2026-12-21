@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:orbit_3d_flutter/core/utils/app_log.dart';
 import 'package:orbit_3d_flutter/core/widgets/widgets.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_cached_image.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
@@ -110,6 +111,9 @@ int downloadStatusOrder(DownloadStatus status) {
   }
 }
 
+/// Téléchargements masqués déjà journalisés (une ligne par tâche et raison).
+final Set<String> _loggedHidden = <String>{};
+
 /// Liste de téléchargements, filtrable par l'appelant.
 ///
 /// Extraite de l'écran pour être réutilisée telle quelle par « Mes contenus » :
@@ -126,7 +130,20 @@ class DownloadList extends ConsumerWidget {
     final manager = DownloadManager();
     final filter = ref.watch(contentFilterProvider);
     final categories = ref.watch(vodCategoryFilterProvider);
-    final sorted = tasks.where((task) => isDownloadVisible(task, filter, categories)).toList()
+    final visibleTasks = <DownloadTask>[];
+    for (final task in tasks) {
+      final reason = downloadHiddenReason(task, filter, categories);
+      if (reason == null) {
+        visibleTasks.add(task);
+      } else if (_loggedHidden.add('${task.id}|$reason')) {
+        logDiag(
+          'DOWNLOADS hidden id=${task.id} type=${task.contentType} '
+          'reason=$reason snapshot=${task.metadataSnapshot != null}',
+        );
+      }
+    }
+    final hiddenCount = tasks.length - visibleTasks.length;
+    final sorted = visibleTasks
       ..sort((a, b) {
         final byStatus = downloadStatusOrder(a.status)
             .compareTo(downloadStatusOrder(b.status));
@@ -141,6 +158,20 @@ class DownloadList extends ConsumerWidget {
       policy: OrderedTraversalPolicy(),
       child: CustomScrollView(
         cacheExtent: 500, slivers: [
+          if (hiddenCount > 0)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: Text(
+                  AppLocalizations.of(context)
+                      .downloadsHiddenByFilters(hiddenCount),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                ),
+              ),
+            ),
           SliverPadding(
             padding: EdgeInsets.fromLTRB(
               16,

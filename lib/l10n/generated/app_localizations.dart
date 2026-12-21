@@ -5590,6 +5590,12 @@ abstract class AppLocalizations {
   /// **'Aucun téléchargement'**
   String get noDownloads;
 
+  /// No description provided for @downloadsHiddenByFilters.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} téléchargement(s) masqué(s) par le contrôle parental ou les catégories masquées.'**
+  String downloadsHiddenByFilters(int count);
+
   /// No description provided for @noEpisodes.
   ///
   /// In fr, this message translates to:

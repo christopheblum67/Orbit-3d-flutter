@@ -809,6 +809,14 @@
     "noChannelsAvailable":  "Nessun canale disponibile",
     "noChromecastDeviceFound":  "Nessun dispositivo Chromecast trovato.",
     "noDownloads":  "Nessun download",
+    "downloadsHiddenByFilters":  "{count} download nascosto/i dal controllo parentale o dalle categorie nascoste.",
+    "@downloadsHiddenByFilters":  {
+                                      "placeholders":  {
+                                                           "count":  {
+                                                                         "type":  "int"
+                                                                     }
+                                                       }
+                                  },
     "noEpisodes":  "Nessun episodio",
     "noFavoriteChannels":  "Nessun canale preferito",
     "noFavoriteMovies":  "Nessun film preferito",

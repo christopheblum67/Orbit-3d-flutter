@@ -809,6 +809,14 @@
     "noChannelsAvailable":  "لا توجد قنوات متاحة",
     "noChromecastDeviceFound":  "لم يتم العثور على جهاز Chromecast.",
     "noDownloads":  "لا توجد تنزيلات",
+    "downloadsHiddenByFilters":  "{count} تنزيل مخفي بسبب الرقابة الأبوية أو الفئات المخفية.",
+    "@downloadsHiddenByFilters":  {
+                                      "placeholders":  {
+                                                           "count":  {
+                                                                         "type":  "int"
+                                                                     }
+                                                       }
+                                  },
     "noEpisodes":  "لا توجد حلقات",
     "noFavoriteChannels":  "لا توجد قنوات مفضلة",
     "noFavoriteMovies":  "لا توجد أفلام مفضلة",

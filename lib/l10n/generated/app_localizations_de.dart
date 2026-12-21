@@ -3214,6 +3214,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get noDownloads => 'Keine Downloads';
 
   @override
+  String downloadsHiddenByFilters(int count) {
+    return '$count Download(s) durch Jugendschutz oder ausgeblendete Kategorien verborgen.';
+  }
+
+  @override
   String get noEpisodes => 'Keine Episoden';
 
   @override

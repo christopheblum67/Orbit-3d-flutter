@@ -420,6 +420,14 @@ void main() {
     expect(find.text('Autorisé'), findsOneWidget);
     expect(find.text('Masqué'), findsNothing);
     expect(find.text('Ancien'), findsNothing);
+    // Les éléments masqués sont annoncés, pas passés sous silence.
+    expect(
+      find.text(
+        '2 téléchargement(s) masqué(s) par le contrôle parental ou les '
+        'catégories masquées.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('downloaded episode opens its saved fiche and local player',

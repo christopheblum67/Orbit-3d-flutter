@@ -809,6 +809,14 @@
     "noChannelsAvailable":  "Keine Sender verfügbar",
     "noChromecastDeviceFound":  "Kein Chromecast-Gerät gefunden.",
     "noDownloads":  "Keine Downloads",
+    "downloadsHiddenByFilters":  "{count} Download(s) durch Jugendschutz oder ausgeblendete Kategorien verborgen.",
+    "@downloadsHiddenByFilters":  {
+                                      "placeholders":  {
+                                                           "count":  {
+                                                                         "type":  "int"
+                                                                     }
+                                                       }
+                                  },
     "noEpisodes":  "Keine Episoden",
     "noFavoriteChannels":  "Keine Lieblingssender",
     "noFavoriteMovies":  "Keine Lieblingsfilme",

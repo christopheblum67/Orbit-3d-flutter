@@ -3213,6 +3213,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get noDownloads => 'Aucun téléchargement';
 
   @override
+  String downloadsHiddenByFilters(int count) {
+    return '$count téléchargement(s) masqué(s) par le contrôle parental ou les catégories masquées.';
+  }
+
+  @override
   String get noEpisodes => 'Aucun épisode';
 
   @override

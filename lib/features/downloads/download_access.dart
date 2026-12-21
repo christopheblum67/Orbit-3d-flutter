@@ -38,7 +38,15 @@ DownloadSnapshot? readDownloadSnapshot(DownloadTask task) {
   }
 }
 
-bool isDownloadVisible(
+/// Raison pour laquelle un téléchargement n'est pas affiché, ou `null` s'il
+/// l'est.
+///
+/// Règle volontaire : sans fiche complète, on ne peut pas prouver qu'un
+/// téléchargement n'appartient pas à une catégorie masquée ni à un contenu
+/// classé adulte/violent. Il est donc masqué dès qu'un de ces filtres est actif
+/// (`unverifiable`). La liste affiche le nombre d'éléments masqués plutôt que
+/// de rester vide sous un onglet annonçant « Téléchargements (2) ».
+String? downloadHiddenReason(
   DownloadTask task,
   ContentFilter filter,
   VodCategoryFilter categories,
@@ -46,32 +54,44 @@ bool isDownloadVisible(
   if (filter.hiddenContentIds.contains(task.mediaItemId) ||
       (task.seriesId != null &&
           filter.hiddenContentIds.contains(task.seriesId))) {
-    return false;
+    return 'contentId';
   }
   final snapshot = readDownloadSnapshot(task);
   if (snapshot is DownloadMovieSnapshot) {
-    return !categories.isVodHidden(snapshot.movie.categoryId) &&
-        (filter.isPermissive || !snapshot.movie.isCatalogSummary) &&
-        !filter.isHiddenMovie(snapshot.movie);
+    if (categories.isVodHidden(snapshot.movie.categoryId)) return 'category';
+    if (!filter.isPermissive && snapshot.movie.isCatalogSummary) {
+      return 'unverifiable';
+    }
+    return filter.isHiddenMovie(snapshot.movie) ? 'parental' : null;
   }
   if (snapshot is DownloadEpisodeSnapshot) {
     final source = snapshot.catalogSeries;
     if (source == null) {
-      return filter.isPermissive && categories.hiddenSeriesCategoryIds.isEmpty;
+      return filter.isPermissive && categories.hiddenSeriesCategoryIds.isEmpty
+          ? null
+          : 'unverifiable';
     }
-    return !categories.isSeriesHidden(source.categoryId) &&
-        !filter.isHiddenSeries(source);
+    if (categories.isSeriesHidden(source.categoryId)) return 'category';
+    return filter.isHiddenSeries(source) ? 'parental' : null;
   }
   final hiddenCategories = task.contentType == 'series'
       ? categories.hiddenSeriesCategoryIds
       : categories.hiddenVodCategoryIds;
-  return hiddenCategories.isEmpty &&
+  final visible = hiddenCategories.isEmpty &&
       !filter.hideAdultContent &&
       !filter.hideViolentContent &&
       (task.contentType != 'series' ||
           task.seriesId != null ||
           filter.hiddenContentIds.isEmpty);
+  return visible ? null : 'unverifiable';
 }
+
+bool isDownloadVisible(
+  DownloadTask task,
+  ContentFilter filter,
+  VodCategoryFilter categories,
+) =>
+    downloadHiddenReason(task, filter, categories) == null;
 
 bool canOpenDownloadedContent(BuildContext context, DownloadTask task) {
   final container = ProviderScope.containerOf(context, listen: false);

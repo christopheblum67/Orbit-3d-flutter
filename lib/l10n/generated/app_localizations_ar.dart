@@ -3109,6 +3109,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noDownloads => 'لا توجد تنزيلات';
 
   @override
+  String downloadsHiddenByFilters(int count) {
+    return '$count تنزيل مخفي بسبب الرقابة الأبوية أو الفئات المخفية.';
+  }
+
+  @override
   String get noEpisodes => 'لا توجد حلقات';
 
   @override
