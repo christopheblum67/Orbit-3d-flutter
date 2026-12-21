@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
@@ -12,6 +13,7 @@ import 'package:orbit_3d_flutter/models/series_compact.dart';
 import 'package:orbit_3d_flutter/providers/content_filter_provider.dart';
 import 'package:orbit_3d_flutter/services/catalog_item_codec.dart';
 import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
 part 'catalog_db_filters.dart';
@@ -916,7 +918,86 @@ class CatalogDb {
     }
   }
 
+  /// Génération courante du catalogue d'un abonnement : change à chaque
+  /// réécriture, donc sert de version aux résultats de comptage mémorisés.
+  Future<String?> _generationKey(
+    Database db,
+    CatalogKind kind,
+    String subKey,
+  ) async {
+    try {
+      final rows = await db.rawQuery(
+        'SELECT COALESCE(data_key, sub_key) AS k FROM meta '
+        'WHERE kind = ? AND sub_key = ?',
+        [kind.index, subKey],
+      );
+      return rows.isEmpty ? null : rows.first['k'] as String?;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Clé de mémorisation d'un comptage : génération du catalogue + filtre.
+  String _countCacheKey(
+    String type,
+    CatalogKind kind,
+    String generation,
+    CatalogFilter f,
+  ) {
+    List<String> sorted(Iterable<String>? values) =>
+        (values?.toList() ?? <String>[])..sort();
+    final digest = sha1.convert(
+      utf8.encode(
+        [
+          _testPath ?? '',
+          f.categoryId,
+          sorted(f.hiddenCategories).join(','),
+          f.onlyIds == null ? '-' : sorted(f.onlyIds).join(','),
+          f.query,
+          sorted(f.hiddenContentIds).join(','),
+          f.hideAdultContent,
+          f.hideViolentContent,
+        ].join('\u0001'),
+      ),
+    );
+    return '$type|${kind.index}|$generation|$digest';
+  }
+
+  static const String _countCachePrefix = 'catalog_counts:';
+  static const int _countCacheEntries = 12;
+
+  Future<String?> _readCountCache(String key) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString('$_countCachePrefix$key');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _writeCountCache(String key, String value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      const indexKey = '${_countCachePrefix}index';
+      final index = prefs.getStringList(indexKey) ?? <String>[];
+      index
+        ..remove(key)
+        ..add(key);
+      while (index.length > _countCacheEntries) {
+        await prefs.remove('$_countCachePrefix${index.removeAt(0)}');
+      }
+      await prefs.setString('$_countCachePrefix$key', value);
+      await prefs.setStringList(indexKey, index);
+    } catch (_) {
+      // Mémorisation facultative : le prochain appel recalculera.
+    }
+  }
+
   /// Nombre d'éléments correspondant au filtre.
+  ///
+  /// Mémorisé par génération du catalogue et par filtre : le comptage parcourt
+  /// le catalogue (jusqu'à 5 s sur la TV) sur l'unique thread SQLite natif,
+  /// dont dépend aussi le cache d'images — les jaquettes attendaient sa fin.
   Future<int> count(
     CatalogKind kind,
     String subKey, {
@@ -925,8 +1006,16 @@ class CatalogDb {
     final db = await _db();
     if (db == null) return 0;
     try {
+      final generation = await _generationKey(db, kind, subKey);
+      final cacheKey = generation == null
+          ? null
+          : _countCacheKey('count', kind, generation, filter);
+      if (cacheKey != null) {
+        final cached = int.tryParse(await _readCountCache(cacheKey) ?? '');
+        if (cached != null) return cached;
+      }
       final q = _where(kind, subKey, filter);
-      return Sqflite.firstIntValue(
+      final result = Sqflite.firstIntValue(
             await _timed(
               'count:${kind.name}:ids=${filter.onlyIds?.length}',
               () => db.rawQuery(
@@ -936,6 +1025,8 @@ class CatalogDb {
             ),
           ) ??
           0;
+      if (cacheKey != null) unawaited(_writeCountCache(cacheKey, '$result'));
+      return result;
     } catch (_) {
       return 0;
     }
@@ -961,7 +1052,8 @@ class CatalogDb {
     }
   }
 
-  /// Effectifs par catégorie (hors catégories masquées).
+  /// Effectifs par catégorie (hors catégories masquées), mémorisés par
+  /// génération du catalogue et par filtre (voir [count]).
   Future<Map<String, int>> categoryCounts(
     CatalogKind kind,
     String subKey, {
@@ -972,6 +1064,23 @@ class CatalogDb {
     if (db == null) return const {};
     try {
       final active = filter ?? CatalogFilter(hiddenCategories: hiddenCategories);
+      final generation = await _generationKey(db, kind, subKey);
+      final cacheKey = generation == null
+          ? null
+          : _countCacheKey('categories', kind, generation, active);
+      if (cacheKey != null) {
+        final cached = await _readCountCache(cacheKey);
+        if (cached != null) {
+          try {
+            final decoded = jsonDecode(cached) as Map<String, dynamic>;
+            return {
+              for (final e in decoded.entries) e.key: (e.value as num).toInt(),
+            };
+          } catch (_) {
+            // Entrée illisible : on recalcule.
+          }
+        }
+      }
       // Les catégories masquées sont retirées ensuite, en Dart : un NOT IN de
       // ~100 identifiants ajouté au GROUP BY coûtait 5,1 s sur la TV (107
       // catégories masquées mesurées), et empêche de se contenter d'un index.
@@ -995,13 +1104,21 @@ class CatalogDb {
         'categoryCounts:${kind.name}:hid=${hidden.length}',
         () => db.rawQuery(sql, q.args),
       );
-      return {
+      final result = {
         for (final r in rows)
           if ((r['category_id'] as String).isNotEmpty &&
               !hidden.contains(r['category_id']))
             r['category_id'] as String: _asInt(r['c']),
       };
-    } catch (_) {
+      if (cacheKey != null) {
+        unawaited(_writeCountCache(cacheKey, jsonEncode(result)));
+      }
+      return result;
+    } catch (error) {
+      LoggerService.instance.error(
+        'CatalogDb : comptage par catégorie impossible ($error)',
+        tag: 'db',
+      );
       return const {};
     }
   }

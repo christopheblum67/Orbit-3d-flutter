@@ -10,6 +10,7 @@ import 'package:orbit_3d_flutter/models/cast.dart';
 import 'package:orbit_3d_flutter/models/series.dart';
 import 'package:orbit_3d_flutter/providers/content_filter_provider.dart';
 import 'package:orbit_3d_flutter/services/catalog_db.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 Movie _movie(
@@ -92,6 +93,43 @@ void main() {
     expect(await db.isCurrent(CatalogKind.vod, sub, 'sig1'), isTrue);
     expect(await db.isCurrent(CatalogKind.vod, sub, 'autre'), isFalse);
     expect(await db.count(CatalogKind.vod, sub), 3);
+  });
+
+  group('comptages mémorisés', () {
+    // Un comptage parcourt le catalogue (jusqu'à 5 s sur la TV) sur l'unique
+    // thread SQLite natif, que partage le cache d'images : il n'est recalculé
+    // qu'après une réécriture du catalogue ou un changement de filtre.
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    test('ne sont recalculés que pour une nouvelle génération', () async {
+      final counts = await db.categoryCounts(CatalogKind.vod, sub);
+      expect(counts, {'c1': 2, 'c2': 1});
+      expect(await db.count(CatalogKind.vod, sub), 3);
+
+      // Ligne retirée à l'insu de la génération : seul un recalcul le verrait.
+      final raw = await databaseFactory.openDatabase(
+        '${dir.path}\\t.db',
+        options: OpenDatabaseOptions(singleInstance: false),
+      );
+      await raw.delete('items', where: 'id = ?', whereArgs: ['1']);
+      await raw.close();
+      expect(await db.categoryCounts(CatalogKind.vod, sub), counts);
+      expect(await db.count(CatalogKind.vod, sub), 3);
+
+      // Un autre filtre n'hérite pas du résultat mémorisé.
+      expect(
+        await db.categoryCounts(
+          CatalogKind.vod,
+          sub,
+          hiddenCategories: {'c2'},
+        ),
+        {'c1': 1},
+      );
+
+      await db.replaceMovies(sub, 'sig2', [_movie('9', 'Zulu')]);
+      expect(await db.categoryCounts(CatalogKind.vod, sub), {'c1': 1});
+      expect(await db.count(CatalogKind.vod, sub), 1);
+    });
   });
 
   group('index des pages', () {
