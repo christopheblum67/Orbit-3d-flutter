@@ -14,8 +14,9 @@ SliverGridDelegate radioGridDelegate(
 }) {
   final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
   return SliverGridDelegateWithMaxCrossAxisExtent(
-    maxCrossAxisExtent: isTv ? 300 : 240,
-    mainAxisExtent: (isTv ? 148 : 136) * textScale.clamp(1.0, 1.6),
+    // 4 colonnes sur TV (960 dp de large), 2 sur téléphone.
+    maxCrossAxisExtent: isTv ? 232 : 240,
+    mainAxisExtent: 136 * textScale.clamp(1.0, 1.6),
     crossAxisSpacing: isTv ? 20 : 12,
     mainAxisSpacing: isTv ? 20 : 12,
   );

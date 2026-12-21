@@ -121,10 +121,10 @@ void main() {
     );
     final chip = tester.widget<Chip>(find.widgetWithText(Chip, 'espace'));
     expect(chip.shape, isA<StadiumBorder>());
-    expect(chip.labelStyle?.fontSize, lessThanOrEqualTo(12));
+    expect(chip.labelStyle?.fontSize, lessThanOrEqualTo(10));
     expect(
       tester.getSize(find.widgetWithText(Chip, 'espace')).height,
-      lessThanOrEqualTo(26),
+      lessThanOrEqualTo(22),
     );
   });
 
@@ -146,6 +146,24 @@ void main() {
           tester.getTopLeft(find.widgetWithText(Chip, 'espace')).dy;
       expect(tester.getBottomLeft(favorite).dy, lessThanOrEqualTo(chipTop));
       expect(tester.getBottomLeft(download).dy, lessThanOrEqualTo(chipTop));
+
+      // Titre à gauche, favori et téléchargement alignés à droite, sur la
+      // même ligne.
+      final title = find.text('Mots-clés');
+      expect(title, findsOneWidget);
+      expect(
+        (tester.getCenter(title).dy - tester.getCenter(favorite).dy).abs(),
+        lessThan(8),
+      );
+      final panel = find.byType(KeywordsPanel);
+      expect(
+        tester.getTopLeft(favorite).dx,
+        greaterThan(tester.getTopLeft(title).dx + 40),
+      );
+      expect(
+        tester.getTopRight(download).dx,
+        closeTo(tester.getTopRight(panel).dx, 1),
+      );
     });
   }
 

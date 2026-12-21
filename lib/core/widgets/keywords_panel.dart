@@ -19,7 +19,7 @@ List<String> keywordPanelItems(
 
 /// Bloc « Mots-clés » / « Genres » : titre + puces à largeur naturelle qui se
 /// répartissent en grille sur la largeur disponible. [actions] (favori,
-/// téléchargement…) est posé au-dessus du titre.
+/// téléchargement…) est aligné à droite, sur la même ligne que le titre.
 class KeywordsPanel extends StatelessWidget {
   const KeywordsPanel({
     super.key,
@@ -39,15 +39,43 @@ class KeywordsPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (actions != null) ...[
-          actions!,
-          if (items.isNotEmpty) const SizedBox(height: 8),
-        ],
-        if (items.isNotEmpty) ...[
-          Text(
-            title,
-            style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+        if (items.isNotEmpty || actions != null)
+          Row(
+            children: [
+              Expanded(
+                child: items.isEmpty
+                    ? const SizedBox.shrink()
+                    : Text(
+                        title,
+                        style: textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+              ),
+              if (actions != null)
+                // Les icônes (favori, téléchargement) sont des IconButton nus :
+                // sans cadre dessiné, le focus D-pad y était invisible sur fond
+                // noir.
+                IconButtonTheme(
+                  data: IconButtonThemeData(
+                    style: ButtonStyle(
+                      shape: const WidgetStatePropertyAll(CircleBorder()),
+                      side: WidgetStateProperty.resolveWith(
+                        (states) => states.contains(WidgetState.focused)
+                            ? BorderSide(color: scheme.primary, width: 3)
+                            : null,
+                      ),
+                      backgroundColor: WidgetStateProperty.resolveWith(
+                        (states) => states.contains(WidgetState.focused)
+                            ? scheme.primary.withValues(alpha: 0.18)
+                            : null,
+                      ),
+                    ),
+                  ),
+                  child: actions!,
+                ),
+            ],
           ),
+        if (items.isNotEmpty) ...[
           const SizedBox(height: 8),
           Wrap(
             spacing: 6,
@@ -55,12 +83,12 @@ class KeywordsPanel extends StatelessWidget {
             children: [
               for (final kw in items)
                 SizedBox(
-                  height: 26,
+                  height: 22,
                   child: Chip(
                     label:
                         Text(kw, maxLines: 1, overflow: TextOverflow.ellipsis),
                     labelStyle: textTheme.labelMedium?.copyWith(
-                      fontSize: 12,
+                      fontSize: 10,
                       color: scheme.onSurfaceVariant,
                     ),
                     backgroundColor: scheme.surfaceContainerHighest,
@@ -71,7 +99,7 @@ class KeywordsPanel extends StatelessWidget {
                     visualDensity: VisualDensity.compact,
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     padding: EdgeInsets.zero,
-                    labelPadding: const EdgeInsets.symmetric(horizontal: 10),
+                    labelPadding: const EdgeInsets.symmetric(horizontal: 8),
                   ),
                 ),
             ],
