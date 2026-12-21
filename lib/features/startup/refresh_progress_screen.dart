@@ -35,12 +35,15 @@ Future<bool?> showRefreshProgress(BuildContext context) async {
 // Les séries (≈ 14 000 titres) passent avant les films (≈ 100 000) : l'écriture
 // des films en base dure plusieurs minutes et retient le verrou de traitement
 // des catalogues, la mise à jour des séries attendait derrière.
+//
+// Le Replay n'en fait pas partie : comme au démarrage, il se charge à la
+// demande quand on ouvre une chaîne (≈ 196 s sur la TV, mesurés, pour un écran
+// que presque personne n'ouvre). Son cache est seulement invalidé ci-dessous.
 const _refreshSteps = {
   StartupStep.live,
   StartupStep.series,
   StartupStep.movies,
   StartupStep.radio,
-  StartupStep.replay,
   StartupStep.epg,
 };
 
@@ -77,7 +80,7 @@ class _CatalogRefreshLease {
   }
 }
 
-/// Régénère les six sources sans aucune fenêtre : utilisé au lancement quand
+/// Régénère les cinq sources sans aucune fenêtre : utilisé au lancement quand
 /// les données sont périmées. Rend `true` si au moins une source a répondu.
 ///
 /// Un appel pendant qu'une mise à jour silencieuse est déjà en cours rejoint
@@ -170,7 +173,7 @@ Future<int> _performCatalogRefresh({
         StartupStep.movies => await ref.read(moviesProvider.future),
         StartupStep.series => await ref.read(seriesProvider.future),
         StartupStep.radio => await ref.read(radioChannelsProvider.future),
-        StartupStep.replay => await ref.read(replaysProvider.future),
+        StartupStep.replay => const [],
         StartupStep.epg => await _refreshEpg(ref, isMounted),
         StartupStep.ai => const [],
       };

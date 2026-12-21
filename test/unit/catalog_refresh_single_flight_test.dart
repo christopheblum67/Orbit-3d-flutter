@@ -64,7 +64,10 @@ void main() {
         return <Movie>[];
       }),
       radioChannelsProvider.overrideWith((ref) async => []),
-      replaysProvider.overrideWith((ref) async => []),
+      replaysProvider.overrideWith((ref) async {
+        order.add('replay');
+        return [];
+      }),
       epgDataCacheProvider.overrideWithValue(_EmptyEpgCache()),
     ],);
     addTearDown(container.dispose);
@@ -82,6 +85,7 @@ void main() {
     );
 
     expect(responded, isTrue);
+    // Le Replay se charge à la demande : jamais pendant une mise à jour.
     expect(order, ['live', 'series', 'movies']);
     expect(container.read(lastRefreshTimestampProvider), isNotNull);
     final status = container.read(refreshStatusProvider);
