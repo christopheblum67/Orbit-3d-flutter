@@ -1608,21 +1608,47 @@ class CatalogDb {
     if (db == null) return const [];
     final stopwatch = kDebugMode ? (Stopwatch()..start()) : null;
     try {
-      final query =
-          _pageQuery(kind, subKey, filter, sort, limit, offset, after);
-      unawaited(_explainOnce(
-        db,
-        'page:${kind.name}:${sort.name}:cursor=${after != null}',
-        query.sql,
-        query.args,
-      ));
-      return await _timed(
-        'page:${kind.name}:${sort.name}:cursor=${after != null}:'
-        'cat=${filter.categoryId.isNotEmpty}:hid=${filter.hiddenCategories.length}:'
-        'ids=${filter.hiddenContentIds.length}:adult=${filter.hideAdultContent}:'
-        'viol=${filter.hideViolentContent}:q=${filter.query.isNotEmpty}',
-        () => db.rawQuery(query.sql, query.args),
-      );
+      var searchIndex = false;
+      if (_isSearching(filter)) {
+        try {
+          await _ensureSearchIndex(db);
+          searchIndex = true;
+        } catch (_) {
+          // Sans l'index, la recherche reste correcte mais parcourt la table.
+        }
+      }
+      Future<List<Map<String, Object?>>> run(bool indexed) {
+        final query = _pageQuery(
+          kind,
+          subKey,
+          filter,
+          sort,
+          limit,
+          offset,
+          after,
+          searchIndex: indexed,
+        );
+        unawaited(_explainOnce(
+          db,
+          'page:${kind.name}:${sort.name}:cursor=${after != null}:search=$indexed',
+          query.sql,
+          query.args,
+        ));
+        return _timed(
+          'page:${kind.name}:${sort.name}:cursor=${after != null}:'
+          'cat=${filter.categoryId.isNotEmpty}:hid=${filter.hiddenCategories.length}:'
+          'ids=${filter.hiddenContentIds.length}:adult=${filter.hideAdultContent}:'
+          'viol=${filter.hideViolentContent}:q=${filter.query.isNotEmpty}',
+          () => db.rawQuery(query.sql, query.args),
+        );
+      }
+
+      try {
+        return await run(searchIndex);
+      } catch (_) {
+        if (!searchIndex) rethrow;
+        return await run(false);
+      }
     } catch (error) {
       LoggerService.instance.error(
         'CatalogDb : lecture de page impossible (${error.runtimeType})',
@@ -1639,6 +1665,43 @@ class CatalogDb {
     }
   }
 
+  static bool _isSearching(CatalogFilter filter) =>
+      filter.query.trim().isNotEmpty;
+
+  /// Index couvrant la recherche : tout ce que lisent le filtre, le tri et le
+  /// curseur d'une page y figure, donc la requête n'ouvre aucune ligne de la
+  /// table (≈ 2 Ko chacune, `full_json` compris) hors des 72 de la page.
+  static const String _createSearchIndex =
+      'CREATE INDEX IF NOT EXISTS $_searchIndexName ON items(kind, sub_key, '
+      'category_id, search_key, sort_added, title_key, rating, year, '
+      'is_adult, is_violent)';
+  static const String _searchIndexName = 'idx_items_search';
+
+  Database? _searchIndexDb;
+  Future<void>? _searchIndexReady;
+
+  /// Crée l'index à la première recherche plutôt qu'à l'ouverture de la base :
+  /// sa construction (plusieurs secondes sur la TV) ne retarde ainsi pas le
+  /// démarrage, et seuls les utilisateurs de la recherche la paient.
+  Future<void> _ensureSearchIndex(Database db) {
+    if (identical(_searchIndexDb, db)) return _searchIndexReady!;
+    _searchIndexDb = db;
+    return _searchIndexReady = _buildSearchIndex(db);
+  }
+
+  Future<void> _buildSearchIndex(Database db) async {
+    try {
+      await _timed('searchIndex', () => db.execute(_createSearchIndex));
+    } catch (_) {
+      if (identical(_searchIndexDb, db)) _searchIndexDb = null;
+      rethrow;
+    }
+  }
+
+  static const String _generationClause =
+      'kind = ? AND sub_key = '
+      '(SELECT COALESCE(data_key, sub_key) FROM meta WHERE kind = ? AND sub_key = ?)';
+
   static ({String sql, List<Object?> args}) _pageQuery(
     CatalogKind kind,
     String subKey,
@@ -1646,16 +1709,36 @@ class CatalogDb {
     CatalogSort sort,
     int limit,
     int offset,
-    CatalogCursor? after,
-  ) {
+    CatalogCursor? after, {
+    bool searchIndex = false,
+  }) {
     final q = _where(kind, subKey, filter);
     final cursor = after == null ? null : _after(sort, after);
+    const columns = 'id, title, poster, stream_id, ext, year, genre, rating, '
+        'category_id, pegi, added, sort_added';
+    final order = _orderBy(sort);
+    final cursorClause = cursor == null ? '' : 'AND ${cursor.clause} ';
+    final paging = [
+      ...q.args,
+      ...?cursor?.args,
+      limit,
+      after == null ? offset : 0,
+    ];
+    if (searchIndex && _isSearching(filter)) {
+      // Étape 1, sur l'index seul : identifiants de la page, filtrés et triés.
+      // Étape 2 : lecture de ces seules lignes par clé primaire.
+      return (
+        sql: 'SELECT $columns FROM items WHERE $_generationClause '
+            'AND id IN (SELECT id FROM items INDEXED BY $_searchIndexName '
+            'WHERE ${q.clause} $cursorClause'
+            'ORDER BY $order LIMIT ? OFFSET ?) ORDER BY $order',
+        args: [kind.index, kind.index, subKey, ...paging],
+      );
+    }
     return (
-      sql: 'SELECT id, title, poster, stream_id, ext, year, genre, rating, '
-          'category_id, pegi, added, sort_added FROM items WHERE ${q.clause} '
-          '${cursor == null ? '' : 'AND ${cursor.clause} '}'
-          'ORDER BY ${_orderBy(sort)} LIMIT ? OFFSET ?',
-      args: [...q.args, ...?cursor?.args, limit, after == null ? offset : 0],
+      sql: 'SELECT $columns FROM items WHERE ${q.clause} $cursorClause'
+          'ORDER BY $order LIMIT ? OFFSET ?',
+      args: paging,
     );
   }
 
@@ -1672,7 +1755,18 @@ class CatalogDb {
   }) async {
     final db = await _db();
     if (db == null) return const [];
-    final query = _pageQuery(kind, subKey, filter, sort, 72, 0, after);
+    final searching = _isSearching(filter);
+    if (searching) await _ensureSearchIndex(db);
+    final query = _pageQuery(
+      kind,
+      subKey,
+      filter,
+      sort,
+      72,
+      0,
+      after,
+      searchIndex: searching,
+    );
     final rows = await db.rawQuery('EXPLAIN QUERY PLAN ${query.sql}', query.args);
     return [for (final r in rows) r['detail'] as String];
   }
@@ -1740,10 +1834,7 @@ class CatalogDb {
     String subKey,
     CatalogFilter f,
   ) {
-    final clause = StringBuffer(
-      'kind = ? AND sub_key = '
-      '(SELECT COALESCE(data_key, sub_key) FROM meta WHERE kind = ? AND sub_key = ?)',
-    );
+    final clause = StringBuffer(_generationClause);
     final args = <Object?>[kind.index, kind.index, subKey];
     if (f.categoryId.isNotEmpty) {
       clause.write(' AND category_id = ?');

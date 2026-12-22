@@ -772,6 +772,152 @@ void main() {
     expect(page.map((m) => m.id), ['3']);
   });
 
+  group('recherche', () {
+    // La recherche passe par un index couvrant créé à la première requête :
+    // le résultat doit rester celui du parcours de la table (filtre, tri,
+    // pagination par décalage ou par curseur).
+    const words = ['Matrix', 'Batman', 'Alien', 'Avatar', 'Heat', 'Gladiator'];
+    const genres = ['Action', 'Drame', 'Comédie'];
+    final movies = [
+      for (var i = 0; i < 48; i++)
+        _movie(
+          'm${i.toString().padLeft(2, '0')}',
+          '${words[i % words.length]} ${i % 5} ${words[(i * 7) % words.length]}',
+          genre: genres[i % genres.length],
+          year: 1990 + (i * 3) % 30,
+          rating: (i * 37 % 10).toDouble(),
+          category: 'c${i % 3}',
+          added: i % 4 == 0 ? null : DateTime.utc(2024, 1, 1 + i % 20),
+        ),
+    ];
+    bool matches(Movie m, String query) =>
+        '${m.title.toLowerCase()}\u0001${m.genre.toLowerCase()}'
+            .contains(query);
+
+    setUp(() => db.replaceMovies(sub, 'search', movies));
+
+    Future<List<String>> pages(
+      CatalogSort sort,
+      CatalogFilter filter, {
+      required bool cursor,
+    }) async {
+      final ids = <String>[];
+      Movie? last;
+      while (true) {
+        final page = await db.queryMovies(
+          sub,
+          filter: filter,
+          sort: sort,
+          limit: 5,
+          offset: cursor ? 0 : ids.length,
+          after: cursor && last != null ? CatalogCursor.fromMovie(last) : null,
+        );
+        ids.addAll(page.map((m) => m.id));
+        if (page.length < 5) return ids;
+        last = page.last;
+      }
+    }
+
+    test('même résultat que le parcours de la table, pour chaque tri',
+        () async {
+      for (final sort in CatalogSort.values) {
+        for (final category in const ['', 'c1']) {
+          for (final query in const ['a', 'ma', 'action', 'inconnu']) {
+            final everything = await pages(
+              sort,
+              CatalogFilter(categoryId: category),
+              cursor: false,
+            );
+            final byId = {for (final m in movies) m.id: m};
+            final expected = [
+              for (final id in everything)
+                if (matches(byId[id]!, query)) id,
+            ];
+            final filter = CatalogFilter(categoryId: category, query: query);
+            final reason = '${sort.name} cat=$category q=$query';
+            expect(await pages(sort, filter, cursor: false), expected,
+                reason: reason,);
+            expect(await pages(sort, filter, cursor: true), expected,
+                reason: '$reason (curseur)',);
+          }
+        }
+      }
+    });
+
+    test('le filtre de contenu et les ids masqués s’appliquent aussi',
+        () async {
+      final all = await db.queryMovies(
+        sub,
+        filter: const CatalogFilter(query: 'matrix'),
+        sort: CatalogSort.title,
+        limit: 100,
+      );
+      expect(all, isNotEmpty);
+      final hidden = await db.queryMovies(
+        sub,
+        filter: CatalogFilter(
+          query: 'matrix',
+          hiddenContentIds: {all.first.id},
+          hiddenCategories: const {'c2'},
+        ),
+        sort: CatalogSort.title,
+        limit: 100,
+      );
+      expect(hidden.map((m) => m.id), isNot(contains(all.first.id)));
+      expect(
+        hidden.every((m) => m.categoryId != 'c2'),
+        isTrue,
+      );
+    });
+
+    test('plan : parcours de l’index étroit, sans balayer la table', () async {
+      for (final sort in CatalogSort.values) {
+        for (final category in const ['', 'c1']) {
+          final plan = (await db.explainPage(
+            CatalogKind.vod,
+            sub,
+            filter: CatalogFilter(categoryId: category, query: 'ma'),
+            sort: sort,
+            after: const CatalogCursor(
+              id: 'm01',
+              title: 'Matrix',
+              added: 1700000000,
+              rating: 5,
+              year: 2000,
+            ),
+          ))
+              .join(' | ');
+          final reason = '${sort.name} cat=$category : $plan';
+          expect(plan, contains('COVERING INDEX idx_items_search'),
+              reason: reason,);
+          expect(plan, isNot(contains('SCAN items')), reason: reason);
+        }
+      }
+    });
+
+    test('l’index est créé à la première recherche seulement', () async {
+      Future<bool> exists() async {
+        final raw = await databaseFactory.openDatabase(
+          '${dir.path}\\t.db',
+          options: OpenDatabaseOptions(singleInstance: false, readOnly: true),
+        );
+        try {
+          return (await raw.rawQuery(
+            "SELECT 1 FROM sqlite_master WHERE name = 'idx_items_search'",
+          ))
+              .isNotEmpty;
+        } finally {
+          await raw.close();
+        }
+      }
+
+      await db.queryMovies(sub);
+      expect(await exists(), isFalse);
+      await db.queryMovies(sub, filter: const CatalogFilter(query: 'ma'));
+      expect(await exists(), isTrue);
+    });
+  });
+
   test('champs de lecture conservés', () async {
     final m = (await db.queryMovies(sub, sort: CatalogSort.title)).first;
     expect(m.streamId, 's1');
