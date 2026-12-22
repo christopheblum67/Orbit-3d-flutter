@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:hive/hive.dart';
 import 'package:meta/meta.dart';
@@ -12,13 +11,13 @@ import 'package:orbit_3d_flutter/models/movie_detail.dart';
 import 'package:orbit_3d_flutter/models/person.dart';
 import 'package:orbit_3d_flutter/models/series_detail.dart';
 import 'package:orbit_3d_flutter/models/tmdb_rank_entry.dart';
+import 'package:orbit_3d_flutter/services/metadata_cache_box.dart';
 import 'package:orbit_3d_flutter/services/tmdb_api_key_store.dart';
 
 /// Client TMDB (TheMovieDB) avec rate limiting, cache Hive et gestion d'erreurs
 class TmdbService {
   static const String _baseUrl = 'https://api.themoviedb.org/3';
   static const String _imageBaseUrl = 'https://image.tmdb.org/t/p';
-  static const String _cacheBoxName = 'metadata_cache';
   static const Duration _cacheTtl = Duration(hours: 24);
 
   /// Les entrées « light » (genres, affiche, note) bougent peu : durée longue
@@ -33,6 +32,11 @@ class TmdbService {
   final Dio _dio;
   final LoggerService _logger = LoggerService.instance;
   Box? _cacheBox;
+
+  /// Terminé quand la boîte de cache est ouverte (ou a échoué à l'être). Les
+  /// recherches de grille l'attendent : sans cela, tant que la boîte s'ouvrait,
+  /// chaque recherche partait sur le réseau et son résultat n'était pas gardé.
+  late final Future<void> _cacheReady;
   final _requestTimestamps = <int>[];
 
   /// Résout la clé API à injecter dans chaque requête.
@@ -63,7 +67,7 @@ class TmdbService {
             },
           ),
         ) {
-    _initCache();
+    _cacheReady = _initCache();
     // La clé API est injectée à la volée : **uniquement l'override utilisateur**
     /// (Réglages → Contenu → Clé API TMDB). Pas de clé de build partagée.
     _dio.interceptors.add(
@@ -107,23 +111,7 @@ class TmdbService {
   }
 
   Future<void> _initCache() async {
-    if (!Hive.isBoxOpen(_cacheBoxName)) {
-      // Mesure de diagnostic : l'ouverture d'une boîte Hive non paresseuse lit
-      // et analyse tout le fichier dans l'isolat de l'interface.
-      final watch = Stopwatch()..start();
-      _cacheBox = await Hive.openBox(_cacheBoxName);
-      final path = _cacheBox!.path;
-      var bytes = -1;
-      try {
-        if (path != null) bytes = File(path).lengthSync();
-      } catch (_) {}
-      logDiag(
-        'HIVE open $_cacheBoxName ms=${watch.elapsedMilliseconds} '
-        'entries=${_cacheBox!.length} bytes=$bytes',
-      );
-    } else {
-      _cacheBox = Hive.box(_cacheBoxName);
-    }
+    _cacheBox = await MetadataCacheBox.open();
   }
 
   bool get hasApiKey => _keyResolver().isNotEmpty;
@@ -430,6 +418,7 @@ class TmdbService {
     required bool verified,
   }) async {
     if (!hasApiKey) return null;
+    await _cacheReady;
 
     final cacheKey = _cacheKey('grid', title, year ?? 0);
     final cached = _getCached(
@@ -826,6 +815,7 @@ class TmdbService {
     required bool verified,
   }) async {
     if (!hasApiKey) return null;
+    await _cacheReady;
 
     final cacheKey = _cacheKey('gridTv', title, year ?? 0);
     final cached = _getCached(

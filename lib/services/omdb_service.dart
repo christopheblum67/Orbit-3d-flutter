@@ -7,12 +7,12 @@ import 'package:orbit_3d_flutter/core/utils/logger_service.dart';
 import 'package:orbit_3d_flutter/core/utils/safe_async.dart';
 import 'package:orbit_3d_flutter/models/movie_detail.dart';
 import 'package:orbit_3d_flutter/models/series_detail.dart';
+import 'package:orbit_3d_flutter/services/metadata_cache_box.dart';
 
 /// Client OMDB (Open Movie Database) pour fallback année/runtime/rating
 /// Nécessite la clé OMDB_API_KEY dans `assets/config/runtime.env`.
 class OmdbService {
   static const String _baseUrl = 'https://www.omdbapi.com';
-  static const String _cacheBoxName = 'metadata_cache';
   static const Duration _cacheTtl = Duration(hours: 24);
   static const Duration _minRequestInterval = Duration(seconds: 1); // 1 req/s
 
@@ -54,11 +54,7 @@ class OmdbService {
   }
 
   Future<void> _initCache() async {
-    if (!Hive.isBoxOpen(_cacheBoxName)) {
-      _cacheBox = await Hive.openBox(_cacheBoxName);
-    } else {
-      _cacheBox = Hive.box(_cacheBoxName);
-    }
+    _cacheBox = await MetadataCacheBox.open();
   }
 
   String get _apiKey => _env('OMDB_API_KEY');

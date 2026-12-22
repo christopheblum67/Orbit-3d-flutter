@@ -7,11 +7,11 @@ import 'package:orbit_3d_flutter/core/utils/safe_async.dart';
 import 'package:orbit_3d_flutter/models/cast.dart';
 import 'package:orbit_3d_flutter/models/movie_detail.dart';
 import 'package:orbit_3d_flutter/models/series_detail.dart';
+import 'package:orbit_3d_flutter/services/metadata_cache_box.dart';
 
 /// Client TVmaze (gratuit, pas de clé API) avec rate limiting 1 req/s et cache Hive
 class TvmazeService {
   static const String _baseUrl = 'https://api.tvmaze.com';
-  static const String _cacheBoxName = 'metadata_cache';
   static const Duration _cacheTtl = Duration(hours: 24);
   static const Duration _minRequestInterval = Duration(seconds: 1);
 
@@ -46,11 +46,7 @@ class TvmazeService {
   }
 
   Future<void> _initCache() async {
-    if (!Hive.isBoxOpen(_cacheBoxName)) {
-      _cacheBox = await Hive.openBox(_cacheBoxName);
-    } else {
-      _cacheBox = Hive.box(_cacheBoxName);
-    }
+    _cacheBox = await MetadataCacheBox.open();
   }
 
   /// TVmaze ne nécessite pas de clé API

@@ -20,6 +20,7 @@ import 'package:orbit_3d_flutter/models/download.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
 import 'package:orbit_3d_flutter/services/storage_service.dart';
 import 'package:orbit_3d_flutter/services/favorites_service.dart';
+import 'package:orbit_3d_flutter/services/metadata_cache_box.dart';
 import 'package:orbit_3d_flutter/services/history_service.dart';
 import 'package:orbit_3d_flutter/services/recently_watched_service.dart';
 import 'package:orbit_3d_flutter/services/watched_episodes_service.dart';
@@ -173,6 +174,12 @@ Future<void> _bootstrap() async {
     StartupTrace.mark('first_frame');
     StartupTrace.watchStalls();
     StartupTrace.watchFrames();
+    // Le cache de métadonnées (TMDB, OMDb, TVmaze) met plusieurs secondes à
+    // s'ouvrir sur une TV : on le fait ici, pendant que l'utilisateur choisit
+    // son profil, plutôt qu'à l'ouverture de Films.
+    Timer(const Duration(milliseconds: 1500), () {
+      unawaited(MetadataCacheBox.open());
+    });
   });
 }
 
