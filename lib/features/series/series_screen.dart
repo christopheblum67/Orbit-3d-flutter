@@ -230,8 +230,9 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
     Set<String> favIds,
     Set<String> recentIds,
     ContentFilter parental,
-    int revision,
-  ) {
+    int revision, {
+    bool loadAll = false,
+  }) {
     _dbSyncArgs =
         (subKey: subKey, sort: sort, hidden: hidden, parental: parental);
     final special = isLocalCategory(_selectedCategoryId);
@@ -250,7 +251,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
       hideAdultContent: parental.hideAdultContent,
       hideViolentContent: parental.hideViolentContent,
     );
-    final signature = '$subKey|$revision|${sort.name}|${filter.categoryId}|'
+    final signature = '$subKey|$revision|${sort.name}|$loadAll|${filter.categoryId}|'
         '${filter.query}|${catalogSetSignature(filter.onlyIds)}|'
         '${catalogSetSignature(hidden)}|${catalogSetSignature(parental.hiddenContentIds)}|'
         '${parental.hideAdultContent}|${parental.hideViolentContent}';
@@ -262,6 +263,8 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
       }
       previous?.invalidate();
       final pager = CatalogPager<Series>(
+        // Tri en mémoire : tout l'ensemble doit être chargé avant d'être trié.
+        pageSize: loadAll ? 1000 : 72,
         maxItems: _selectedCategoryId == kCatNew ? 75 : null,
         diagnosticKind: 'series',
         fetch: (limit, offset) => CatalogDb.instance.querySeries(
@@ -362,6 +365,72 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
     }
   }
 
+  /// Trie en mémoire selon le mode courant (affinité, reprise, durée…, et
+  /// aussi les tris SQL quand la liste est déjà entièrement chargée).
+  List<Series> _sortInMemory(List<Series> queryFiltered) {
+    if (_selectedSortMode == SortMode.affinity ||
+        _selectedSortMode == SortMode.affinityAsc) {
+      // Tri par affinité : réutilise la logique corrective du matchmaking
+      // (ProfileAffinityScorer → profileAffinityWithSignals). Le genre réel
+      // TMDB est lu **sans réseau** dans le cache Hive partagé (même source
+      // que le badge de tuile, écrit par `searchTvLight`) ; faute de cache,
+      // on part du genre catalogue, que la formule corrige déjà via ses
+      // alias canoniques (« Horreur, Mystère, … »). Sans profil,
+      // aucun badge n'est affiché.
+      final scorer = ref.read(profileAffinityScorerProvider);
+      if (scorer == null) return queryFiltered;
+      final tmdb = ref.read(tmdbAffinityServiceProvider);
+      final descending = _selectedSortMode != SortMode.affinityAsc;
+      return sortByAffinityDesc(
+        queryFiltered,
+        descending: descending,
+        score: (s) {
+          final realGenre =
+              scorer.favoriteGenres.isEmpty ? '' : _realGenreOf(tmdb, s);
+          final scoring = realGenre.isNotEmpty ? s.withGenre(realGenre) : s;
+          return scorer.percentForSeries(scoring).toDouble();
+        },
+        quality: (s) => scorer.qualityFor(
+          Recommendation(kind: RecommendationKind.series, series: s),
+          cached: tmdb.peekTvLight(
+            s.title,
+            year: s.year > 0 ? s.year : null,
+          ),
+        ),
+        title: (s) => s.title,
+      );
+    }
+    final libraryManager = ref.read(mediaLibraryManagerProvider);
+    final mediaItems = queryFiltered
+        .map(
+          (s) => MediaItem(
+            id: s.id,
+            title: s.title,
+            streamUrl: '', // Series n'ont pas de streamUrl direct
+            posterUrl: s.coverUrl,
+            categoryId: s.categoryId,
+            rating: s.rating,
+            releaseYear: s.year,
+            durationMinutes: 0,
+            addedDate: s.catalogSortDate,
+          ),
+        )
+        .toList();
+    final sortedItems =
+        libraryManager.applySort(mediaItems, _selectedSortMode);
+    final seriesById = <String, Series>{
+      for (final s in queryFiltered)
+        if (s.id.isNotEmpty) s.id: s,
+    };
+    return sortedItems.map<Series>((item) {
+      return seriesById[item.id] ??
+          queryFiltered.firstWhere(
+            (s) => s.id == item.id,
+            orElse: () => queryFiltered.first,
+          );
+    }).toList();
+  }
+
   void _openSortDialog() {
     SortOptionsDialogTV.show(
       context,
@@ -383,10 +452,16 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
     final hiddenCategories =
         ref.watch(vodCategoryFilterProvider).hiddenSeriesCategoryIds;
     final dbSort = _dbSortFor(_selectedSortMode);
+    // Favoris, récents, nouveautés et « Pour vous » restent sur SQLite même
+    // quand le tri exige la mémoire (affinité…) : voir l'écran Films.
+    final memorySortOnSmallSet =
+        dbSort == null && isLocalCategory(_selectedCategoryId);
     final parental = ref.watch(contentFilterProvider);
     final dbKeyAsync = ref.watch(catalogDbKeyProvider(CatalogKind.series));
     final dbKey = dbKeyAsync.value;
-    if (dbSort != null && dbKey == null && dbKeyAsync.isLoading) {
+    if ((dbSort != null || memorySortOnSmallSet) &&
+        dbKey == null &&
+        dbKeyAsync.isLoading) {
       return Scaffold(
         appBar: _buildAppBar(context, l),
         body: CatalogPreviewLoading(
@@ -395,7 +470,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
         ),
       );
     }
-    if (dbKey != null && dbSort != null) {
+    if (dbKey != null && (dbSort != null || memorySortOnSmallSet)) {
       if (_addedDatesKey != dbKey) {
         _addedDatesKey = dbKey;
         CatalogDb.instance.hasAddedDates(CatalogKind.series, dbKey).then((ok) {
@@ -435,7 +510,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
           .toSet();
       final effectiveSort = _selectedCategoryId == kCatNew
           ? (_hasAddedDates ? CatalogSort.recentlyAdded : CatalogSort.year)
-          : dbSort;
+          : (dbSort ?? CatalogSort.recentlyAdded);
       _syncDb(
         dbKey,
         effectiveSort,
@@ -444,6 +519,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
         recentIds,
         parental,
         ref.watch(catalogDbRevisionProvider),
+        loadAll: memorySortOnSmallSet,
       );
       final serverCategories = (categoriesAsync.value ?? <MediaCategory>[])
           .where((c) => !hiddenCategories.contains(c.id))
@@ -468,6 +544,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
           if (mounted) _warmInitial();
         });
       }
+      final loadedItems = (_pager?.loaded ?? false) ? _pager!.items : _staleItems;
       return Scaffold(
         appBar: _buildAppBar(context, l),
         body: TvSafeArea(
@@ -477,7 +554,8 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
             l,
             rail,
             List<Series>.unmodifiable(
-              (_pager?.loaded ?? false) ? _pager!.items : _staleItems,
+              // Pas de tri SQL pour ce mode : l'ensemble est entier en mémoire.
+              dbSort == null ? _sortInMemory(loadedItems) : loadedItems,
             ),
             affinity,
             scrollController: _dbScroll,
@@ -546,6 +624,15 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                         .where((s) => seriesRecentIds.contains(s.id))
                         .length,
                   ),
+                  // Sans ces deux entrées, elles disparaissaient du rail dès que
+                  // le tri passait par la mémoire ; les choisir revient sur
+                  // SQLite.
+                  MediaCategory(id: kCatNew, name: l.catalogNewReleases),
+                  MediaCategory(
+                    id: kCatForYou,
+                    name: l.forYou,
+                    count: _forYouIds.length,
+                  ),
                   ...categories,
                 ];
                 final q = _query.trim().toLowerCase();
@@ -582,78 +669,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                               s.genre.toLowerCase().contains(q),
                         )
                         .toList();
-                final List<Series> visibleSeries;
-                if (_selectedSortMode == SortMode.affinity ||
-                    _selectedSortMode == SortMode.affinityAsc) {
-                  // Tri par affinité : réutilise la logique corrective du matchmaking
-                  // (ProfileAffinityScorer → profileAffinityWithSignals). Le genre réel
-                  // TMDB est lu **sans réseau** dans le cache Hive partagé (même source
-                  // que le badge de tuile, écrit par `searchTvLight`) ; faute de cache,
-                  // on part du genre catalogue, que la formule corrige déjà via ses
-                  // alias canoniques (« Horreur, Mystère, … »). Sans profil,
-                  // aucun badge n'est affiché.
-                  final scorer = ref.read(profileAffinityScorerProvider);
-                  if (scorer == null) {
-                    visibleSeries = queryFiltered;
-                  } else {
-                    final tmdb = ref.read(tmdbAffinityServiceProvider);
-                    final descending =
-                        _selectedSortMode != SortMode.affinityAsc;
-                    visibleSeries = sortByAffinityDesc(
-                      queryFiltered,
-                      descending: descending,
-                      score: (s) {
-                        final realGenre = scorer.favoriteGenres.isEmpty
-                            ? ''
-                            : _realGenreOf(tmdb, s);
-                        final scoring =
-                            realGenre.isNotEmpty ? s.withGenre(realGenre) : s;
-                        return scorer.percentForSeries(scoring).toDouble();
-                      },
-                      quality: (s) => scorer.qualityFor(
-                        Recommendation(
-                          kind: RecommendationKind.series,
-                          series: s,
-                        ),
-                        cached: tmdb.peekTvLight(
-                          s.title,
-                          year: s.year > 0 ? s.year : null,
-                        ),
-                      ),
-                      title: (s) => s.title,
-                    );
-                  }
-                } else {
-                  final libraryManager = ref.read(mediaLibraryManagerProvider);
-                  final mediaItems = queryFiltered
-                      .map(
-                        (s) => MediaItem(
-                          id: s.id,
-                          title: s.title,
-                          streamUrl: '', // Series n'ont pas de streamUrl direct
-                          posterUrl: s.coverUrl,
-                          categoryId: s.categoryId,
-                          rating: s.rating,
-                          releaseYear: s.year,
-                          durationMinutes: 0,
-                          addedDate: s.catalogSortDate,
-                        ),
-                      )
-                      .toList();
-                  final sortedItems =
-                      libraryManager.applySort(mediaItems, _selectedSortMode);
-                  final seriesById = <String, Series>{
-                    for (final s in queryFiltered)
-                      if (s.id.isNotEmpty) s.id: s,
-                  };
-                  visibleSeries = sortedItems.map<Series>((item) {
-                    return seriesById[item.id] ??
-                        queryFiltered.firstWhere(
-                          (s) => s.id == item.id,
-                          orElse: () => queryFiltered.first,
-                        );
-                  }).toList();
-                }
+                final List<Series> visibleSeries = _sortInMemory(queryFiltered);
                 return _layout(
                   context,
                   l,

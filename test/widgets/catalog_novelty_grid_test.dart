@@ -153,7 +153,10 @@ void main() {
             .error,
       );
       expect(title.style!.fontWeight, FontWeight.w900);
-      expect(find.textContaining('(+1)', findRichText: true), findsOneWidget);
+      expect(
+        find.textContaining('Catégorie (2) (+1)', findRichText: true),
+        findsOneWidget,
+      );
     });
   }
 }

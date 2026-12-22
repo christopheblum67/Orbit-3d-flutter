@@ -307,11 +307,12 @@ class _VodScreenState extends ConsumerState<VodScreen> {
     Set<String> favIds,
     Set<String> recentIds,
     ContentFilter parental,
-    int revision,
-  ) {
+    int revision, {
+    bool loadAll = false,
+  }) {
     _dbSyncArgs =
         (subKey: subKey, sort: sort, hidden: hidden, parental: parental);
-    final signature = '$subKey|$revision|${sort.name}|${filter.categoryId}|'
+    final signature = '$subKey|$revision|${sort.name}|$loadAll|${filter.categoryId}|'
         '$_selectedCategoryId|'
         '${filter.query}|${catalogSetSignature(filter.onlyIds)}|'
         '${catalogSetSignature(hidden)}|${catalogSetSignature(parental.hiddenContentIds)}|'
@@ -324,6 +325,9 @@ class _VodScreenState extends ConsumerState<VodScreen> {
       }
       previous?.invalidate();
       final pager = CatalogPager<Movie>(
+        // Tri en mémoire : tout l'ensemble (200 « Pour vous », 75 nouveautés…)
+        // doit être chargé avant d'être trié.
+        pageSize: loadAll ? 1000 : 72,
         maxItems: _selectedCategoryId == kCatNew ? 75 : null,
         diagnosticKind: 'vod',
         fetch: (limit, offset) => CatalogDb.instance.queryMovies(
@@ -606,10 +610,19 @@ class _VodScreenState extends ConsumerState<VodScreen> {
         ref.watch(vodCategoryFilterProvider).hiddenVodCategoryIds;
     final enrichments = ref.watch(vodGridEnrichmentsProvider).value ?? const {};
     final dbSort = _dbSortFor(_selectedSortMode);
+    // Favoris, récents, nouveautés et « Pour vous » sont de petits ensembles :
+    // même quand le tri exige le chemin mémoire (affinité, reprise…), ils
+    // restent sur SQLite, chargés d'un coup puis triés en mémoire. Le chemin
+    // mémoire ne connaît ni « Nouveautés » ni « Pour vous » : il affichait
+    // « aucun résultat » et retirait ces catégories du rail.
+    final memorySortOnSmallSet =
+        dbSort == null && isLocalCategory(_selectedCategoryId);
     final parental = ref.watch(contentFilterProvider);
     final dbKeyAsync = ref.watch(catalogDbKeyProvider(CatalogKind.vod));
     final dbKey = dbKeyAsync.value;
-    if (dbSort != null && dbKey == null && dbKeyAsync.isLoading) {
+    if ((dbSort != null || memorySortOnSmallSet) &&
+        dbKey == null &&
+        dbKeyAsync.isLoading) {
       return Scaffold(
         appBar: _buildAppBar(context, l),
         body: CatalogPreviewLoading(
@@ -618,7 +631,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
         ),
       );
     }
-    if (dbKey != null && dbSort != null) {
+    if (dbKey != null && (dbSort != null || memorySortOnSmallSet)) {
       if (_addedDatesKey != dbKey) {
         _addedDatesKey = dbKey;
         CatalogDb.instance.hasAddedDates(CatalogKind.vod, dbKey).then((ok) {
@@ -658,7 +671,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
           .toSet();
       final effectiveSort = _selectedCategoryId == kCatNew
           ? (_hasAddedDates ? CatalogSort.recentlyAdded : CatalogSort.year)
-          : dbSort;
+          : (dbSort ?? CatalogSort.recentlyAdded);
       _syncDb(
         dbKey,
         effectiveSort,
@@ -668,6 +681,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
         vodRecentIds,
         parental,
         ref.watch(catalogDbRevisionProvider),
+        loadAll: memorySortOnSmallSet,
       );
       final serverCategories = (categoriesAsync.value ?? <MediaCategory>[])
           .where((c) => !hiddenCategories.contains(c.id))
@@ -690,6 +704,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
           if (mounted) _warmInitial();
         });
       }
+      final loadedItems = (_pager?.loaded ?? false) ? _pager!.items : _staleItems;
       return Scaffold(
         appBar: _buildAppBar(context, l),
         body: TvSafeArea(
@@ -699,7 +714,11 @@ class _VodScreenState extends ConsumerState<VodScreen> {
             l,
             rail,
             List<Movie>.unmodifiable(
-              (_pager?.loaded ?? false) ? _pager!.items : _staleItems,
+              // Le tri SQL n'existe pas pour ce mode : l'ensemble est entier
+              // en mémoire, on le trie ici.
+              dbSort == null
+                  ? _sortAndMapBack(loadedItems, _selectedSortMode.name)
+                  : loadedItems,
             ),
             enrichments,
             affinity,
@@ -773,6 +792,14 @@ class _VodScreenState extends ConsumerState<VodScreen> {
                 id: 'recent',
                 name: l.recentlyWatched,
                 count: catalog.recentCount,
+              ),
+              // Sans ces deux entrées, elles disparaissaient du rail dès que le
+              // tri passait par la mémoire ; les choisir revient sur SQLite.
+              MediaCategory(id: kCatNew, name: l.catalogNewReleases),
+              MediaCategory(
+                id: kCatForYou,
+                name: l.forYou,
+                count: _forYouIds.length,
               ),
               ...categories,
             ];
