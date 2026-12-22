@@ -323,6 +323,62 @@ void main() {
     expect(container.exists(split.seriesCompactProvider), isTrue);
   });
 
+  test('favorites are read by id without loading the whole catalog', () async {
+    final db = CatalogDb.forTesting(
+      '${dir.path}${Platform.pathSeparator}by_ids.db',
+    );
+    databases.add(db);
+    final bytes = Uint8List.fromList([1, 2, 3]);
+    final movies = [
+      for (var i = 0; i < 50; i++) _movie('m$i', 'shown'),
+      _movie('secret', 'hidden'),
+    ];
+    final series = [_series('show', 'shown'), _series('secret', 'hidden')];
+    await db.replaceMovies(
+        'key', CatalogDb.signatureOf(bytes, movies.length), movies,);
+    await db.replaceSeries(
+        'key', CatalogDb.signatureOf(bytes, series.length), series,);
+    final container = ProviderContainer(overrides: [
+      contentFilterProvider.overrideWithValue(const ContentFilter.none()),
+      vodCategoryFilterProvider.overrideWith(_Filter.new),
+      catalogDatabaseProvider.overrideWithValue(db),
+      catalogDbKeyProvider(CatalogKind.vod).overrideWith((ref) async => 'key'),
+      catalogDbKeyProvider(CatalogKind.series)
+          .overrideWith((ref) async => 'key'),
+      // La lecture complète du catalogue prend plusieurs minutes sur la TV :
+      // la page Favoris ne doit pas la déclencher.
+      split.moviesCompactProvider
+          .overrideWith((ref) => throw StateError('full films loaded')),
+      split.seriesCompactProvider
+          .overrideWith((ref) => throw StateError('full series loaded')),
+      split.moviesProvider
+          .overrideWith((ref) => throw StateError('full films loaded')),
+      split.seriesProvider
+          .overrideWith((ref) => throw StateError('full series loaded')),
+    ],);
+    addTearDown(container.dispose);
+
+    final favoriteMovies = await container.read(
+      split.moviesByIdsProvider(
+        split.catalogIdsKey(['m3', 'm7', 'secret', 'absent']),
+      ).future,
+    );
+    // Catégorie masquée et identifiant inconnu : absents, comme avec le
+    // catalogue compact.
+    expect(favoriteMovies.keys.toSet(), {'m3', 'm7'});
+    expect(favoriteMovies['m3']!.categoryId, 'shown');
+
+    final favoriteSeries = await container.read(
+      split.seriesByIdsProvider(split.catalogIdsKey(['show', 'secret'])).future,
+    );
+    expect(favoriteSeries.keys, ['show']);
+
+    expect(
+      await container.read(split.moviesByIdsProvider('').future),
+      isEmpty,
+    );
+  });
+
   test('compact providers read classified SQLite without loading full lists',
       () async {
     final db = CatalogDb.forTesting(

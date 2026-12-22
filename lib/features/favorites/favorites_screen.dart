@@ -194,11 +194,20 @@ class FavoritesVodSection extends ConsumerWidget {
 
     final filter = ref.watch(contentFilterProvider);
     final categories = ref.watch(vodCategoryFilterProvider);
-    final moviesAsync = ref.watch(moviesCompactProvider);
+    // Seuls les favoris et les téléchargements sont lus dans le catalogue : la
+    // page ne dépend plus du chargement de tout le catalogue.
+    final moviesAsync = ref.watch(
+      moviesByIdsProvider(
+        catalogIdsKey([
+          for (final e in manual) e.id,
+          for (final t in downloads) t.mediaItemId,
+        ]),
+      ),
+    );
     final byId = <String, MovieCompact>{
       for (final m in moviesAsync.isLoading || moviesAsync.hasError
           ? const <MovieCompact>[]
-          : moviesAsync.value ?? const <MovieCompact>[])
+          : moviesAsync.value?.values ?? const <MovieCompact>[])
         if (m.id.isNotEmpty &&
             !filter.hiddenContentIds.contains(m.id) &&
             !categories.hiddenVodCategoryIds.contains(m.categoryId))
@@ -392,11 +401,13 @@ class FavoritesSeriesSection extends ConsumerWidget {
 
     final filter = ref.watch(contentFilterProvider);
     final categories = ref.watch(vodCategoryFilterProvider);
-    final seriesAsync = ref.watch(seriesCompactProvider);
+    final seriesAsync = ref.watch(
+      seriesByIdsProvider(catalogIdsKey([for (final e in allEntries) e.id])),
+    );
     final byId = <String, SeriesCompact>{
       for (final s in seriesAsync.isLoading || seriesAsync.hasError
           ? const <SeriesCompact>[]
-          : seriesAsync.value ?? const <SeriesCompact>[])
+          : seriesAsync.value?.values ?? const <SeriesCompact>[])
         if (s.id.isNotEmpty &&
             !filter.hiddenContentIds.contains(s.id) &&
             !categories.hiddenSeriesCategoryIds.contains(s.categoryId))

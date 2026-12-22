@@ -401,6 +401,27 @@ void main() {
         ]),);
   });
 
+  test('compact reads walk the primary key, not an index of random lookups',
+      () async {
+    // Paginer par source_order faisait un accès aléatoire par ligne dans la
+    // table : 3 s par lot de 1 000 lignes sur la TV, 100 000 films en plus de
+    // cinq minutes (Favoris restait sur « Chargement… »).
+    for (final hidden in [
+      const <String>{},
+      {for (var i = 0; i < 107; i++) 'h$i'},
+    ]) {
+      final plan = (await db.explainCompact(
+        CatalogKind.vod,
+        sub,
+        filter: CatalogFilter(hiddenCategories: hidden),
+      ))
+          .join(' | ');
+      expect(plan, contains('USING PRIMARY KEY'), reason: plan);
+      expect(plan, isNot(contains('idx_items_source_order')), reason: plan);
+      expect(plan, isNot(contains('TEMP B-TREE')), reason: plan);
+    }
+  });
+
   test('compact catalog rejects an incomplete generation', () async {
     final bytes = Uint8List.fromList(utf8.encode('duplicate test'));
     final items = [_movie('a', 'First'), _movie('a', 'Second')];

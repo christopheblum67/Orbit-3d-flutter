@@ -526,6 +526,82 @@ final seriesCompactProvider =
   ];
 });
 
+/// Clé stable pour un ensemble d'identifiants : les `family` de Riverpod sont
+/// indexées par égalité, et un `Set` n'en a pas par valeur.
+String catalogIdsKey(Iterable<String> ids) =>
+    (ids.where((id) => id.isNotEmpty).toSet().toList()..sort()).join('\n');
+
+/// Films demandés par identifiant (favoris, téléchargements…), sans relire
+/// tout le catalogue.
+///
+/// La page Favoris passait par [moviesCompactProvider] : 100 000 lectures
+/// aléatoires sur la TV, plus de cinq minutes de « Chargement… » dès qu'une
+/// catégorie est masquée (la classification des favoris l'exige). Ici, une
+/// requête sur la clé primaire ne lit que les favoris. Le catalogue compact
+/// ne sert plus que de repli, quand l'index SQLite n'est pas disponible.
+final moviesByIdsProvider = FutureProvider.autoDispose
+    .family<Map<String, MovieCompact>, String>((ref, idsKey) async {
+  if (idsKey.isEmpty) return const <String, MovieCompact>{};
+  final ids = idsKey.split('\n').toSet();
+  final parental = ref.watch(contentFilterProvider);
+  final hidden = ref.watch(
+    vodCategoryFilterProvider.select((f) => f.hiddenVodCategoryIds),
+  );
+  final key = await ref.watch(catalogDbKeyProvider(CatalogKind.vod).future);
+  if (!ref.mounted) return const <String, MovieCompact>{};
+  if (key != null) {
+    final movies = await ref.read(catalogDatabaseProvider).queryMovies(
+          key,
+          filter: CatalogFilter(
+            onlyIds: ids,
+            hiddenCategories: hidden,
+            hiddenContentIds: parental.hiddenContentIds,
+            hideAdultContent: parental.hideAdultContent,
+            hideViolentContent: parental.hideViolentContent,
+          ),
+          limit: ids.length,
+        );
+    return {for (final m in movies) m.id: MovieCompact.fromMovie(m)};
+  }
+  final all = await ref.watch(moviesCompactProvider.future);
+  return {
+    for (final m in all)
+      if (ids.contains(m.id)) m.id: m,
+  };
+});
+
+/// Séries demandées par identifiant ; voir [moviesByIdsProvider].
+final seriesByIdsProvider = FutureProvider.autoDispose
+    .family<Map<String, SeriesCompact>, String>((ref, idsKey) async {
+  if (idsKey.isEmpty) return const <String, SeriesCompact>{};
+  final ids = idsKey.split('\n').toSet();
+  final parental = ref.watch(contentFilterProvider);
+  final hidden = ref.watch(
+    vodCategoryFilterProvider.select((f) => f.hiddenSeriesCategoryIds),
+  );
+  final key = await ref.watch(catalogDbKeyProvider(CatalogKind.series).future);
+  if (!ref.mounted) return const <String, SeriesCompact>{};
+  if (key != null) {
+    final series = await ref.read(catalogDatabaseProvider).querySeries(
+          key,
+          filter: CatalogFilter(
+            onlyIds: ids,
+            hiddenCategories: hidden,
+            hiddenContentIds: parental.hiddenContentIds,
+            hideAdultContent: parental.hideAdultContent,
+            hideViolentContent: parental.hideViolentContent,
+          ),
+          limit: ids.length,
+        );
+    return {for (final s in series) s.id: SeriesCompact.fromSeries(s)};
+  }
+  final all = await ref.watch(seriesCompactProvider.future);
+  return {
+    for (final s in all)
+      if (ids.contains(s.id)) s.id: s,
+  };
+});
+
 List<MediaCategory> _m3uCategories(Iterable<String> categoryIds) {
   final counts = <String, int>{};
   for (final id in categoryIds) {

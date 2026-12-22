@@ -1314,6 +1314,33 @@ class CatalogDb {
     }
   }
 
+  /// Lot de la lecture compacte, dans l'ordre de la clé primaire. Le `+` devant
+  /// `source_order` interdit à SQLite d'utiliser l'index sur cette colonne, qui
+  /// réintroduirait les accès aléatoires (et un tri temporaire).
+  static String _compactSql(String clause) =>
+      'SELECT id, title, poster, stream_id, ext, year, genre, rating, '
+      'category_id, pegi, added, source_order FROM items '
+      'WHERE $clause AND +source_order > ? AND id > ? '
+      'ORDER BY id LIMIT ?';
+
+  /// Plan SQLite d'un lot de la lecture compacte : doit parcourir la clé
+  /// primaire, sans index secondaire ni tri temporaire.
+  @visibleForTesting
+  Future<List<String>> explainCompact(
+    CatalogKind kind,
+    String subKey, {
+    CatalogFilter filter = const CatalogFilter(),
+  }) async {
+    final db = await _db();
+    if (db == null) return const [];
+    final q = _where(kind, subKey, filter);
+    final rows = await db.rawQuery(
+      'EXPLAIN QUERY PLAN ${_compactSql(q.clause)}',
+      [...q.args, -1, '', 1000],
+    );
+    return [for (final r in rows) r['detail'] as String];
+  }
+
   Future<List<T>?> _compactItems<T>(
     CatalogKind kind,
     String subKey,
@@ -1348,8 +1375,13 @@ class CatalogDb {
         return null;
       }
       final q = _where(kind, subKey, filter);
-      final result = <T>[];
-      var lastOrder = -1;
+      // Lecture dans l'ordre de la clé primaire (séquentielle sur le disque),
+      // puis tri en mémoire sur l'ordre source. Paginer par `source_order`
+      // coûtait un accès aléatoire par ligne dans une table de ~220 Mo : sur la
+      // TV, 3 s par lot de 1 000 lignes, soit plus de cinq minutes pour
+      // 100 000 films.
+      final collected = <(int, T)>[];
+      var lastId = '';
       const batchSize = 1000;
       final totalWatch = Stopwatch()..start();
       var batches = 0;
@@ -1358,21 +1390,20 @@ class CatalogDb {
         final rows = await _timed(
           'compact:${kind.name}:batch',
           () => db.rawQuery(
-            'SELECT id, title, poster, stream_id, ext, year, genre, rating, '
-            'category_id, pegi, added, source_order FROM items '
-            'WHERE ${q.clause} AND source_order > ? '
-            'ORDER BY source_order LIMIT ?',
-            [...q.args, lastOrder, batchSize],
+            _compactSql(q.clause),
+            [...q.args, -1, lastId, batchSize],
           ),
         );
         batches++;
         for (final row in rows) {
-          result.add(convert(row));
+          collected.add((_asInt(row['source_order']), convert(row)));
         }
         if (rows.length < batchSize) break;
-        lastOrder = _asInt(rows.last['source_order']);
+        lastId = rows.last['id'] as String;
         await Future<void>.delayed(Duration.zero);
       }
+      collected.sort((a, b) => a.$1.compareTo(b.$1));
+      final result = [for (final item in collected) item.$2];
       logDiag(
         'DBQ compact:${kind.name} total ms=${totalWatch.elapsedMilliseconds} '
         'rows=${result.length} batches=$batches',

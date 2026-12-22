@@ -18,10 +18,12 @@ import 'package:orbit_3d_flutter/models/movie_detail.dart';
 import 'package:orbit_3d_flutter/models/series_compact.dart';
 import 'package:orbit_3d_flutter/models/subscription.dart';
 import 'package:orbit_3d_flutter/models/user_preferences.dart';
+import 'package:orbit_3d_flutter/providers/catalog_db_provider.dart';
 import 'package:orbit_3d_flutter/providers/favorites_provider.dart';
 import 'package:orbit_3d_flutter/providers/preferences_provider.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
 import 'package:orbit_3d_flutter/providers/vod_category_filter_provider.dart';
+import 'package:orbit_3d_flutter/services/catalog_db.dart';
 import 'package:orbit_3d_flutter/services/download_snapshot.dart';
 
 class _Categories extends VodCategoryFilterNotifier {
@@ -78,6 +80,11 @@ void main() {
                 .overrideWith((ref) => throw StateError('full films loaded')),
             seriesProvider
                 .overrideWith((ref) => throw StateError('full series loaded')),
+            // Sans index SQLite, la page retombe sur les catalogues compacts.
+            catalogDbKeyProvider(CatalogKind.vod)
+                .overrideWith((ref) async => null),
+            catalogDbKeyProvider(CatalogKind.series)
+                .overrideWith((ref) async => null),
             moviesCompactProvider.overrideWith(
               (ref) async => const [
                 MovieCompact(
@@ -166,6 +173,10 @@ void main() {
             activeSubscriptionProvider.overrideWithValue(null),
             downloadTasksStreamProvider
                 .overrideWith((ref) => const AsyncData([])),
+            catalogDbKeyProvider(CatalogKind.vod)
+                .overrideWith((ref) async => null),
+            catalogDbKeyProvider(CatalogKind.series)
+                .overrideWith((ref) async => null),
             moviesCompactProvider.overrideWith(
               (ref) async {
                 if (ref.watch(filter).hideAdultContent) return movies.future;
@@ -268,6 +279,8 @@ void main() {
           activeSubscriptionProvider.overrideWithValue(null),
           downloadTasksStreamProvider
               .overrideWith((ref) => const AsyncData([])),
+          catalogDbKeyProvider(CatalogKind.vod)
+              .overrideWith((ref) async => null),
           moviesCompactProvider.overrideWith((ref) async => const []),
         ],
         child: MaterialApp.router(
@@ -374,6 +387,8 @@ void main() {
             ),
           ),
           downloadTasksStreamProvider.overrideWith((ref) => AsyncData(tasks)),
+          catalogDbKeyProvider(CatalogKind.vod)
+              .overrideWith((ref) async => null),
           moviesCompactProvider.overrideWith((ref) async => const []),
         ],
         child: MaterialApp.router(
