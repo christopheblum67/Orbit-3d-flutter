@@ -26,6 +26,7 @@ class CategoriesRail extends StatefulWidget {
     this.increasedCounts = const {},
     this.onFocused,
     this.fontScale = 1,
+    this.fontBoost = 0,
     this.spacingScale = 1,
   });
 
@@ -43,6 +44,9 @@ class CategoriesRail extends StatefulWidget {
   /// Facteur appliqué à la taille des polices (0,5 = moitié moins grande).
   final double fontScale;
 
+  /// Points ajoutés à la taille des polices, après [fontScale].
+  final double fontBoost;
+
   /// Facteur appliqué aux marges et remplissages (0,5 = moitié moins).
   final double spacingScale;
 
@@ -50,10 +54,12 @@ class CategoriesRail extends StatefulWidget {
   State<CategoriesRail> createState() => _CategoriesRailState();
 }
 
-/// Rail des catégories de Films et de Séries : polices et espacements réduits
-/// de moitié par rapport aux valeurs d'origine (essai demandé). Live, Replay et
+/// Rail des catégories de Films et de Séries : espacements réduits de moitié
+/// par rapport aux valeurs d'origine, polices réduites de moitié puis agrandies
+/// de 4 pt (12,5 → 10,25 pt ; 11 → 9,5 pt en mode compact). Live, Replay et
 /// Browse gardent les valeurs d'origine.
 const double kCatalogRailFontScale = 0.5;
+const double kCatalogRailFontBoost = 4;
 const double kCatalogRailSpacingScale = 0.5;
 
 class _CategoriesRailState extends State<CategoriesRail> {
@@ -79,6 +85,7 @@ class _CategoriesRailState extends State<CategoriesRail> {
           widget.focusSelectedOnMount && category.id == widget.selectedId,
       compact: !isWide,
       fontScale: widget.fontScale,
+      fontBoost: widget.fontBoost,
       spacingScale: widget.spacingScale,
       onTap: () => widget.onSelected(category.id),
       onFocused: widget.onFocused == null
@@ -130,7 +137,8 @@ class _CategoriesRailState extends State<CategoriesRail> {
                                   .textTheme
                                   .labelMedium
                                   ?.copyWith(
-                                    fontSize: 13 * widget.fontScale,
+                                    fontSize:
+                                        13 * widget.fontScale + widget.fontBoost,
                                     color: scheme.primary,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 0.4,
@@ -164,6 +172,7 @@ class _FocusableCategoryTile extends StatefulWidget {
     this.addedCount = 0,
     this.onFocused,
     this.fontScale = 1,
+    this.fontBoost = 0,
     this.spacingScale = 1,
   });
 
@@ -177,6 +186,7 @@ class _FocusableCategoryTile extends StatefulWidget {
   final int count;
   final int addedCount;
   final double fontScale;
+  final double fontBoost;
   final double spacingScale;
 
   @override
@@ -303,7 +313,8 @@ class _FocusableCategoryTileState extends State<_FocusableCategoryTile> {
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color:
                       selected || showRing ? scheme.primary : scheme.onSurface,
-                  fontSize: (widget.compact ? 11 : 12.5) * widget.fontScale,
+                  fontSize: (widget.compact ? 11 : 12.5) * widget.fontScale +
+                      widget.fontBoost,
                 ),
               ),
             ],

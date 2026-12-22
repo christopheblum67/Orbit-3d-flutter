@@ -40,10 +40,11 @@ void main() {
     expect(find.byKey(const ValueKey('it')), findsOneWidget);
   });
 
-  testWidgets('Films/Séries : polices et espacements réduits de moitié',
+  testWidgets('Films/Séries : polices à 50 % puis +4 pt, espacements à 50 %',
       (tester) async {
     Future<(double?, double)> pumpRail({
       double fontScale = 1,
+      double fontBoost = 0,
       double spacingScale = 1,
     }) async {
       await tester.pumpWidget(
@@ -59,6 +60,7 @@ void main() {
               selectedId: 'fr',
               onSelected: (_) {},
               fontScale: fontScale,
+              fontBoost: fontBoost,
               spacingScale: spacingScale,
             ),
           ),
@@ -78,14 +80,16 @@ void main() {
     final normal = await pumpRail();
     final reduced = await pumpRail(
       fontScale: kCatalogRailFontScale,
+      fontBoost: kCatalogRailFontBoost,
       spacingScale: kCatalogRailSpacingScale,
     );
 
     expect(normal.$1, 12.5);
-    expect(reduced.$1, 6.25);
-    // Police, remplissage et marges réduits de moitié : la tuile (bordure de
-    // focus de 3 px incluse) est nettement plus basse.
-    expect(reduced.$2, lessThan(normal.$2 * 0.7));
+    // 12,5 × 0,5 + 4.
+    expect(reduced.$1, 10.25);
+    // Espacements réduits de moitié : la tuile reste plus basse que l'originale
+    // malgré une police plus petite d'à peine 2 pt.
+    expect(reduced.$2, lessThan(normal.$2));
   });
 
   testWidgets('shows additions separately only for matching category counts',

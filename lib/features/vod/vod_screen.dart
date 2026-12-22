@@ -892,6 +892,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
         CategoriesRail(
           categories: railCategories,
           fontScale: kCatalogRailFontScale,
+          fontBoost: kCatalogRailFontBoost,
           spacingScale: kCatalogRailSpacingScale,
           increasedCounts: {
             ...changes.categories,
