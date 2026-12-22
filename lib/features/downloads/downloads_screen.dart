@@ -121,13 +121,23 @@ final Set<String> _loggedHidden = <String>{};
 /// reposait sur du code privé. Dupliquer cette logique aurait produit deux
 /// listes qui divergent au premier correctif.
 class DownloadList extends ConsumerWidget {
-  const DownloadList({super.key, required this.tasks});
+  const DownloadList({super.key, required this.tasks, this.onDelete});
 
   final List<DownloadTask> tasks;
+
+  /// Suppression effective, injectable pour les tests. Par défaut : le
+  /// gestionnaire de téléchargements.
+  final Future<void> Function(String taskId)? onDelete;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final manager = DownloadManager();
+    Future<void> deleteTask(DownloadTask task) => confirmDeleteDownload(
+          context,
+          task,
+          onDelete ?? manager.delete,
+        );
+
     final filter = ref.watch(contentFilterProvider);
     final categories = ref.watch(vodCategoryFilterProvider);
     final visibleTasks = <DownloadTask>[];
@@ -192,7 +202,7 @@ class DownloadList extends ConsumerWidget {
                     onPause: () => manager.pause(task.id),
                     onResume: () => manager.resume(task.id),
                     onCancel: () => manager.cancel(task.id),
-                    onDelete: () => manager.delete(task.id),
+                    onDelete: () => deleteTask(task),
                     onRetry: () => manager.retry(task.id),
                     onTap: () => openDownloadedContent(context, task),
                   ),
@@ -210,28 +220,32 @@ class DownloadList extends ConsumerWidget {
               itemCount: done.length,
               itemBuilder: (context, index) {
                 final task = done[index];
-                return TvFocus(
-                  autofocus: active.isEmpty && index == 0,
-                  onActivate: () => openDownloadedContent(context, task),
-                  onLongPress: () => manager.delete(task.id),
-                  child: MediaCard(
-                    titleOverlay: true,
-                    focusable: false,
-                    title: task.episodeTitle ?? task.title,
-                    posterUrl: task.posterUrl ?? '',
-                    year: 0,
-                    genre: '',
-                    rating: 0,
-                    ageLabel: null,
-                    fallbackIcon: Icons.movie_outlined,
-                    onTap: () => openDownloadedContent(context, task),
-                    favoriteOverlay: IconButton(
-                      tooltip: AppLocalizations.of(context).deleteDownload,
-                      icon: const Icon(Icons.delete_outline, size: 20),
-                      color: Colors.white,
-                      onPressed: () => manager.delete(task.id),
+                return Column(
+                  children: [
+                    Expanded(
+                      child: TvFocus(
+                        autofocus: active.isEmpty && index == 0,
+                        onActivate: () => openDownloadedContent(context, task),
+                        onLongPress: () => deleteTask(task),
+                        child: MediaCard(
+                          titleOverlay: true,
+                          focusable: false,
+                          title: task.episodeTitle ?? task.title,
+                          posterUrl: task.posterUrl ?? '',
+                          year: 0,
+                          genre: '',
+                          rating: 0,
+                          ageLabel: null,
+                          fallbackIcon: Icons.movie_outlined,
+                          onTap: () => openDownloadedContent(context, task),
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 4),
+                    _DeleteDownloadButton(
+                      onPressed: () => deleteTask(task),
+                    ),
+                  ],
                 );
               },
             ),
@@ -240,6 +254,100 @@ class DownloadList extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Icône de suppression placée sous la jaquette d'un téléchargement terminé.
+///
+/// C'est une cible de focus à part entière, juste sous la carte : Bas la
+/// rejoint, Haut revient à la jaquette. L'ancienne icône, superposée à la
+/// jaquette, était exclue du focus (`MediaCard.focusable: false`) : à la
+/// télécommande ce n'était qu'un dessin, et seul l'appui long supprimait, sans
+/// aucune confirmation.
+class _DeleteDownloadButton extends StatefulWidget {
+  const _DeleteDownloadButton({required this.onPressed});
+
+  final Future<void> Function() onPressed;
+
+  @override
+  State<_DeleteDownloadButton> createState() => _DeleteDownloadButtonState();
+}
+
+class _DeleteDownloadButtonState extends State<_DeleteDownloadButton> {
+  final _focusNode = FocusNode(debugLabel: 'deleteDownload');
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  Future<void> _activate() async {
+    await widget.onPressed();
+    // Sans cela, la fermeture de la confirmation renvoyait le focus sur la
+    // première carte de la grille au lieu de l'icône qui l'avait ouverte.
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focusNode.requestFocus();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final label = AppLocalizations.of(context).deleteDownload;
+    return TvFocus(
+      focusNode: _focusNode,
+      circular: true,
+      focusScale: 1.15,
+      onActivate: _activate,
+      // Un seul nœud de focus : celui de `TvFocus`, qui dessine le halo. Celui
+      // du bouton dupliquerait la cible et le halo.
+      child: ExcludeFocus(
+        child: IconButton(
+          tooltip: label,
+          icon: const Icon(Icons.delete_outline),
+          iconSize: 22,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+          color: Theme.of(context).colorScheme.error,
+          onPressed: _activate,
+        ),
+      ),
+    );
+  }
+}
+
+/// Demande confirmation, puis supprime le téléchargement et son fichier.
+///
+/// Le focus initial est sur « Annuler » : un OK distrait ne détruit rien.
+Future<void> confirmDeleteDownload(
+  BuildContext context,
+  DownloadTask task,
+  Future<void> Function(String taskId) delete,
+) async {
+  final l = AppLocalizations.of(context);
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(l.deleteDownloadTitle),
+      content: Text(l.deleteDownloadMessage(task.episodeTitle ?? task.title)),
+      actions: [
+        TextButton(
+          autofocus: true,
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: Text(l.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          style: FilledButton.styleFrom(
+            backgroundColor: Theme.of(dialogContext).colorScheme.error,
+            foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+          ),
+          child: Text(l.deleteDownload),
+        ),
+      ],
+    ),
+  );
+  if (confirmed == true) await delete(task.id);
 }
 
 /// Ouvre la fiche conservée avec le fichier téléchargé.

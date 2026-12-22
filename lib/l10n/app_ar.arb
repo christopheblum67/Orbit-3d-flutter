@@ -817,6 +817,15 @@
                                                                      }
                                                        }
                                   },
+    "deleteDownloadTitle":  "حذف هذا التنزيل؟",
+    "deleteDownloadMessage":  "سيتم حذف «{title}» من هذا الجهاز. يمكنك تنزيله مرة أخرى لاحقًا.",
+    "@deleteDownloadMessage":  {
+                                   "placeholders":  {
+                                                        "title":  {
+                                                                      "type":  "String"
+                                                                  }
+                                                    }
+                               },
     "noEpisodes":  "لا توجد حلقات",
     "noFavoriteChannels":  "لا توجد قنوات مفضلة",
     "noFavoriteMovies":  "لا توجد أفلام مفضلة",

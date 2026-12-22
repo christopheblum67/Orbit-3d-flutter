@@ -817,6 +817,15 @@
                                                                      }
                                                        }
                                   },
+    "deleteDownloadTitle":  "Delete this download?",
+    "deleteDownloadMessage":  "\"{title}\" will be removed from this device. You can download it again later.",
+    "@deleteDownloadMessage":  {
+                                   "placeholders":  {
+                                                        "title":  {
+                                                                      "type":  "String"
+                                                                  }
+                                                    }
+                               },
     "noEpisodes":  "No episodes",
     "noFavoriteChannels":  "No favorite channels",
     "noFavoriteMovies":  "No favorite movies",

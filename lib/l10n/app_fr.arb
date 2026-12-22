@@ -1611,6 +1611,15 @@
                                                                      }
                                                        }
                                   },
+    "deleteDownloadTitle":  "Supprimer ce téléchargement ?",
+    "deleteDownloadMessage":  "« {title} » sera supprimé de cet appareil. Vous pourrez le télécharger de nouveau plus tard.",
+    "@deleteDownloadMessage":  {
+                                   "placeholders":  {
+                                                        "title":  {
+                                                                      "type":  "String"
+                                                                  }
+                                                    }
+                               },
     "noEpisodes":  "Aucun épisode",
     "noFavoriteChannels":  "Aucune chaîne favorite",
     "noFavoriteMovies":  "Aucun film favori",

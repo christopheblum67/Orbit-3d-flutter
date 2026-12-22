@@ -817,6 +817,15 @@
                                                                      }
                                                        }
                                   },
+    "deleteDownloadTitle":  "Diesen Download löschen?",
+    "deleteDownloadMessage":  "„{title}“ wird von diesem Gerät entfernt. Du kannst es später erneut herunterladen.",
+    "@deleteDownloadMessage":  {
+                                   "placeholders":  {
+                                                        "title":  {
+                                                                      "type":  "String"
+                                                                  }
+                                                    }
+                               },
     "noEpisodes":  "Keine Episoden",
     "noFavoriteChannels":  "Keine Lieblingssender",
     "noFavoriteMovies":  "Keine Lieblingsfilme",

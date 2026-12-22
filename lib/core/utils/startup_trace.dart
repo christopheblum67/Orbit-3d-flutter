@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show FrameTiming;
 
 import 'package:flutter/scheduler.dart';
 import 'package:orbit_3d_flutter/core/utils/app_log.dart';

@@ -9,6 +9,8 @@ import 'package:orbit_3d_flutter/providers/providers.dart';
 import 'package:orbit_3d_flutter/providers/tv_mode_provider.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 import 'package:orbit_3d_flutter/models/download.dart';
+import 'package:orbit_3d_flutter/models/user_preferences.dart';
+import 'package:orbit_3d_flutter/providers/preferences_provider.dart';
 
 void main() {
   testWidgets('la télécommande atteint les actions du téléchargement échoué',
@@ -72,8 +74,9 @@ void main() {
 
   Future<void> pumpActive(
     WidgetTester tester,
-    DownloadTask task,
-  ) async {
+    DownloadTask task, {
+    Future<void> Function(String taskId)? onDelete,
+  }) async {
     final tv = TvModeController();
     addTearDown(tv.dispose);
     await tv.updateFromDetection(const DeviceDetectionResult(
@@ -84,13 +87,15 @@ void main() {
         tvModeControllerProvider.overrideWithValue(tv),
         contentFilterProvider.overrideWithValue(const ContentFilter.none()),
         activeSubscriptionProvider.overrideWithValue(null),
+        preferencesProvider
+            .overrideWithBuild((ref, notifier) => const UserPreferences()),
       ],
       child: MaterialApp(
         locale: const Locale('fr'),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
-          body: DownloadList(tasks: [task]),
+          body: DownloadList(tasks: [task], onDelete: onDelete),
         ),
       ),
     ),);
@@ -149,5 +154,60 @@ void main() {
     final rect = tester.getRect(scaled.first);
     expect(rect.left, greaterThanOrEqualTo(0));
     expect(rect.right, lessThanOrEqualTo(960));
+  });
+
+  testWidgets(
+      'téléchargement terminé : l\'icône de suppression est atteignable à la '
+      'télécommande et demande confirmation', (tester) async {
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final deleted = <String>[];
+    await pumpActive(
+      tester,
+      DownloadTask(
+        id: '3',
+        mediaItemId: 'film',
+        title: 'Film terminé',
+        streamUrl: 'https://example.test/film',
+        contentType: 'vod',
+        status: DownloadStatus.completed,
+        createdAt: DateTime(2026),
+      ),
+      onDelete: (id) async => deleted.add(id),
+    );
+    await tester.pumpAndSettle();
+
+    bool onDeleteIcon() =>
+        FocusManager.instance.primaryFocus?.debugLabel == 'deleteDownload';
+
+    // En test, la première touche ne fait que basculer le focus en mode
+    // « télécommande » ; la suivante déplace réellement le focus.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(onDeleteIcon(), isTrue);
+
+    // OK ouvre la confirmation, focus sur « Annuler » : rien n'est supprimé.
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('Supprimer ce téléchargement ?'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('Supprimer ce téléchargement ?'), findsNothing);
+    expect(deleted, isEmpty);
+    // Le focus revient sur l'icône, pas sur la première carte.
+    expect(onDeleteIcon(), isTrue);
+
+    // Seconde tentative : on choisit « Supprimer ».
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(deleted, ['3']);
   });
 }

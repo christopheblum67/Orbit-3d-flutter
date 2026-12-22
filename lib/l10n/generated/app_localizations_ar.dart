@@ -3114,6 +3114,14 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get deleteDownloadTitle => 'حذف هذا التنزيل؟';
+
+  @override
+  String deleteDownloadMessage(String title) {
+    return 'سيتم حذف «$title» من هذا الجهاز. يمكنك تنزيله مرة أخرى لاحقًا.';
+  }
+
+  @override
   String get noEpisodes => 'لا توجد حلقات';
 
   @override

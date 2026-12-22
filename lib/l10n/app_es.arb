@@ -817,6 +817,15 @@
                                                                      }
                                                        }
                                   },
+    "deleteDownloadTitle":  "¿Eliminar esta descarga?",
+    "deleteDownloadMessage":  "«{title}» se eliminará de este dispositivo. Podrás descargarlo de nuevo más tarde.",
+    "@deleteDownloadMessage":  {
+                                   "placeholders":  {
+                                                        "title":  {
+                                                                      "type":  "String"
+                                                                  }
+                                                    }
+                               },
     "noEpisodes":  "No hay episodios",
     "noFavoriteChannels":  "No hay canales favoritos",
     "noFavoriteMovies":  "No hay películas favoritas",
