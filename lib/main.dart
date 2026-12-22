@@ -171,6 +171,7 @@ Future<void> _bootstrap() async {
   WidgetsBinding.instance.addPostFrameCallback((_) {
     StartupTrace.mark('first_frame');
     StartupTrace.watchStalls();
+    StartupTrace.watchFrames();
   });
 }
 

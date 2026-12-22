@@ -595,6 +595,15 @@ class _VodScreenState extends ConsumerState<VodScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final watch = Stopwatch()..start();
+    final screen = _buildScreen(context);
+    if (watch.elapsedMilliseconds >= 100) {
+      logDiag('BUILD VodScreen ms=${watch.elapsedMilliseconds}');
+    }
+    return screen;
+  }
+
+  Widget _buildScreen(BuildContext context) {
     final l = AppLocalizations.of(context);
     final categoriesAsync = ref.watch(vodCategoriesProvider);
     final favoriteEntries = ref.watch(favoritesProvider);
