@@ -765,7 +765,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
       children: [
         CategoriesRail(
           categories: railCategories,
-          fontSizeDelta: kCatalogRailFontDelta,
+          fontScale: kCatalogRailFontScale,
           spacingScale: kCatalogRailSpacingScale,
           increasedCounts: {
             ...changes.categories,
