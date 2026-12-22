@@ -24,6 +24,10 @@ class TmdbService {
   /// Les entrées « light » (genres, affiche, note) bougent peu : durée longue
   /// pour que le matchmaking conserve ses données d'une session à l'autre.
   static const Duration _lightCacheTtl = Duration(days: 30);
+
+  /// Un titre introuvable sur TMDB est réessayé après une semaine seulement :
+  /// les titres de panel IPTV sans équivalent sont la règle, pas l'exception.
+  static const Duration _negativeLightCacheTtl = Duration(days: 7);
   static const int _maxRequestsPer10Seconds = 40;
 
   final Dio _dio;
@@ -39,9 +43,10 @@ class TmdbService {
 
   static String _defaultKeyResolver() => TmdbApiKeyStore.instance.effectiveKey;
 
-  TmdbService({String Function()? keyResolver})
+  TmdbService({String Function()? keyResolver, @visibleForTesting Dio? dio})
       : _keyResolver = keyResolver ?? _defaultKeyResolver,
-        _dio = Dio(
+        _dio = dio ??
+            Dio(
           BaseOptions(
             baseUrl: _baseUrl,
             connectTimeout: const Duration(seconds: 10),
@@ -195,6 +200,37 @@ class TmdbService {
     return fromJson(values);
   }
 
+  /// Vrai si [key] porte un « non-résultat » encore frais.
+  ///
+  /// [_getCached] renvoie `null` pour une entrée vide, comme pour une entrée
+  /// absente : sans ce test, le cache négatif n'avait aucun effet et chaque
+  /// ouverture de grille relançait la recherche réseau des titres introuvables.
+  bool _hasFreshEmpty(String key, Duration ttl) {
+    final entry = _cacheBox?.get(key);
+    if (entry == null) return false;
+    final data = Map<String, dynamic>.from(entry as Map);
+    final fetchedAt = data['fetchedAt'] as int? ?? 0;
+    if (DateTime.now().millisecondsSinceEpoch - fetchedAt >
+        ttl.inMilliseconds) {
+      return false;
+    }
+    final raw = data['data'];
+    return raw is Map && raw.isEmpty;
+  }
+
+  static int _lightHits = 0;
+  static int _lightNegativeHits = 0;
+  static int _lightMisses = 0;
+  static int _lightNormalizeMicros = 0;
+
+  static void _logLightStats() {
+    if (_lightMisses % 12 != 0) return;
+    logDiag(
+      'TMDBLIGHT hits=$_lightHits negatifs=$_lightNegativeHits '
+      'reseau=$_lightMisses normalisation=${_lightNormalizeMicros ~/ 1000}ms',
+    );
+  }
+
   /// Sauvegarde dans le cache
   Future<void> _setCache(String key, Map<String, dynamic> data) async {
     if (_cacheBox == null) return;
@@ -214,14 +250,14 @@ class TmdbService {
     if (t.isEmpty) return t;
 
     // Certains panels écrivent « [FR[ » au lieu de « [FR] ».
-    t = t.replaceFirst(RegExp(r'^\[\s*FR\s*\[', caseSensitive: false), ' ');
+    t = t.replaceFirst(_frPrefixPattern, ' ');
 
     // Retire les segments entre parenthèses/crochets/accolades : (2009), [4K],
     // {FRENCH}, (VOSTFR)…
-    t = t.replaceAll(RegExp(r'[\(\[{][^)\]}]*[\)\]}]'), ' ');
+    t = t.replaceAll(_bracketedPattern, ' ');
 
     // Retire une année seule (19xx/20xx) qui n'est pas dans le titre.
-    t = t.replaceAll(RegExp(r'\b(?:19|20)\d{2}\b'), ' ');
+    t = t.replaceAll(_yearPattern, ' ');
 
     // Retire les tags qualité/source courants (mots entiers).
     const tags = [
@@ -314,7 +350,10 @@ class TmdbService {
       'imax',
       'imax3d',
     ];
-    final tagPattern = RegExp(
+    // Compilé une seule fois : reconstruire ce motif (plus de cent
+    // alternatives) à chaque appel coûtait cher, et la grille VOD en lance une
+    // quarantaine d'un coup à l'ouverture de l'écran.
+    final tagPattern = _tagPatternCache ??= RegExp(
       '\\b(?:${tags.join('|')})\\b',
       caseSensitive: false,
     );
@@ -322,12 +361,22 @@ class TmdbService {
 
     // Filtre les artefacts types « - » ou « . » : Netflix suit ce format pour
     // les saisons déjà enrichies ; nettoie aussi les double espaces.
-    t = t.replaceAll(RegExp(r'[-_.]+'), ' ');
-    t = t.replaceAll(RegExp(r'\s+'), ' ').trim();
-    t = t.replaceAll(RegExp(r'^[\s,;:]+|[\s,;:]+$'), '');
+    t = t.replaceAll(_separatorsPattern, ' ');
+    t = t.replaceAll(_spacesPattern, ' ').trim();
+    t = t.replaceAll(_edgePunctuationPattern, '');
 
     return t;
   }
+
+  static RegExp? _tagPatternCache;
+  static final RegExp _frPrefixPattern =
+      RegExp(r'^\[\s*FR\s*\[', caseSensitive: false);
+  static final RegExp _bracketedPattern = RegExp(r'[\(\[{][^)\]}]*[\)\]}]');
+  static final RegExp _yearPattern = RegExp(r'\b(?:19|20)\d{2}\b');
+  static final RegExp _separatorsPattern = RegExp(r'[-_.]+');
+  static final RegExp _spacesPattern = RegExp(r'\s+');
+  static final RegExp _edgePunctuationPattern =
+      RegExp(r'^[\s,;:]+|[\s,;:]+$');
 
   /// Recherche un film par titre + année (pour mapper Xtream ID → TMDB ID)
   Future<int?> searchMovieId(
@@ -389,17 +438,32 @@ class TmdbService {
       ttl: _lightCacheTtl,
     );
     if (cached != null) {
+      _lightHits++;
       return !verified || _matchesLightIdentity(cached, title, year)
           ? cached
           : null;
     }
+    // Titre déjà cherché sans résultat : inutile de relancer le réseau.
+    if (_hasFreshEmpty(cacheKey, _negativeLightCacheTtl)) {
+      _lightNegativeHits++;
+      return null;
+    }
 
+    _lightMisses++;
+    // Les recherches de toute une grille reprennent dans la même file de
+    // micro-tâches : sans cette pause, elles s'enchaînent sans laisser l'écran
+    // se redessiner.
+    await Future<void>.delayed(Duration.zero);
     await _waitForRateLimit();
 
     final result = await safeAsync<TmdbRankEntry?>(
       () async {
+        final normalizeWatch = Stopwatch()..start();
+        final query = normalizeSearchTitle(title);
+        _lightNormalizeMicros += normalizeWatch.elapsedMicroseconds;
+        _logLightStats();
         final queryParams = <String, String>{
-          'query': normalizeSearchTitle(title),
+          'query': query,
           'include_adult': 'false',
         };
         if (year != null && year > 0) {
@@ -770,17 +834,28 @@ class TmdbService {
       ttl: _lightCacheTtl,
     );
     if (cached != null) {
+      _lightHits++;
       return !verified || _matchesLightIdentity(cached, title, year)
           ? cached
           : null;
     }
+    if (_hasFreshEmpty(cacheKey, _negativeLightCacheTtl)) {
+      _lightNegativeHits++;
+      return null;
+    }
 
+    _lightMisses++;
+    await Future<void>.delayed(Duration.zero);
     await _waitForRateLimit();
 
     final result = await safeAsync<TmdbRankEntry?>(
       () async {
+        final normalizeWatch = Stopwatch()..start();
+        final query = normalizeSearchTitle(title);
+        _lightNormalizeMicros += normalizeWatch.elapsedMicroseconds;
+        _logLightStats();
         final queryParams = <String, String>{
-          'query': normalizeSearchTitle(title),
+          'query': query,
           'include_adult': 'false',
         };
         if (year != null && year > 0) {
