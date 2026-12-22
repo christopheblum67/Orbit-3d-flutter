@@ -809,7 +809,7 @@
     "noChannelsAvailable":  "Nessun canale disponibile",
     "noChromecastDeviceFound":  "Nessun dispositivo Chromecast trovato.",
     "noDownloads":  "Nessun download",
-    "downloadsHiddenByFilters":  "{count} download nascosto/i dal controllo parentale o dalle categorie nascoste.",
+    "downloadsHiddenByFilters":  "{count} download nascosto/i dalle tue categorie nascoste.",
     "@downloadsHiddenByFilters":  {
                                       "placeholders":  {
                                                            "count":  {
@@ -826,6 +826,17 @@
                                                                   }
                                                     }
                                },
+    "showHiddenDownloads":  "Mostra i download nascosti",
+    "hiddenDownloadsTitle":  "Download nascosti",
+    "hiddenDownloadsHint":  "Nascosti dalle tue categorie nascoste. Restano invisibili ovunque altrove: qui puoi solo eliminarli.",
+    "deleteHiddenDownloadsConfirm":  "Eliminare i {count} download nascosti?",
+    "@deleteHiddenDownloadsConfirm":  {
+                                          "placeholders":  {
+                                                               "count":  {
+                                                                             "type":  "int"
+                                                                         }
+                                                           }
+                                      },
     "noEpisodes":  "Nessun episodio",
     "noFavoriteChannels":  "Nessun canale preferito",
     "noFavoriteMovies":  "Nessun film preferito",

@@ -3110,7 +3110,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String downloadsHiddenByFilters(int count) {
-    return '$count تنزيل مخفي بسبب الرقابة الأبوية أو الفئات المخفية.';
+    return '$count تنزيل مخفي بسبب الفئات التي أخفيتها.';
   }
 
   @override
@@ -3119,6 +3119,21 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String deleteDownloadMessage(String title) {
     return 'سيتم حذف «$title» من هذا الجهاز. يمكنك تنزيله مرة أخرى لاحقًا.';
+  }
+
+  @override
+  String get showHiddenDownloads => 'عرض التنزيلات المخفية';
+
+  @override
+  String get hiddenDownloadsTitle => 'التنزيلات المخفية';
+
+  @override
+  String get hiddenDownloadsHint =>
+      'مخفية بسبب الفئات التي أخفيتها. تبقى غير مرئية في أي مكان آخر: يمكنك هنا حذفها فقط.';
+
+  @override
+  String deleteHiddenDownloadsConfirm(int count) {
+    return 'حذف $count من التنزيلات المخفية؟';
   }
 
   @override

@@ -3162,7 +3162,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String downloadsHiddenByFilters(int count) {
-    return '$count download(s) hidden by parental controls or hidden categories.';
+    return '$count download(s) hidden by your hidden categories.';
   }
 
   @override
@@ -3171,6 +3171,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String deleteDownloadMessage(String title) {
     return '\"$title\" will be removed from this device. You can download it again later.';
+  }
+
+  @override
+  String get showHiddenDownloads => 'Show hidden downloads';
+
+  @override
+  String get hiddenDownloadsTitle => 'Hidden downloads';
+
+  @override
+  String get hiddenDownloadsHint =>
+      'Hidden by your hidden categories. They stay invisible everywhere else: here, you can only delete them.';
+
+  @override
+  String deleteHiddenDownloadsConfirm(int count) {
+    return 'Delete the $count hidden downloads?';
   }
 
   @override

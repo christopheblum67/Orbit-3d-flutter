@@ -5593,7 +5593,7 @@ abstract class AppLocalizations {
   /// No description provided for @downloadsHiddenByFilters.
   ///
   /// In fr, this message translates to:
-  /// **'{count} téléchargement(s) masqué(s) par le contrôle parental ou les catégories masquées.'**
+  /// **'{count} téléchargement(s) masqué(s) par vos catégories masquées.'**
   String downloadsHiddenByFilters(int count);
 
   /// No description provided for @deleteDownloadTitle.
@@ -5607,6 +5607,30 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'« {title} » sera supprimé de cet appareil. Vous pourrez le télécharger de nouveau plus tard.'**
   String deleteDownloadMessage(String title);
+
+  /// No description provided for @showHiddenDownloads.
+  ///
+  /// In fr, this message translates to:
+  /// **'Afficher les téléchargements masqués'**
+  String get showHiddenDownloads;
+
+  /// No description provided for @hiddenDownloadsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléchargements masqués'**
+  String get hiddenDownloadsTitle;
+
+  /// No description provided for @hiddenDownloadsHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Masqués par vos catégories masquées. Ils restent invisibles partout ailleurs : ici, vous pouvez seulement les supprimer.'**
+  String get hiddenDownloadsHint;
+
+  /// No description provided for @deleteHiddenDownloadsConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer les {count} téléchargements masqués ?'**
+  String deleteHiddenDownloadsConfirm(int count);
 
   /// No description provided for @noEpisodes.
   ///

@@ -3215,7 +3215,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String downloadsHiddenByFilters(int count) {
-    return '$count Download(s) durch Jugendschutz oder ausgeblendete Kategorien verborgen.';
+    return '$count Download(s) durch deine ausgeblendeten Kategorien verborgen.';
   }
 
   @override
@@ -3224,6 +3224,21 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String deleteDownloadMessage(String title) {
     return '„$title“ wird von diesem Gerät entfernt. Du kannst es später erneut herunterladen.';
+  }
+
+  @override
+  String get showHiddenDownloads => 'Verborgene Downloads anzeigen';
+
+  @override
+  String get hiddenDownloadsTitle => 'Verborgene Downloads';
+
+  @override
+  String get hiddenDownloadsHint =>
+      'Durch deine ausgeblendeten Kategorien verborgen. Sie bleiben überall sonst unsichtbar: Hier kannst du sie nur löschen.';
+
+  @override
+  String deleteHiddenDownloadsConfirm(int count) {
+    return 'Die $count verborgenen Downloads löschen?';
   }
 
   @override

@@ -3214,7 +3214,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String downloadsHiddenByFilters(int count) {
-    return '$count téléchargement(s) masqué(s) par le contrôle parental ou les catégories masquées.';
+    return '$count téléchargement(s) masqué(s) par vos catégories masquées.';
   }
 
   @override
@@ -3223,6 +3223,21 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String deleteDownloadMessage(String title) {
     return '« $title » sera supprimé de cet appareil. Vous pourrez le télécharger de nouveau plus tard.';
+  }
+
+  @override
+  String get showHiddenDownloads => 'Afficher les téléchargements masqués';
+
+  @override
+  String get hiddenDownloadsTitle => 'Téléchargements masqués';
+
+  @override
+  String get hiddenDownloadsHint =>
+      'Masqués par vos catégories masquées. Ils restent invisibles partout ailleurs : ici, vous pouvez seulement les supprimer.';
+
+  @override
+  String deleteHiddenDownloadsConfirm(int count) {
+    return 'Supprimer les $count téléchargements masqués ?';
   }
 
   @override

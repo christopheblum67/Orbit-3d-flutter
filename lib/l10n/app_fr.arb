@@ -1603,7 +1603,7 @@
     "noChannelsAvailable":  "Aucune chaîne disponible",
     "noChromecastDeviceFound":  "Aucun appareil Chromecast trouvé.",
     "noDownloads":  "Aucun téléchargement",
-    "downloadsHiddenByFilters":  "{count} téléchargement(s) masqué(s) par le contrôle parental ou les catégories masquées.",
+    "downloadsHiddenByFilters":  "{count} téléchargement(s) masqué(s) par vos catégories masquées.",
     "@downloadsHiddenByFilters":  {
                                       "placeholders":  {
                                                            "count":  {
@@ -1620,6 +1620,17 @@
                                                                   }
                                                     }
                                },
+    "showHiddenDownloads":  "Afficher les téléchargements masqués",
+    "hiddenDownloadsTitle":  "Téléchargements masqués",
+    "hiddenDownloadsHint":  "Masqués par vos catégories masquées. Ils restent invisibles partout ailleurs : ici, vous pouvez seulement les supprimer.",
+    "deleteHiddenDownloadsConfirm":  "Supprimer les {count} téléchargements masqués ?",
+    "@deleteHiddenDownloadsConfirm":  {
+                                          "placeholders":  {
+                                                               "count":  {
+                                                                             "type":  "int"
+                                                                         }
+                                                           }
+                                      },
     "noEpisodes":  "Aucun épisode",
     "noFavoriteChannels":  "Aucune chaîne favorite",
     "noFavoriteMovies":  "Aucun film favori",

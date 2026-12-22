@@ -12,6 +12,7 @@ import 'package:orbit_3d_flutter/models/movie_detail.dart';
 import 'package:orbit_3d_flutter/features/downloads/download_access.dart';
 import 'package:orbit_3d_flutter/features/downloads/download_file.dart';
 import 'package:orbit_3d_flutter/features/player/player_route_data.dart';
+import 'package:orbit_3d_flutter/features/profile/pin_pad_screen.dart';
 import 'package:orbit_3d_flutter/providers/content_filter_provider.dart';
 import 'package:orbit_3d_flutter/providers/core_providers.dart';
 import 'package:orbit_3d_flutter/providers/advanced_settings_provider.dart';
@@ -132,27 +133,33 @@ class DownloadList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final manager = DownloadManager();
-    Future<void> deleteTask(DownloadTask task) => confirmDeleteDownload(
-          context,
-          task,
-          onDelete ?? manager.delete,
-        );
+    Future<void> deleteTask(DownloadTask task) async {
+      await confirmDeleteDownload(
+        context,
+        task,
+        onDelete ?? manager.delete,
+      );
+    }
 
     final filter = ref.watch(contentFilterProvider);
     final categories = ref.watch(vodCategoryFilterProvider);
     final visibleTasks = <DownloadTask>[];
+    final hiddenTasks = <DownloadTask>[];
     for (final task in tasks) {
       final reason = downloadHiddenReason(task, filter, categories);
       if (reason == null) {
         visibleTasks.add(task);
-      } else if (_loggedHidden.add('${task.id}|$reason')) {
-        logDiag(
-          'DOWNLOADS hidden id=${task.id} type=${task.contentType} '
-          'reason=$reason snapshot=${task.metadataSnapshot != null}',
-        );
+      } else {
+        hiddenTasks.add(task);
+        if (_loggedHidden.add('${task.id}|$reason')) {
+          logDiag(
+            'DOWNLOADS hidden id=${task.id} type=${task.contentType} '
+            'reason=$reason snapshot=${task.metadataSnapshot != null}',
+          );
+        }
       }
     }
-    final hiddenCount = tasks.length - visibleTasks.length;
+    final hiddenCount = hiddenTasks.length;
     final sorted = visibleTasks
       ..sort((a, b) {
         final byStatus = downloadStatusOrder(a.status)
@@ -172,13 +179,42 @@ class DownloadList extends ConsumerWidget {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                child: Text(
-                  AppLocalizations.of(context)
-                      .downloadsHiddenByFilters(hiddenCount),
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                child: Column(
+                  children: [
+                    Text(
+                      AppLocalizations.of(context)
+                          .downloadsHiddenByFilters(hiddenCount),
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                    ),
+                    const SizedBox(height: 8),
+                    TvFocus(
+                      // Quand rien n'est visible, c'est la seule cible de
+                      // focus de la page.
+                      autofocus: sorted.isEmpty,
+                      onActivate: () => showHiddenDownloads(
+                        context,
+                        ref,
+                        hiddenTasks,
+                        onDelete ?? manager.delete,
                       ),
+                      child: TextButton.icon(
+                        onPressed: () => showHiddenDownloads(
+                          context,
+                          ref,
+                          hiddenTasks,
+                          onDelete ?? manager.delete,
+                        ),
+                        icon: const Icon(Icons.visibility_outlined, size: 18),
+                        label: Text(
+                          AppLocalizations.of(context).showHiddenDownloads,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -319,7 +355,8 @@ class _DeleteDownloadButtonState extends State<_DeleteDownloadButton> {
 /// Demande confirmation, puis supprime le téléchargement et son fichier.
 ///
 /// Le focus initial est sur « Annuler » : un OK distrait ne détruit rien.
-Future<void> confirmDeleteDownload(
+/// Renvoie `true` si le téléchargement a été supprimé.
+Future<bool> confirmDeleteDownload(
   BuildContext context,
   DownloadTask task,
   Future<void> Function(String taskId) delete,
@@ -347,7 +384,164 @@ Future<void> confirmDeleteDownload(
       ],
     ),
   );
-  if (confirmed == true) await delete(task.id);
+  if (confirmed != true) return false;
+  await delete(task.id);
+  return true;
+}
+
+/// Affiche les téléchargements masqués par les catégories masquées (ou par un
+/// ancien filtre de contenu), pour pouvoir les supprimer.
+///
+/// Les catégories masquées sont un choix de l'utilisateur : aucun code n'est
+/// demandé. Seuls les anciens filtres de contenu (adulte, violence, titres
+/// cachés), s'ils sont encore actifs sur le profil, redemandent le code du
+/// profil quand il en a un : sans cela, ils cacheraient des titres que cette
+/// fenêtre dévoilerait. Elle ne permet que la suppression, jamais l'ouverture
+/// ni la lecture.
+Future<void> showHiddenDownloads(
+  BuildContext context,
+  WidgetRef ref,
+  List<DownloadTask> hidden,
+  Future<void> Function(String taskId) delete,
+) async {
+  final profile = ref.read(currentProfileProvider);
+  final restricted = !ref.read(contentFilterProvider).isPermissive;
+  if (restricted && profile != null && profile.hasPin) {
+    final verified = await context.push<bool>(
+          '/profile/pin',
+          extra: PinPadArgs.verify(profile),
+        ) ==
+        true;
+    if (!verified || !context.mounted) return;
+  }
+  await showDialog<void>(
+    context: context,
+    builder: (_) => _HiddenDownloadsDialog(tasks: hidden, delete: delete),
+  );
+}
+
+class _HiddenDownloadsDialog extends StatefulWidget {
+  const _HiddenDownloadsDialog({required this.tasks, required this.delete});
+
+  final List<DownloadTask> tasks;
+  final Future<void> Function(String taskId) delete;
+
+  @override
+  State<_HiddenDownloadsDialog> createState() => _HiddenDownloadsDialogState();
+}
+
+class _HiddenDownloadsDialogState extends State<_HiddenDownloadsDialog> {
+  late final List<DownloadTask> _items = [...widget.tasks];
+
+  Future<void> _deleteOne(DownloadTask task) async {
+    final deleted = await confirmDeleteDownload(context, task, widget.delete);
+    if (!deleted || !mounted) return;
+    setState(() => _items.remove(task));
+    if (_items.isEmpty) Navigator.of(context).pop();
+  }
+
+  Future<void> _deleteAll() async {
+    final l = AppLocalizations.of(context);
+    final count = _items.length;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l.deleteHiddenDownloadsConfirm(count)),
+        actions: [
+          TextButton(
+            autofocus: true,
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
+            child: Text(l.deleteAll),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    for (final task in [..._items]) {
+      await widget.delete(task.id);
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return AlertDialog(
+      title: Text(l.hiddenDownloadsTitle),
+      content: SizedBox(
+        width: 560,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l.hiddenDownloadsHint,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+            ),
+            const SizedBox(height: 12),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final task in _items)
+                    Padding(
+                      key: ValueKey(task.id),
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Row(
+                        children: [
+                          Icon(
+                            task.contentType == 'series'
+                                ? Icons.tv_outlined
+                                : Icons.movie_outlined,
+                            size: 20,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              task.episodeTitle ?? task.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          _DeleteDownloadButton(
+                            onPressed: () => _deleteOne(task),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          autofocus: true,
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l.close),
+        ),
+        if (_items.length > 1)
+          TextButton(
+            onPressed: _deleteAll,
+            style: TextButton.styleFrom(foregroundColor: scheme.error),
+            child: Text(l.deleteAll),
+          ),
+      ],
+    );
+  }
 }
 
 /// Ouvre la fiche conservée avec le fichier téléchargé.

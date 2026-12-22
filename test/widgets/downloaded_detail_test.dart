@@ -422,10 +422,7 @@ void main() {
     expect(find.text('Ancien'), findsNothing);
     // Les éléments masqués sont annoncés, pas passés sous silence.
     expect(
-      find.text(
-        '2 téléchargement(s) masqué(s) par le contrôle parental ou les '
-        'catégories masquées.',
-      ),
+      find.text('2 téléchargement(s) masqué(s) par vos catégories masquées.'),
       findsOneWidget,
     );
   });

@@ -809,7 +809,7 @@
     "noChannelsAvailable":  "No channels available",
     "noChromecastDeviceFound":  "No Chromecast device found.",
     "noDownloads":  "No downloads",
-    "downloadsHiddenByFilters":  "{count} download(s) hidden by parental controls or hidden categories.",
+    "downloadsHiddenByFilters":  "{count} download(s) hidden by your hidden categories.",
     "@downloadsHiddenByFilters":  {
                                       "placeholders":  {
                                                            "count":  {
@@ -826,6 +826,17 @@
                                                                   }
                                                     }
                                },
+    "showHiddenDownloads":  "Show hidden downloads",
+    "hiddenDownloadsTitle":  "Hidden downloads",
+    "hiddenDownloadsHint":  "Hidden by your hidden categories. They stay invisible everywhere else: here, you can only delete them.",
+    "deleteHiddenDownloadsConfirm":  "Delete the {count} hidden downloads?",
+    "@deleteHiddenDownloadsConfirm":  {
+                                          "placeholders":  {
+                                                               "count":  {
+                                                                             "type":  "int"
+                                                                         }
+                                                           }
+                                      },
     "noEpisodes":  "No episodes",
     "noFavoriteChannels":  "No favorite channels",
     "noFavoriteMovies":  "No favorite movies",

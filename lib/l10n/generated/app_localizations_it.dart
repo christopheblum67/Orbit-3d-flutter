@@ -3207,7 +3207,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String downloadsHiddenByFilters(int count) {
-    return '$count download nascosto/i dal controllo parentale o dalle categorie nascoste.';
+    return '$count download nascosto/i dalle tue categorie nascoste.';
   }
 
   @override
@@ -3216,6 +3216,21 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String deleteDownloadMessage(String title) {
     return '«$title» verrà rimosso da questo dispositivo. Potrai scaricarlo di nuovo più tardi.';
+  }
+
+  @override
+  String get showHiddenDownloads => 'Mostra i download nascosti';
+
+  @override
+  String get hiddenDownloadsTitle => 'Download nascosti';
+
+  @override
+  String get hiddenDownloadsHint =>
+      'Nascosti dalle tue categorie nascoste. Restano invisibili ovunque altrove: qui puoi solo eliminarli.';
+
+  @override
+  String deleteHiddenDownloadsConfirm(int count) {
+    return 'Eliminare i $count download nascosti?';
   }
 
   @override

@@ -809,7 +809,7 @@
     "noChannelsAvailable":  "لا توجد قنوات متاحة",
     "noChromecastDeviceFound":  "لم يتم العثور على جهاز Chromecast.",
     "noDownloads":  "لا توجد تنزيلات",
-    "downloadsHiddenByFilters":  "{count} تنزيل مخفي بسبب الرقابة الأبوية أو الفئات المخفية.",
+    "downloadsHiddenByFilters":  "{count} تنزيل مخفي بسبب الفئات التي أخفيتها.",
     "@downloadsHiddenByFilters":  {
                                       "placeholders":  {
                                                            "count":  {
@@ -826,6 +826,17 @@
                                                                   }
                                                     }
                                },
+    "showHiddenDownloads":  "عرض التنزيلات المخفية",
+    "hiddenDownloadsTitle":  "التنزيلات المخفية",
+    "hiddenDownloadsHint":  "مخفية بسبب الفئات التي أخفيتها. تبقى غير مرئية في أي مكان آخر: يمكنك هنا حذفها فقط.",
+    "deleteHiddenDownloadsConfirm":  "حذف {count} من التنزيلات المخفية؟",
+    "@deleteHiddenDownloadsConfirm":  {
+                                          "placeholders":  {
+                                                               "count":  {
+                                                                             "type":  "int"
+                                                                         }
+                                                           }
+                                      },
     "noEpisodes":  "لا توجد حلقات",
     "noFavoriteChannels":  "لا توجد قنوات مفضلة",
     "noFavoriteMovies":  "لا توجد أفلام مفضلة",
