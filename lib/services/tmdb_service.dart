@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:hive/hive.dart';
 import 'package:meta/meta.dart';
+import 'package:orbit_3d_flutter/core/utils/app_log.dart';
 import 'package:orbit_3d_flutter/core/utils/json_retyping.dart';
 import 'package:orbit_3d_flutter/core/utils/logger_service.dart';
 import 'package:orbit_3d_flutter/core/utils/safe_async.dart';
@@ -101,7 +103,19 @@ class TmdbService {
 
   Future<void> _initCache() async {
     if (!Hive.isBoxOpen(_cacheBoxName)) {
+      // Mesure de diagnostic : l'ouverture d'une boîte Hive non paresseuse lit
+      // et analyse tout le fichier dans l'isolat de l'interface.
+      final watch = Stopwatch()..start();
       _cacheBox = await Hive.openBox(_cacheBoxName);
+      final path = _cacheBox!.path;
+      var bytes = -1;
+      try {
+        if (path != null) bytes = File(path).lengthSync();
+      } catch (_) {}
+      logDiag(
+        'HIVE open $_cacheBoxName ms=${watch.elapsedMilliseconds} '
+        'entries=${_cacheBox!.length} bytes=$bytes',
+      );
     } else {
       _cacheBox = Hive.box(_cacheBoxName);
     }
