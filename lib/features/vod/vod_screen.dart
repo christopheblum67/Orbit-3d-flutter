@@ -850,6 +850,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
                   controller: _searchController,
                   hint: l.catalogSearchMovies,
                   onChanged: _onQueryChanged,
+                  onEditStart: CatalogDb.instance.prepareSearch,
                 ),
               ),
               const SizedBox(width: 4),

@@ -895,26 +895,32 @@ void main() {
       }
     });
 
-    test('l’index est créé à la première recherche seulement', () async {
-      Future<bool> exists() async {
-        final raw = await databaseFactory.openDatabase(
-          '${dir.path}\\t.db',
-          options: OpenDatabaseOptions(singleInstance: false, readOnly: true),
-        );
-        try {
-          return (await raw.rawQuery(
-            "SELECT 1 FROM sqlite_master WHERE name = 'idx_items_search'",
-          ))
-              .isNotEmpty;
-        } finally {
-          await raw.close();
-        }
+    Future<bool> indexExists() async {
+      final raw = await databaseFactory.openDatabase(
+        '${dir.path}\\t.db',
+        options: OpenDatabaseOptions(singleInstance: false, readOnly: true),
+      );
+      try {
+        return (await raw.rawQuery(
+          "SELECT 1 FROM sqlite_master WHERE name = 'idx_items_search'",
+        ))
+            .isNotEmpty;
+      } finally {
+        await raw.close();
       }
+    }
 
+    test('l’index est créé à la première recherche seulement', () async {
       await db.queryMovies(sub);
-      expect(await exists(), isFalse);
+      expect(await indexExists(), isFalse);
       await db.queryMovies(sub, filter: const CatalogFilter(query: 'ma'));
-      expect(await exists(), isTrue);
+      expect(await indexExists(), isTrue);
+    });
+
+    test('prepareSearch crée l’index avant toute requête', () async {
+      expect(await indexExists(), isFalse);
+      await db.prepareSearch();
+      expect(await indexExists(), isTrue);
     });
   });
 

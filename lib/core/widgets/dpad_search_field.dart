@@ -16,6 +16,7 @@ class DpadSearchField extends ConsumerStatefulWidget {
     required this.onChanged,
     this.autofocus = false,
     this.onNavigateDown,
+    this.onEditStart,
   });
 
   final TextEditingController controller;
@@ -23,6 +24,10 @@ class DpadSearchField extends ConsumerStatefulWidget {
   final ValueChanged<String> onChanged;
   final bool autofocus;
   final VoidCallback? onNavigateDown;
+
+  /// Appelé quand l'utilisateur commence à saisir (OK à la télécommande ou
+  /// appui) : de quoi préparer la recherche pendant qu'il tape.
+  final VoidCallback? onEditStart;
 
   @override
   ConsumerState<DpadSearchField> createState() => _DpadSearchFieldState();
@@ -100,6 +105,7 @@ class _DpadSearchFieldState extends ConsumerState<DpadSearchField> {
   void _startEditing() {
     if (_editing) return;
     setState(() => _editing = true);
+    widget.onEditStart?.call();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _editing && _focus.hasFocus) {
         SystemChannels.textInput.invokeMethod<void>('TextInput.show');

@@ -77,6 +77,33 @@ void main() {
     expect(tester.widget<TextField>(find.byType(TextField)).readOnly, isFalse);
   });
 
+  testWidgets('onEditStart n\'est appelé qu\'au début de la saisie',
+      (tester) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    var starts = 0;
+    await tester.pumpWidget(ProviderScope(
+      child: MaterialApp(
+        home: Scaffold(
+          body: DpadSearchField(
+            controller: controller,
+            hint: 'Rechercher',
+            onChanged: (_) {},
+            onEditStart: () => starts++,
+          ),
+        ),
+      ),
+    ),);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(starts, 0);
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+    expect(starts, 1);
+  });
+
   testWidgets('les suggestions restent défilables sur un écran peu haut',
       (tester) async {
     tester.view.physicalSize = const Size(480, 240);

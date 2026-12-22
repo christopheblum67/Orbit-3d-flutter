@@ -1681,8 +1681,19 @@ class CatalogDb {
   Future<void>? _searchIndexReady;
 
   /// Crée l'index à la première recherche plutôt qu'à l'ouverture de la base :
-  /// sa construction (plusieurs secondes sur la TV) ne retarde ainsi pas le
-  /// démarrage, et seuls les utilisateurs de la recherche la paient.
+  /// sa construction (une dizaine de secondes sur la TV, mesurée pour des index
+  /// voisins) ne retarde ainsi pas le démarrage. Les écrans l'amorcent dès que
+  /// l'utilisateur ouvre le clavier : elle s'achève pendant la saisie.
+  Future<void> prepareSearch() async {
+    final db = await _db();
+    if (db == null) return;
+    try {
+      await _ensureSearchIndex(db);
+    } catch (_) {
+      // La recherche retombe sur le parcours de la table.
+    }
+  }
+
   Future<void> _ensureSearchIndex(Database db) {
     if (identical(_searchIndexDb, db)) return _searchIndexReady!;
     _searchIndexDb = db;

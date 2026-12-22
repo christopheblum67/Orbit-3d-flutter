@@ -715,6 +715,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                   controller: _searchController,
                   hint: l.catalogSearchSeries,
                   onChanged: _onQueryChanged,
+                  onEditStart: CatalogDb.instance.prepareSearch,
                 ),
               ),
               const SizedBox(width: 4),
