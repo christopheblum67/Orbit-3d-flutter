@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
@@ -761,24 +762,43 @@ class CatalogDb {
     }
   }
 
+  /// Taille d'un lot de suppression. Chaque ligne retirée met à jour les index
+  /// de la table : un lot de 500 lignes occupait l'unique thread SQLite — que
+  /// partagent les pages du catalogue et le cache d'images — assez longtemps
+  /// pour que de simples requêtes attendent des secondes (cache d'images : 47 s
+  /// pour les 10 premières jaquettes, mesuré pendant un nettoyage sur la TV).
+  static const int _cleanupChunk = 100;
+
   Future<void> _deleteRowsInBatches(
     Database db,
     CatalogKind kind,
     String key,
   ) async {
+    final watch = Stopwatch()..start();
+    var total = 0;
+    var slowestMs = 0;
     int deleted;
     do {
+      final batch = Stopwatch()..start();
       deleted = await db.rawDelete(
         'DELETE FROM items WHERE kind = ? AND sub_key = ? AND id IN '
         '(SELECT id FROM items WHERE kind = ? AND sub_key = ? LIMIT ?)',
-        [kind.index, key, kind.index, key, _insertChunk],
+        [kind.index, key, kind.index, key, _cleanupChunk],
       );
-      await Future<void>.delayed(Duration.zero);
-    } while (deleted == _insertChunk);
+      total += deleted;
+      slowestMs = math.max(slowestMs, batch.elapsedMilliseconds);
+      // Pause proportionnelle au lot : le thread reste libre les deux tiers du
+      // temps pour les lectures de l'utilisateur.
+      await Future<void>.delayed(Duration(microseconds: batch.elapsedMicroseconds * 2));
+    } while (deleted == _cleanupChunk);
+    if (total > 0) {
+      logDiag('DBQ cleanup rows=$total ms=${watch.elapsedMilliseconds} '
+          'slowestBatchMs=$slowestMs');
+    }
     await _reclaimFreePages(db);
   }
 
-  /// Rend au système les pages libérées par un nettoyage, par tranches de 16 Mo
+  /// Rend au système les pages libérées par un nettoyage, par tranches de 4 Mo
   /// (une base en auto-vacuum incrémental uniquement : sur une ancienne base,
   /// l'opération est sans effet et ne boucle pas).
   Future<void> _reclaimFreePages(Database db) async {
@@ -792,14 +812,15 @@ class CatalogDb {
           ) ??
           0;
       while (free > 0) {
-        await db.rawQuery('PRAGMA incremental_vacuum(4096)');
+        final step = Stopwatch()..start();
+        await db.rawQuery('PRAGMA incremental_vacuum(1024)');
         final remaining = Sqflite.firstIntValue(
               await db.rawQuery('PRAGMA freelist_count'),
             ) ??
             0;
         if (remaining >= free) break;
         free = remaining;
-        await Future<void>.delayed(Duration.zero);
+        await Future<void>.delayed(Duration(microseconds: step.elapsedMicroseconds * 2));
       }
     } catch (error) {
       LoggerService.instance.error(
@@ -1630,7 +1651,9 @@ class CatalogDb {
         );
         unawaited(_explainOnce(
           db,
-          'page:${kind.name}:${sort.name}:cursor=${after != null}:search=$indexed',
+          'page:${kind.name}:${sort.name}:cursor=${after != null}:'
+          'cat=${filter.categoryId.isNotEmpty}:hid=${filter.hiddenCategories.isNotEmpty}:'
+          'search=$indexed',
           query.sql,
           query.args,
         ));
