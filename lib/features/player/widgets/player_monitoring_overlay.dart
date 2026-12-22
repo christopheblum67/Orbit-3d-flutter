@@ -2,12 +2,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:orbit_3d_flutter/core/widgets/error_action_focus.dart';
+import 'package:orbit_3d_flutter/core/widgets/status_banner.dart';
 import 'package:orbit_3d_flutter/providers/providers.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 import 'package:orbit_3d_flutter/services/stall_detector.dart';
 
-/// Overlay non-intrusif affichant l'état du monitoring réseau/stall/cooldown
-/// pendant la lecture. Se place au-dessus du player vidéo.
+/// Bandeau non-intrusif affichant l'état du monitoring réseau/stall/cooldown
+/// pendant la lecture. Se place au-dessus du player vidéo, en bas d'écran : la
+/// vidéo reste visible (ni voile ni carte centrée) et seule une action
+/// (« Réessayer ») peut prendre le focus.
 class PlayerMonitoringOverlay extends ConsumerWidget {
   const PlayerMonitoringOverlay({
     super.key,
@@ -37,32 +40,37 @@ class PlayerMonitoringOverlay extends ConsumerWidget {
     return Positioned.fill(
       child: IgnorePointer(
         ignoring: isStalling && connectivity.isOnline && !isInCooldown,
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 300),
-          child: Container(
-            key: ValueKey(
-              'overlay_${connectivity.isOnline}_${isStalling}_$isInCooldown',
-            ),
-            color: Colors.black.withValues(alpha: 0.5),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 320),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (!connectivity.isOnline)
-                      _buildNetworkOfflineCard(context, ref),
-                    if (isStalling && connectivity.isOnline && !isInCooldown)
-                      _buildStallingCard(context, stallDetector.stallKind),
-                    if (isInCooldown)
-                      _buildCooldownCard(
-                        context,
-                        circuitBreaker.remainingCooldown(host).inSeconds,
-                        autofocus: connectivity.isOnline,
-                      ),
-                  ],
-                ),
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0, 0.4),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
               ),
+            ),
+            child: Column(
+              key: ValueKey(
+                'overlay_${connectivity.isOnline}_${isStalling}_$isInCooldown',
+              ),
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (!connectivity.isOnline)
+                  _buildNetworkOfflineBanner(context, ref),
+                if (isStalling && connectivity.isOnline && !isInCooldown)
+                  _buildStallingBanner(context, stallDetector.stallKind),
+                if (isInCooldown)
+                  _buildCooldownBanner(
+                    context,
+                    circuitBreaker.remainingCooldown(host).inSeconds,
+                    autofocus: connectivity.isOnline,
+                  ),
+              ],
             ),
           ),
         ),
@@ -70,22 +78,20 @@ class PlayerMonitoringOverlay extends ConsumerWidget {
     );
   }
 
-  Widget _buildNetworkOfflineCard(BuildContext context, WidgetRef ref) {
+  Widget _buildNetworkOfflineBanner(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    return _MonitorCard(
+    return StatusBanner(
       icon: Icons.wifi_off_rounded,
       title: l.networkDisconnected,
       message: l.connectionCheckInternet,
-      actionLabel: l.retry,
-      onAction: onRetry,
-      autofocusAction: true,
-      iconColor: scheme.error,
-      backgroundColor: scheme.errorContainer.withValues(alpha: 0.9),
+      actions: [if (onRetry != null) _retryAction(l.retry, autofocus: true)],
+      foregroundColor: scheme.onErrorContainer,
+      backgroundColor: scheme.errorContainer.withValues(alpha: 0.94),
     );
   }
 
-  Widget _buildStallingCard(BuildContext context, StallKind kind) {
+  Widget _buildStallingBanner(BuildContext context, StallKind kind) {
     final l = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     // Le message nomme la CAUSE mesurée, pas une supposition. Dire
@@ -111,124 +117,42 @@ class PlayerMonitoringOverlay extends ConsumerWidget {
           l.playerStreamRecovering,
         ),
     };
-    return _MonitorCard(
+    return StatusBanner(
       icon: Icons.wifi_tethering_rounded,
       title: title,
       message: message,
       showSpinner: true,
-      iconColor: scheme.tertiary,
-      backgroundColor: scheme.tertiaryContainer.withValues(alpha: 0.9),
+      foregroundColor: scheme.onTertiaryContainer,
+      backgroundColor: scheme.tertiaryContainer.withValues(alpha: 0.94),
     );
   }
 
-  Widget _buildCooldownCard(BuildContext context, int seconds,
+  Widget _buildCooldownBanner(BuildContext context, int seconds,
       {required bool autofocus,}) {
     final l = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    return _MonitorCard(
+    return StatusBanner(
       icon: Icons.security_rounded,
       title: l.serverProtectedAntiLeech,
       message: l.playerCooldown(seconds),
       // Sans action, l'utilisateur restait bloqué 90 s(full) sans lever le
       // cooldown : le cooldown est un anti-rebond, pas une sanction.
-      actionLabel: l.retry,
-      onAction: onRetry,
-      autofocusAction: autofocus,
-      iconColor: scheme.error,
-      backgroundColor: scheme.errorContainer.withValues(alpha: 0.9),
+      actions: [
+        if (onRetry != null) _retryAction(l.retry, autofocus: autofocus),
+      ],
+      foregroundColor: scheme.onErrorContainer,
+      backgroundColor: scheme.errorContainer.withValues(alpha: 0.94),
     );
   }
-}
 
-class _MonitorCard extends StatelessWidget {
-  const _MonitorCard({
-    required this.icon,
-    required this.title,
-    required this.message,
-    this.iconColor,
-    this.backgroundColor,
-    this.actionLabel,
-    this.onAction,
-    this.autofocusAction = false,
-    this.showSpinner = false,
-  });
-
-  final IconData icon;
-  final String title;
-  final String message;
-  final Color? iconColor;
-  final Color? backgroundColor;
-  final String? actionLabel;
-  final VoidCallback? onAction;
-  final bool autofocusAction;
-  final bool showSpinner;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final bgColor = backgroundColor ??
-        scheme.surfaceContainerHighest.withValues(alpha: 0.95);
-    final fgColor = iconColor ?? scheme.onSurface;
-
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 24),
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.3),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (showSpinner)
-            CircularProgressIndicator(
-              color: fgColor,
-              strokeWidth: 3,
-            )
-          else
-            Icon(
-              icon,
-              size: 48,
-              color: fgColor,
-            ),
-          const SizedBox(height: 16),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: fgColor,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: textTheme.bodyMedium?.copyWith(
-              color: fgColor.withValues(alpha: 0.8),
-            ),
-          ),
-          if (actionLabel != null && onAction != null) ...[
-            const SizedBox(height: 16),
-            ErrorActionFocus(
-              autofocus: autofocusAction,
-              builder: (context, focusNode) => FilledButton.icon(
-                focusNode: focusNode,
-                onPressed: onAction,
-                icon: const Icon(Icons.refresh_rounded),
-                label: Text(actionLabel!),
-              ),
-            ),
-          ],
-        ],
+  Widget _retryAction(String label, {required bool autofocus}) {
+    return ErrorActionFocus(
+      autofocus: autofocus,
+      builder: (context, focusNode) => FilledButton.icon(
+        focusNode: focusNode,
+        onPressed: onRetry,
+        icon: const Icon(Icons.refresh_rounded),
+        label: Text(label),
       ),
     );
   }

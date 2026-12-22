@@ -2,6 +2,7 @@ import 'package:orbit_3d_flutter/l10n/app_delegates.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orbit_3d_flutter/core/widgets/status_banner.dart';
 import 'package:orbit_3d_flutter/features/player/widgets/delayed_playback_loading.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 
@@ -29,7 +30,14 @@ void main() {
     expect(find.text('Réessayer'), findsNothing);
 
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('La lecture prend du temps'), findsOneWidget);
+    // Bandeau bas : le chargement reste visible derrière.
+    expect(find.text('Chargement'), findsOneWidget);
+    expect(find.textContaining('La lecture prend du temps'), findsOneWidget);
+    final screen = tester.getSize(find.byType(Scaffold));
+    final banner = tester.getRect(find.byType(StatusBanner));
+    expect(banner.bottom, screen.height);
+    expect(banner.width, screen.width);
+    expect(banner.height, lessThan(screen.height / 4));
     await tester.tap(find.text('Réessayer'));
     expect(retries, 1);
   });
@@ -41,9 +49,10 @@ void main() {
     await tester.tap(find.text('Continuer à attendre'));
     await tester.pump();
     expect(find.text('Chargement'), findsOneWidget);
+    expect(find.byType(StatusBanner), findsNothing);
     expect(retries, 0);
     await tester.pump(const Duration(seconds: 45));
-    expect(find.text('La lecture prend du temps'), findsOneWidget);
+    expect(find.textContaining('La lecture prend du temps'), findsOneWidget);
   });
 
   testWidgets('retry is focused and works with the TV select key',

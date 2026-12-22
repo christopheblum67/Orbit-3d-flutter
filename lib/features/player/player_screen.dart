@@ -833,7 +833,8 @@ class PlayerScreenState extends ConsumerState<PlayerScreen>
         onKeyEvent: _onKeyEvent,
         child: Center(
           child: Padding(
-            padding: _status == _PlayerStatus.ready && player != null
+            padding: _status == _PlayerStatus.ready && player != null ||
+                    _status == _PlayerStatus.loading
                 ? EdgeInsets.zero
                 : const EdgeInsets.all(16),
             child: switch (_status) {

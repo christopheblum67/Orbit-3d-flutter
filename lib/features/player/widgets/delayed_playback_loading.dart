@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:orbit_3d_flutter/core/widgets/video_error_state.dart';
+import 'package:orbit_3d_flutter/core/widgets/error_action_focus.dart';
+import 'package:orbit_3d_flutter/core/widgets/status_banner.dart';
 import 'package:orbit_3d_flutter/core/widgets/video_loading_state.dart';
 import 'package:orbit_3d_flutter/l10n/generated/app_localizations.dart';
 
@@ -48,15 +49,48 @@ class _DelayedPlaybackLoadingState extends State<DelayedPlaybackLoading> {
   Widget build(BuildContext context) {
     if (!_delayed) return widget.initialChild;
     final l = AppLocalizations.of(context);
-    return VideoErrorState(
-      title: l.playbackDelayedTitle,
-      message: l.playbackDelayedMessage,
-      autoFocusRetry: true,
-      onRetry: widget.onRetry,
-      onContinueWaiting: () {
-        setState(() => _delayed = false);
-        _startTimer();
-      },
+    final scheme = Theme.of(context).colorScheme;
+    // Bandeau bas plutôt que page d'erreur : l'indicateur de chargement reste
+    // visible, car la lecture peut encore démarrer.
+    return SizedBox.expand(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          widget.initialChild,
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: StatusBanner(
+              icon: Icons.hourglass_bottom_rounded,
+              title: l.playbackDelayedTitle,
+              message: l.playbackDelayedMessage,
+              foregroundColor: scheme.onTertiaryContainer,
+              backgroundColor: scheme.tertiaryContainer.withValues(alpha: 0.94),
+              actions: [
+                OutlinedButton(
+                  onPressed: () {
+                    setState(() => _delayed = false);
+                    _startTimer();
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: scheme.onTertiaryContainer,
+                    side: BorderSide(color: scheme.onTertiaryContainer),
+                  ),
+                  child: Text(l.playbackContinueWaiting),
+                ),
+                ErrorActionFocus(
+                  autofocus: true,
+                  builder: (context, focusNode) => FilledButton.icon(
+                    focusNode: focusNode,
+                    onPressed: widget.onRetry,
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: Text(l.retry),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

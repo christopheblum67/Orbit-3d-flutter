@@ -95,7 +95,8 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('Serveur protégé (anti-leech)'), findsOneWidget);
+      expect(find.textContaining('Serveur protégé (anti-leech)'),
+          findsOneWidget,);
       expect(find.textContaining('nouvelle tentative dans'), findsOneWidget);
     });
 
@@ -143,6 +144,58 @@ void main() {
       expect(retryCalled, isTrue);
     });
 
+    testWidgets(
+        'une connexion instable s\'affiche en bandeau bas, vidéo visible',
+        (tester) async {
+      final frozen = _FrozenStall();
+      addTearDown(frozen.dispose);
+      var videoTaps = 0;
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          connectivityMonitorProvider.overrideWithValue(connectivityMonitor),
+          hostCircuitBreakerProvider.overrideWithValue(circuitBreaker),
+          stallDetectorProvider.overrideWithValue(frozen),
+        ],
+        child: MaterialApp(
+          locale: const Locale('fr'),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Stack(
+              children: [
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => videoTaps++,
+                  child: Container(color: Colors.blue),
+                ),
+                const PlayerMonitoringOverlay(),
+              ],
+            ),
+          ),
+        ),
+      ));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(
+        find.textContaining('Connexion instable', findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('la lecture est figée', findRichText: true),
+        findsOneWidget,
+      );
+      final screen = tester.getSize(find.byType(Scaffold));
+      final banner = tester.getRect(
+        find.byKey(const ValueKey('overlay_true_true_false')),
+      );
+      expect(banner.bottom, screen.height);
+      expect(banner.width, screen.width);
+      expect(banner.height, lessThan(screen.height / 5));
+      // Pas de voile : le centre de l'écran laisse passer les appuis.
+      await tester.tapAt(screen.center(Offset.zero));
+      expect(videoTaps, 1);
+    });
+
     testWidgets('does not show overlay when streamUrl is null', (tester) async {
       await tester.pumpWidget(
         createTestWidget(streamUrl: null),
@@ -152,4 +205,12 @@ void main() {
       expect(find.byType(PlayerMonitoringOverlay), findsOneWidget);
     });
   });
+}
+
+class _FrozenStall extends StallDetector {
+  @override
+  bool get isStalling => true;
+
+  @override
+  StallKind get stallKind => StallKind.frozen;
 }
