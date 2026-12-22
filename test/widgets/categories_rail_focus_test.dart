@@ -40,6 +40,54 @@ void main() {
     expect(find.byKey(const ValueKey('it')), findsOneWidget);
   });
 
+  testWidgets('Films/Séries : polices 2 pt plus petites et espacements -20 %',
+      (tester) async {
+    Future<(double?, double)> pumpRail({
+      double fontSizeDelta = 0,
+      double spacingScale = 1,
+    }) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: CategoriesRail(
+              categories: const [
+                MediaCategory(id: 'fr', name: 'FRANCE'),
+                MediaCategory(id: 'it', name: 'ITALY'),
+              ],
+              selectedId: 'fr',
+              onSelected: (_) {},
+              fontSizeDelta: fontSizeDelta,
+              spacingScale: spacingScale,
+            ),
+          ),
+        ),
+      );
+      final text = tester.widget<RichText>(
+        find.byWidgetPredicate(
+          (w) => w is RichText && w.text.toPlainText() == 'ITALY',
+        ),
+      );
+      return (
+        text.text.style?.fontSize,
+        tester.getSize(find.byKey(const ValueKey('it'))).height,
+      );
+    }
+
+    final normal = await pumpRail();
+    final reduced = await pumpRail(
+      fontSizeDelta: kCatalogRailFontDelta,
+      spacingScale: kCatalogRailSpacingScale,
+    );
+
+    expect(normal.$1, 12.5);
+    expect(reduced.$1, 10.5);
+    // Remplissage vertical 5 → 4 et marge 0,5 → 0,4 de chaque côté, en plus de
+    // la police plus petite.
+    expect(reduced.$2, lessThan(normal.$2 - 2));
+  });
+
   testWidgets('shows additions separately only for matching category counts',
       (tester) async {
     await tester.pumpWidget(

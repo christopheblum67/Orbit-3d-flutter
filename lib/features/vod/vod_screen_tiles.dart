@@ -114,15 +114,6 @@ class _VodTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final watch = Stopwatch()..start();
-    final tile = _buildTile(context, ref);
-    if (watch.elapsedMilliseconds >= 30) {
-      logDiag('BUILD _VodTile ms=${watch.elapsedMilliseconds} id=${movie.id}');
-    }
-    return tile;
-  }
-
-  Widget _buildTile(BuildContext context, WidgetRef ref) {
     final query = MovieGenreQuery(
       id: movie.id,
       title: movie.title,

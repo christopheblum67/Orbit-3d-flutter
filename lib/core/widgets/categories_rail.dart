@@ -25,6 +25,8 @@ class CategoriesRail extends StatefulWidget {
     this.focusSelectedOnMount = false,
     this.increasedCounts = const {},
     this.onFocused,
+    this.fontSizeDelta = 0,
+    this.spacingScale = 1,
   });
 
   final List<MediaCategory> categories;
@@ -38,9 +40,20 @@ class CategoriesRail extends StatefulWidget {
   final bool focusSelectedOnMount;
   final Map<String, ({int total, int added})> increasedCounts;
 
+  /// Réduction de la taille des polices, en points (2 = 2 pt de moins).
+  final double fontSizeDelta;
+
+  /// Facteur appliqué aux marges et remplissages (0,8 = 20 % de moins).
+  final double spacingScale;
+
   @override
   State<CategoriesRail> createState() => _CategoriesRailState();
 }
+
+/// Rail des catégories de Films et de Séries : polices 2 pt plus petites et
+/// espacements réduits de 20 %, pour afficher plus de catégories à l'écran.
+const double kCatalogRailFontDelta = 2;
+const double kCatalogRailSpacingScale = 0.8;
 
 class _CategoriesRailState extends State<CategoriesRail> {
   final ScrollController _scroll = ScrollController();
@@ -64,6 +77,8 @@ class _CategoriesRailState extends State<CategoriesRail> {
       initialFocus:
           widget.focusSelectedOnMount && category.id == widget.selectedId,
       compact: !isWide,
+      fontSizeDelta: widget.fontSizeDelta,
+      spacingScale: widget.spacingScale,
       onTap: () => widget.onSelected(category.id),
       onFocused: widget.onFocused == null
           ? null
@@ -98,13 +113,14 @@ class _CategoriesRailState extends State<CategoriesRail> {
               controller: _scroll,
               // Toutes les tuiles restent construites : le focus D-pad doit pouvoir
               // atteindre les catégories hors écran.
-              padding: const EdgeInsets.symmetric(vertical: 12),
+              padding: EdgeInsets.symmetric(vertical: 12 * widget.spacingScale),
               child: Column(
                 children: [
                   for (var i = 0; i < categories.length; i++)
                     if (i == 0 && isWide)
                       Padding(
-                        padding: const EdgeInsets.only(left: 12),
+                        padding:
+                            EdgeInsets.only(left: 12 * widget.spacingScale),
                         child: Row(
                           children: [
                             Text(
@@ -113,7 +129,7 @@ class _CategoriesRailState extends State<CategoriesRail> {
                                   .textTheme
                                   .labelMedium
                                   ?.copyWith(
-                                    fontSize: 13,
+                                    fontSize: 13 - widget.fontSizeDelta,
                                     color: scheme.primary,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 0.4,
@@ -146,6 +162,8 @@ class _FocusableCategoryTile extends StatefulWidget {
     this.count = 0,
     this.addedCount = 0,
     this.onFocused,
+    this.fontSizeDelta = 0,
+    this.spacingScale = 1,
   });
 
   final VoidCallback? onFocused;
@@ -157,6 +175,8 @@ class _FocusableCategoryTile extends StatefulWidget {
   final bool initialFocus;
   final int count;
   final int addedCount;
+  final double fontSizeDelta;
+  final double spacingScale;
 
   @override
   State<_FocusableCategoryTile> createState() => _FocusableCategoryTileState();
@@ -222,12 +242,12 @@ class _FocusableCategoryTileState extends State<_FocusableCategoryTile> {
         borderRadius: BorderRadius.circular(10),
         child: Container(
           margin: EdgeInsets.symmetric(
-            horizontal: widget.compact ? 4 : 6,
-            vertical: 0.5,
+            horizontal: (widget.compact ? 4 : 6) * widget.spacingScale,
+            vertical: 0.5 * widget.spacingScale,
           ),
           padding: EdgeInsets.symmetric(
-            horizontal: widget.compact ? 8 : 16,
-            vertical: widget.compact ? 6 : 5,
+            horizontal: (widget.compact ? 8 : 16) * widget.spacingScale,
+            vertical: (widget.compact ? 6 : 5) * widget.spacingScale,
           ),
           decoration: BoxDecoration(
             color: showRing
@@ -282,7 +302,8 @@ class _FocusableCategoryTileState extends State<_FocusableCategoryTile> {
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color:
                       selected || showRing ? scheme.primary : scheme.onSurface,
-                  fontSize: widget.compact ? 11 : 12.5,
+                  fontSize:
+                      (widget.compact ? 11 : 12.5) - widget.fontSizeDelta,
                 ),
               ),
             ],

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:orbit_3d_flutter/core/utils/app_log.dart';
 import 'package:orbit_3d_flutter/core/widgets/app_card.dart';
 import 'package:orbit_3d_flutter/core/widgets/secure_cached_image.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
@@ -193,15 +192,6 @@ class MediaCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final watch = Stopwatch()..start();
-    final card = _buildCard(context, ref);
-    if (watch.elapsedMilliseconds >= 30) {
-      logDiag('BUILD MediaCard ms=${watch.elapsedMilliseconds} $title');
-    }
-    return card;
-  }
-
-  Widget _buildCard(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     // `select` sur le seul champ consommé, et non sur l'objet entier.
     //

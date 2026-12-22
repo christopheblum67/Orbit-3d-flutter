@@ -10,7 +10,7 @@ import 'package:orbit_3d_flutter/core/utils/app_log.dart';
 base class StartupProviderObserver extends ProviderObserver {
   @override
   void didAddProvider(ProviderObserverContext context, Object? value) =>
-      StartupTrace.note('add ${_label(context)}');
+      StartupTrace.note('add', context.provider);
 
   @override
   void didUpdateProvider(
@@ -18,16 +18,11 @@ base class StartupProviderObserver extends ProviderObserver {
     Object? previousValue,
     Object? newValue,
   ) =>
-      StartupTrace.note('upd ${_label(context)}');
+      StartupTrace.note('upd', context.provider);
 
   @override
   void didDisposeProvider(ProviderObserverContext context) =>
-      StartupTrace.note('del ${_label(context)}');
-
-  String _label(ProviderObserverContext context) {
-    final text = context.provider.toString();
-    return text.length <= 90 ? text : text.substring(0, 90);
-  }
+      StartupTrace.note('del', context.provider);
 }
 
 /// Repères de démarrage : temps écoulé depuis le lancement du moteur Dart,
@@ -42,11 +37,13 @@ class StartupTrace {
   static Timer? _stallTimer;
   static int _lastTickMs = 0;
   static bool _framesWatched = false;
-  static final List<(int, String)> _notes = <(int, String)>[];
+  static final List<(int, String, Object?)> _notes = <(int, String, Object?)>[];
 
-  /// Garde les derniers événements (providers…) pour les ressortir au gel.
-  static void note(String text) {
-    _notes.add((_watch.elapsedMilliseconds, text));
+  /// Garde les derniers événements (providers…) pour les ressortir au gel. Le
+  /// texte n'est construit qu'au moment de l'affichage : noter ne coûte
+  /// qu'une inscription dans un tampon.
+  static void note(String kind, Object? subject) {
+    _notes.add((_watch.elapsedMilliseconds, kind, subject));
     if (_notes.length > 400) _notes.removeRange(0, 200);
   }
 
@@ -99,10 +96,15 @@ class StartupTrace {
     final after = _notes.where((n) => n.$1 > stallStartMs).toList();
     final lead = before.length > 12 ? before.sublist(before.length - 12) : before;
     for (final n in lead) {
-      logDiag('STALLCTX before t=${n.$1} ${n.$2}');
+      logDiag('STALLCTX before t=${n.$1} ${_describe(n)}');
     }
     for (final n in after.take(30)) {
-      logDiag('STALLCTX during/after t=${n.$1} ${n.$2}');
+      logDiag('STALLCTX during/after t=${n.$1} ${_describe(n)}');
     }
+  }
+
+  static String _describe((int, String, Object?) note) {
+    final text = '${note.$2} ${note.$3}';
+    return text.length <= 100 ? text : text.substring(0, 100);
   }
 }
