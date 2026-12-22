@@ -141,6 +141,7 @@ Future<void> _bootstrap() async {
   StartupTrace.mark('before_runApp');
   runApp(
     ProviderScope(
+      observers: [StartupProviderObserver()],
       overrides: [
         storageServiceProvider.overrideWithValue(storageService),
         favoritesServiceProvider.overrideWithValue(favoritesService),
