@@ -1760,13 +1760,27 @@ class CatalogDb {
     ];
     if (searchIndex && _isSearching(filter)) {
       // Étape 1, sur l'index seul : identifiants de la page, filtrés et triés.
-      // Étape 2 : lecture de ces seules lignes par clé primaire.
+      // Étape 2 : lecture de ces seules lignes par clé primaire. CROSS JOIN
+      // impose l'ordre de la jointure : le SQLite de la TV (plus ancien que
+      // celui du PC) préférait sinon parcourir tout l'index de tri de la table
+      // et tester chaque ligne (13 à 23 s mesurés malgré l'index).
+      final qualifiedOrder = order.replaceAllMapped(
+        RegExp(r'\b(sort_added|title_key|rating|year|id)\b'),
+        (m) => 'i.${m[0]}',
+      );
+      const qualifiedColumns = 'i.id, i.title, i.poster, i.stream_id, i.ext, '
+          'i.year, i.genre, i.rating, i.category_id, i.pegi, i.added, '
+          'i.sort_added';
       return (
-        sql: 'SELECT $columns FROM items WHERE $_generationClause '
-            'AND id IN (SELECT id FROM items INDEXED BY $_searchIndexName '
+        sql: 'SELECT $qualifiedColumns FROM '
+            '(SELECT id FROM items INDEXED BY $_searchIndexName '
             'WHERE ${q.clause} $cursorClause'
-            'ORDER BY $order LIMIT ? OFFSET ?) ORDER BY $order',
-        args: [kind.index, kind.index, subKey, ...paging],
+            'ORDER BY $order LIMIT ? OFFSET ?) AS s '
+            'CROSS JOIN items AS i ON i.kind = ? AND i.sub_key = '
+            '(SELECT COALESCE(data_key, sub_key) FROM meta '
+            'WHERE kind = ? AND sub_key = ?) AND i.id = s.id '
+            'ORDER BY $qualifiedOrder',
+        args: [...paging, kind.index, kind.index, subKey],
       );
     }
     return (

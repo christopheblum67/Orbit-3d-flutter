@@ -891,6 +891,18 @@ void main() {
           expect(plan, contains('COVERING INDEX idx_items_search'),
               reason: reason,);
           expect(plan, isNot(contains('SCAN items')), reason: reason);
+          // La table n'est lue que par clé primaire (jamais en parcourant un
+          // index de tri, ce que faisait le SQLite de la TV sans CROSS JOIN).
+          for (final scanned in const [
+            'idx_items_added_full',
+            'idx_items_cat_added',
+            'idx_items_title',
+            'idx_items_cat_title',
+            'idx_items_source_order',
+          ]) {
+            expect(plan, isNot(contains(scanned)), reason: reason);
+          }
+          expect(plan, contains('USING PRIMARY KEY'), reason: reason);
         }
       }
     });
