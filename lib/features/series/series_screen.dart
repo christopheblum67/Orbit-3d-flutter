@@ -2,7 +2,9 @@ import 'dart:math' as math;
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:orbit_3d_flutter/core/utils/catalog_search_controller.dart';
 import 'package:orbit_3d_flutter/core/utils/poster_prefetcher.dart';
+import 'package:orbit_3d_flutter/core/widgets/catalog_search_suggestions.dart';
 import 'package:orbit_3d_flutter/core/widgets/directional_focus_boundary.dart';
 import 'package:orbit_3d_flutter/core/widgets/poster_warmup_gate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -46,8 +48,11 @@ class SeriesScreen extends ConsumerStatefulWidget {
 class _SeriesScreenState extends ConsumerState<SeriesScreen> {
   String _selectedCategoryId = '';
   SortMode _selectedSortMode = SortMode.recentlyAdded;
-  final TextEditingController _searchController = TextEditingController();
-  String _query = '';
+
+  /// Recherche : saisie, requête appliquée au catalogue, titres proposés.
+  late final CatalogSearchController _search =
+      CatalogSearchController(fetchSuggestions: _fetchSuggestions);
+  final FocusNode _searchFocus = FocusNode(debugLabel: 'SeriesSearch');
 
   CatalogPager<Series>? _pager;
   final Map<String, List<Series>> _pageCache = {};
@@ -59,10 +64,8 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
   int _dbTotal = 0;
   int _dbFavCount = 0;
   int _dbRecentCount = 0;
-  Timer? _queryDebounce;
   Timer? _affinitySortDebounce;
   final Map<SeriesGenreQuery, String> _resolvedGenres = {};
-  String _dbQuery = '';
   final PosterPrefetcher _prefetcher = PosterPrefetcher();
   Timer? _prefetchDebounce;
   ({
@@ -75,6 +78,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
   @override
   void initState() {
     super.initState();
+    _search.addListener(_onSearchChanged);
     _dbScroll.addListener(() {
       final p = _pager;
       if (p == null || !_dbScroll.hasClients) return;
@@ -84,13 +88,15 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
 
   @override
   void dispose() {
-    _queryDebounce?.cancel();
+    _search
+      ..removeListener(_onSearchChanged)
+      ..dispose();
+    _searchFocus.dispose();
     _prefetchDebounce?.cancel();
     _prefetcher.cancel();
     _affinitySortDebounce?.cancel();
     _pager?.invalidate();
     _dbScroll.dispose();
-    _searchController.dispose();
     super.dispose();
   }
 
@@ -215,12 +221,50 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
     }
   }
 
-  void _onQueryChanged(String value) {
-    setState(() => _query = value);
-    _queryDebounce?.cancel();
-    _queryDebounce = Timer(const Duration(milliseconds: 200), () {
-      if (mounted) setState(() => _dbQuery = _query);
-    });
+  void _onSearchChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Titres candidats pour la liste de propositions : les mieux notées parmi
+  /// les séries qui contiennent la saisie (lecture par l'index de recherche).
+  Future<List<String>> _fetchSuggestions(String query) async {
+    final args = _dbSyncArgs;
+    if (args == null) return const [];
+    final series = await CatalogDb.instance.querySeries(
+      args.subKey,
+      filter: CatalogFilter(
+        hiddenCategories: args.hidden,
+        query: query,
+        hiddenContentIds: args.parental.hiddenContentIds,
+        hideAdultContent: args.parental.hideAdultContent,
+        hideViolentContent: args.parental.hideViolentContent,
+      ),
+      sort: CatalogSort.rating,
+      limit: 40,
+      offset: 0,
+    );
+    return [for (final s in series) s.title];
+  }
+
+  /// La recherche a servi (fiche ouverte puis fermée, catégorie choisie,
+  /// nouvelle saisie) : les mots-clés repartent à zéro.
+  void _clearSearchAfterUse() {
+    if (mounted && (_search.hasText || _search.applied.isNotEmpty)) {
+      _search.clear();
+    }
+  }
+
+  void _onSearchEditStart() {
+    CatalogDb.instance.prepareSearch();
+    // À la télécommande, corriger un mot-clé est pénible : ouvrir la recherche
+    // repart d'un champ vide.
+    if (ref.read(tvModeNotifierProvider).enabled) _clearSearchAfterUse();
+  }
+
+  void _onSearchDown() {
+    if (!_search.focusSuggestions()) {
+      FocusManager.instance.primaryFocus?.focusInDirection(TraversalDirection.down);
+    }
   }
 
   void _syncDb(
@@ -246,7 +290,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
               : _selectedCategoryId == kCatForYou
                   ? _forYouIds
                   : null,
-      query: _dbQuery,
+      query: _search.applied,
       hiddenContentIds: parental.hiddenContentIds,
       hideAdultContent: parental.hideAdultContent,
       hideViolentContent: parental.hideViolentContent,
@@ -635,7 +679,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                   ),
                   ...categories,
                 ];
-                final q = _query.trim().toLowerCase();
+                final q = _search.applied.trim().toLowerCase();
                 final List<Series> filteredSeries;
                 if (_selectedCategoryId == 'fav') {
                   final favIds = favoriteEntries.values
@@ -712,10 +756,14 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
             children: [
               Expanded(
                 child: DpadSearchField(
-                  controller: _searchController,
+                  controller: _search.text,
+                  focusNode: _searchFocus,
                   hint: l.catalogSearchSeries,
-                  onChanged: _onQueryChanged,
-                  onEditStart: CatalogDb.instance.prepareSearch,
+                  onChanged: _search.onChanged,
+                  onSubmitted: (_) => _search.submit(),
+                  onEditingChanged: _search.setEditing,
+                  onEditStart: _onSearchEditStart,
+                  onNavigateDown: _onSearchDown,
                 ),
               ),
               const SizedBox(width: 4),
@@ -746,7 +794,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
     final subscriptionId = ref.watch(activeSubscriptionProvider)?.id;
     if (visibleSeries.isNotEmpty &&
         _selectedCategoryId.isEmpty &&
-        _searchController.text.isEmpty &&
+        _search.applied.isEmpty &&
         !listLoading) {
       saveCatalogPreview(ref, CatalogPreviewKind.series, [
         for (final s in visibleSeries.take(CatalogPreviewCache.maxItems))
@@ -792,7 +840,10 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
           },
           selectedId: _selectedCategoryId,
           focusSelectedOnMount: ref.read(tvModeNotifierProvider).enabled,
-          onSelected: (id) => setState(() => _selectedCategoryId = id),
+          onSelected: (id) {
+            _clearSearchAfterUse();
+            setState(() => _selectedCategoryId = id);
+          },
           onFocused: _dbSyncArgs == null
               ? null
               : (id) => _onRailFocused(
@@ -804,6 +855,10 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              CatalogSearchSuggestions(
+                search: _search,
+                onChosen: _searchFocus.requestFocus,
+              ),
               Expanded(
                 child: visibleSeries.isEmpty && listLoading
                     ? (_selectedCategoryId.isEmpty
@@ -850,10 +905,14 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                                       (context, index) {
                                         final series = visibleSeries[index];
                                         void onOpen() {
-                                          context.push(
-                                            '/series/detail?id=${Uri.encodeComponent(series.id)}'
-                                            '&title=${Uri.encodeComponent(series.title)}',
-                                          );
+                                          context
+                                              .push(
+                                                '/series/detail?id=${Uri.encodeComponent(series.id)}'
+                                                '&title=${Uri.encodeComponent(series.title)}',
+                                              )
+                                              .whenComplete(
+                                                _clearSearchAfterUse,
+                                              );
                                         }
 
                                         void onLongPress() {

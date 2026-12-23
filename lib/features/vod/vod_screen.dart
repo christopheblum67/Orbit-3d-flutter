@@ -7,9 +7,11 @@ import 'package:orbit_3d_flutter/core/widgets/poster_warmup_gate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:orbit_3d_flutter/core/utils/app_log.dart';
+import 'package:orbit_3d_flutter/core/utils/catalog_search_controller.dart';
 import 'package:orbit_3d_flutter/core/utils/focus_dwell_warmer.dart';
 import 'package:orbit_3d_flutter/core/utils/poster_prefetcher.dart';
 import 'package:orbit_3d_flutter/core/utils/startup_trace.dart';
+import 'package:orbit_3d_flutter/core/widgets/catalog_search_suggestions.dart';
 import 'package:orbit_3d_flutter/core/widgets/dpad_search_field.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_cached_image.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
@@ -58,8 +60,11 @@ class VodScreen extends ConsumerStatefulWidget {
 class _VodScreenState extends ConsumerState<VodScreen> {
   String _selectedCategoryId = '';
   SortMode _selectedSortMode = SortMode.recentlyAdded;
-  final TextEditingController _searchController = TextEditingController();
-  String _query = '';
+
+  /// Recherche : saisie, requête appliquée au catalogue, titres proposés.
+  late final CatalogSearchController _search =
+      CatalogSearchController(fetchSuggestions: _fetchSuggestions);
+  final FocusNode _searchFocus = FocusNode(debugLabel: 'FilmsSearch');
 
   CatalogPager<Movie>? _pager;
   final Map<String, List<Movie>> _pageCache = {};
@@ -71,11 +76,9 @@ class _VodScreenState extends ConsumerState<VodScreen> {
   int _dbTotal = 0;
   int _dbFavCount = 0;
   int _dbRecentCount = 0;
-  Timer? _queryDebounce;
   Timer? _affinitySortDebounce;
   int _affinityGenreRevision = 0;
   final Map<MovieGenreQuery, String> _resolvedGenres = {};
-  String _dbQuery = '';
   final PosterPrefetcher _prefetcher = PosterPrefetcher();
   late final FocusDwellWarmer<Movie> _detailWarmer =
       FocusDwellWarmer<Movie>(warm: _warmMovieDetail);
@@ -90,6 +93,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
   @override
   void initState() {
     super.initState();
+    _search.addListener(_onSearchChanged);
     WidgetsBinding.instance
         .addPostFrameCallback((_) => StartupTrace.mark('vod_first_frame'));
     _dbScroll.addListener(() {
@@ -101,14 +105,16 @@ class _VodScreenState extends ConsumerState<VodScreen> {
 
   @override
   void dispose() {
-    _queryDebounce?.cancel();
+    _search
+      ..removeListener(_onSearchChanged)
+      ..dispose();
+    _searchFocus.dispose();
     _prefetchDebounce?.cancel();
     _prefetcher.cancel();
     _detailWarmer.dispose();
     _affinitySortDebounce?.cancel();
     _pager?.invalidate();
     _dbScroll.dispose();
-    _searchController.dispose();
     super.dispose();
   }
 
@@ -266,12 +272,50 @@ class _VodScreenState extends ConsumerState<VodScreen> {
     }
   }
 
-  void _onQueryChanged(String value) {
-    setState(() => _query = value);
-    _queryDebounce?.cancel();
-    _queryDebounce = Timer(const Duration(milliseconds: 200), () {
-      if (mounted) setState(() => _dbQuery = _query);
-    });
+  void _onSearchChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Titres candidats pour la liste de propositions : les mieux notés parmi les
+  /// films qui contiennent la saisie (lecture par l'index de recherche).
+  Future<List<String>> _fetchSuggestions(String query) async {
+    final args = _dbSyncArgs;
+    if (args == null) return const [];
+    final movies = await CatalogDb.instance.queryMovies(
+      args.subKey,
+      filter: CatalogFilter(
+        hiddenCategories: args.hidden,
+        query: query,
+        hiddenContentIds: args.parental.hiddenContentIds,
+        hideAdultContent: args.parental.hideAdultContent,
+        hideViolentContent: args.parental.hideViolentContent,
+      ),
+      sort: CatalogSort.rating,
+      limit: 40,
+      offset: 0,
+    );
+    return [for (final m in movies) m.title];
+  }
+
+  /// La recherche a servi (fiche ouverte puis fermée, catégorie choisie,
+  /// nouvelle saisie) : les mots-clés repartent à zéro.
+  void _clearSearchAfterUse() {
+    if (mounted && (_search.hasText || _search.applied.isNotEmpty)) {
+      _search.clear();
+    }
+  }
+
+  void _onSearchEditStart() {
+    CatalogDb.instance.prepareSearch();
+    // À la télécommande, corriger un mot-clé est pénible : ouvrir la recherche
+    // repart d'un champ vide.
+    if (ref.read(tvModeNotifierProvider).enabled) _clearSearchAfterUse();
+  }
+
+  void _onSearchDown() {
+    if (!_search.focusSuggestions()) {
+      FocusManager.instance.primaryFocus?.focusInDirection(TraversalDirection.down);
+    }
   }
 
   CatalogFilter _dbFilter(
@@ -290,7 +334,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
               : _selectedCategoryId == kCatForYou
                   ? _forYouIds
                   : null,
-      query: _dbQuery,
+      query: _search.applied,
       hiddenContentIds: parental.hiddenContentIds,
       hideAdultContent: parental.hideAdultContent,
       hideViolentContent: parental.hideViolentContent,
@@ -762,7 +806,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
               categoryId: _selectedCategoryId,
               favoriteIds: vodFavIds,
               recentIds: vodRecentIds,
-              query: _query,
+              query: _search.applied,
               sortMode: _pipelineSortKey(_selectedSortMode),
             );
             final visibleMovies = catalog.visibleMovies;
@@ -847,10 +891,14 @@ class _VodScreenState extends ConsumerState<VodScreen> {
             children: [
               Expanded(
                 child: DpadSearchField(
-                  controller: _searchController,
+                  controller: _search.text,
+                  focusNode: _searchFocus,
                   hint: l.catalogSearchMovies,
-                  onChanged: _onQueryChanged,
-                  onEditStart: CatalogDb.instance.prepareSearch,
+                  onChanged: _search.onChanged,
+                  onSubmitted: (_) => _search.submit(),
+                  onEditingChanged: _search.setEditing,
+                  onEditStart: _onSearchEditStart,
+                  onNavigateDown: _onSearchDown,
                 ),
               ),
               const SizedBox(width: 4),
@@ -883,7 +931,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
     final subscriptionId = subscription?.id;
     if (visibleMovies.isNotEmpty &&
         _selectedCategoryId.isEmpty &&
-        _searchController.text.isEmpty &&
+        _search.applied.isEmpty &&
         !listLoading) {
       saveCatalogPreview(ref, CatalogPreviewKind.vod, [
         for (final m in visibleMovies.take(CatalogPreviewCache.maxItems))
@@ -929,7 +977,10 @@ class _VodScreenState extends ConsumerState<VodScreen> {
           },
           selectedId: _selectedCategoryId,
           focusSelectedOnMount: ref.read(tvModeNotifierProvider).enabled,
-          onSelected: (id) => setState(() => _selectedCategoryId = id),
+          onSelected: (id) {
+            _clearSearchAfterUse();
+            setState(() => _selectedCategoryId = id);
+          },
           onFocused: _dbSyncArgs == null
               ? null
               : (id) => _onRailFocused(
@@ -941,6 +992,10 @@ class _VodScreenState extends ConsumerState<VodScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              CatalogSearchSuggestions(
+                search: _search,
+                onChosen: _searchFocus.requestFocus,
+              ),
               Expanded(
                 child: visibleMovies.isEmpty && listLoading
                     ? (_selectedCategoryId.isEmpty
@@ -1014,6 +1069,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
                                       : _realGenreOf(tmdb, movie, enrichments),
                                   onGenreResolved: _onGenreResolved,
                                   slowTmdbFallback: index < 15,
+                                  onReturned: _clearSearchAfterUse,
                                   onFocusChange: (focused) => _detailWarmer
                                       .focusChanged(movie, focused),
                                 );

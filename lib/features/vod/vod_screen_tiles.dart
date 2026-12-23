@@ -95,7 +95,11 @@ class _VodTile extends ConsumerWidget {
     required this.onGenreResolved,
     this.slowTmdbFallback = false,
     this.onFocusChange,
+    this.onReturned,
   });
+
+  /// Appelé quand la fiche ouverte depuis cette tuile est refermée.
+  final VoidCallback? onReturned;
 
   /// Notifie les changements de focus de la tuile (préchauffage de la fiche).
   final void Function(bool focused)? onFocusChange;
@@ -131,7 +135,9 @@ class _VodTile extends ConsumerWidget {
         ? movie.copyWith(genre: realGenre)
         : movie;
 
-    void onOpen() => context.push('/vod/detail', extra: movie);
+    void onOpen() => context
+        .push('/vod/detail', extra: movie)
+        .whenComplete(() => onReturned?.call());
 
     void onLongPress() {
       if (isRecentCategory) {

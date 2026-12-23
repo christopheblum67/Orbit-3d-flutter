@@ -17,24 +17,40 @@ class DpadSearchField extends ConsumerStatefulWidget {
     this.autofocus = false,
     this.onNavigateDown,
     this.onEditStart,
+    this.onEditingChanged,
+    this.onSubmitted,
+    this.focusNode,
   });
 
   final TextEditingController controller;
   final String hint;
   final ValueChanged<String> onChanged;
   final bool autofocus;
+
+  /// Remplace la flèche bas lorsque le champ est ciblé : l'écran peut y diriger
+  /// le focus vers une liste de propositions avant la grille.
   final VoidCallback? onNavigateDown;
 
   /// Appelé quand l'utilisateur commence à saisir (OK à la télécommande ou
   /// appui) : de quoi préparer la recherche pendant qu'il tape.
   final VoidCallback? onEditStart;
 
+  /// Le champ entre (`true`) ou sort (`false`) du mode saisie.
+  final ValueChanged<bool>? onEditingChanged;
+
+  /// Validation du clavier (touche « Rechercher »).
+  final ValueChanged<String>? onSubmitted;
+
+  /// Focus fourni par l'écran (par exemple pour le rendre après un choix dans
+  /// une liste de propositions) ; il n'est pas libéré par le champ.
+  final FocusNode? focusNode;
+
   @override
   ConsumerState<DpadSearchField> createState() => _DpadSearchFieldState();
 }
 
 class _DpadSearchFieldState extends ConsumerState<DpadSearchField> {
-  final FocusNode _focus = FocusNode();
+  late final FocusNode _focus = widget.focusNode ?? FocusNode();
   bool _editing = false;
 
   @override
@@ -47,12 +63,18 @@ class _DpadSearchFieldState extends ConsumerState<DpadSearchField> {
   @override
   void dispose() {
     _focus.removeListener(_onFocusChange);
-    _focus.dispose();
+    if (widget.focusNode == null) _focus.dispose();
     super.dispose();
   }
 
+  void _setEditing(bool editing) {
+    if (_editing == editing) return;
+    setState(() => _editing = editing);
+    widget.onEditingChanged?.call(editing);
+  }
+
   void _onFocusChange() {
-    if (!_focus.hasFocus && _editing) setState(() => _editing = false);
+    if (!_focus.hasFocus && _editing) _setEditing(false);
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
@@ -86,7 +108,7 @@ class _DpadSearchFieldState extends ConsumerState<DpadSearchField> {
       }
     } else if (key == LogicalKeyboardKey.arrowDown ||
         key == LogicalKeyboardKey.arrowUp) {
-      setState(() => _editing = false);
+      _setEditing(false);
       if (key == LogicalKeyboardKey.arrowDown &&
           widget.onNavigateDown != null) {
         widget.onNavigateDown!();
@@ -104,7 +126,7 @@ class _DpadSearchFieldState extends ConsumerState<DpadSearchField> {
 
   void _startEditing() {
     if (_editing) return;
-    setState(() => _editing = true);
+    _setEditing(true);
     widget.onEditStart?.call();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _editing && _focus.hasFocus) {
@@ -113,11 +135,19 @@ class _DpadSearchFieldState extends ConsumerState<DpadSearchField> {
     });
   }
 
+  void _clear() {
+    widget.controller.clear();
+    widget.onChanged('');
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return ListenableBuilder(
-      listenable: ref.read(tvModeNotifierProvider),
+      listenable: Listenable.merge([
+        ref.read(tvModeNotifierProvider),
+        widget.controller,
+      ]),
       builder: (context, _) {
         final dpad = ref.read(tvModeNotifierProvider).enabled;
         return TextField(
@@ -130,7 +160,8 @@ class _DpadSearchFieldState extends ConsumerState<DpadSearchField> {
             _startEditing();
           },
           onEditingComplete: () {
-            setState(() => _editing = false);
+            _setEditing(false);
+            widget.onSubmitted?.call(widget.controller.text);
             FocusScope.of(context).nextFocus();
           },
           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
@@ -146,6 +177,19 @@ class _DpadSearchFieldState extends ConsumerState<DpadSearchField> {
                   ? scheme.primary
                   : scheme.onSurfaceVariant,
             ),
+            // Vider à la main (tactile, souris) ; à la télécommande le champ se
+            // vide tout seul après usage et le bouton ne prend pas le focus.
+            suffixIcon: widget.controller.text.isEmpty
+                ? null
+                : ExcludeFocus(
+                    excluding: dpad,
+                    child: IconButton(
+                      icon: const Icon(Icons.close, size: 18),
+                      tooltip:
+                          MaterialLocalizations.of(context).clearButtonTooltip,
+                      onPressed: _clear,
+                    ),
+                  ),
             isDense: true,
             filled: true,
             fillColor: scheme.surfaceContainerHighest,
