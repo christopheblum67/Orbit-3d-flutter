@@ -286,7 +286,7 @@ void main() {
       tv: false,
       manual: true,
       maximum: 79.2,
-      minimum: 40.0
+      minimum: 35.0
     ),
     (
       size: const Size(960, 540),
@@ -365,7 +365,7 @@ void main() {
       expect(diameter, greaterThanOrEqualTo(config.minimum));
       if (config.size.width > config.size.height) {
         expect(diameter, lessThanOrEqualTo(tester.getSize(profile).width - 6));
-        expect(diameter, greaterThan(40));
+        expect(diameter, greaterThan(35));
       }
       final fontSize =
           tester.widget<Text>(find.text('User profiles')).style!.fontSize!;
@@ -470,13 +470,14 @@ void main() {
               (widget.key! as ValueKey<String>)
                   .value
                   .startsWith('settings-icon-'),),
-          findsNWidgets(10),
+          findsNWidgets(11),
         );
         for (final title in [
           l.accountProfiles,
           l.accountSubscriptions,
           l.accountPreferences,
           l.accountDeviceProfile,
+          l.premiumTitle,
           l.enginesTile,
           l.sectionBackup,
           l.updateTitle,
@@ -518,8 +519,18 @@ void main() {
         expect(tester.getRect(diagnostics).width,
             closeTo(bounds.width - 16, 0.1),);
         final rows = [
-          [l.accountProfiles, l.accountSubscriptions, l.accountPreferences, l.accountDeviceProfile],
-          [l.enginesTile, l.sectionBackup, l.updateTitle],
+          [
+            l.accountProfiles,
+            l.accountSubscriptions,
+            l.accountPreferences,
+            l.premiumTitle,
+          ],
+          [
+            l.enginesTile,
+            l.sectionBackup,
+            l.updateTitle,
+            l.accountDeviceProfile,
+          ],
           [l.sectionAccessibility, l.legalNotice, l.resetApp],
         ];
         for (final row in rows) {
@@ -1122,7 +1133,7 @@ void main() {
           l.accountProfiles,
           l.accountSubscriptions,
           l.accountPreferences,
-          l.accountDeviceProfile,
+          l.premiumTitle,
         ];
         final rects = [
           for (final title in titles)

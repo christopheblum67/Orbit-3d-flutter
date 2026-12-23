@@ -257,6 +257,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     if (path.startsWith('/search')) return l.menuSearch;
     if (path.startsWith('/subscriptions')) return l.menuSubscriptions;
     if (path.startsWith('/settings')) return l.settings;
+    if (path.startsWith('/premium')) return l.premiumTitle;
     return AppConstants.appName;
   }
 }

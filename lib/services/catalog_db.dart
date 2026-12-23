@@ -1669,14 +1669,16 @@ class CatalogDb {
           after,
           searchIndex: indexed,
         );
-        unawaited(_explainOnce(
-          db,
-          'page:${kind.name}:${sort.name}:cursor=${after != null}:'
-          'cat=${filter.categoryId.isNotEmpty}:hid=${filter.hiddenCategories.isNotEmpty}:'
-          'search=$indexed',
-          query.sql,
-          query.args,
-        ));
+        unawaited(
+          _explainOnce(
+            db,
+            'page:${kind.name}:${sort.name}:cursor=${after != null}:'
+            'cat=${filter.categoryId.isNotEmpty}:hid=${filter.hiddenCategories.isNotEmpty}:'
+            'search=$indexed',
+            query.sql,
+            query.args,
+          ),
+        );
         return _timed(
           'page:${kind.name}:${sort.name}:cursor=${after != null}:'
           'cat=${filter.categoryId.isNotEmpty}:hid=${filter.hiddenCategories.length}:'

@@ -4629,6 +4629,278 @@ class AppLocalizationsEn extends AppLocalizations {
   String get m3uStreamUrl => 'Stream URL';
 
   @override
+  String get premiumTitle => 'Orbit Premium';
+
+  @override
+  String get premiumSettingsSubtitle => 'Trial, payment, promo code';
+
+  @override
+  String get premiumSimulationNote =>
+      'Local simulation: no real payment is made and no feature is locked.';
+
+  @override
+  String get premiumSectionOverview => 'My plan';
+
+  @override
+  String get premiumSectionTrial => 'Free trial';
+
+  @override
+  String get premiumSectionPayment => 'Payment';
+
+  @override
+  String get premiumSectionPromo => 'Promo code';
+
+  @override
+  String get premiumStatusNone => 'No active plan';
+
+  @override
+  String get premiumStatusTrial => 'Free trial in progress';
+
+  @override
+  String get premiumStatusTrialExpired => 'Free trial ended';
+
+  @override
+  String get premiumStatusSubscribed => 'Orbit Premium active';
+
+  @override
+  String get premiumStatusSubscriptionExpired => 'Subscription expired';
+
+  @override
+  String premiumDaysLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days left',
+      one: '1 day left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String premiumTrialEndsOn(String date) {
+    return 'Trial ends: $date';
+  }
+
+  @override
+  String premiumSubscribedUntil(String date) {
+    return 'Valid until $date';
+  }
+
+  @override
+  String get premiumViaPromo => 'Granted by a promo code';
+
+  @override
+  String get premiumPlanMonthly => 'Monthly';
+
+  @override
+  String get premiumPlanYearly => 'Yearly';
+
+  @override
+  String premiumPriceMonthly(String price) {
+    return '$price / month';
+  }
+
+  @override
+  String premiumPriceYearly(String price) {
+    return '$price / year';
+  }
+
+  @override
+  String premiumYearlySaving(int percent) {
+    return 'Save $percent%';
+  }
+
+  @override
+  String get premiumChoosePlan => 'Choose a plan';
+
+  @override
+  String premiumSubscribeAction(String price) {
+    return 'Subscribe · $price';
+  }
+
+  @override
+  String premiumDiscountApplied(int percent) {
+    return '$percent% off your next payment';
+  }
+
+  @override
+  String get premiumTrialTitle => '14-day free trial';
+
+  @override
+  String get premiumTrialBody =>
+      'Try Orbit Premium for 14 days, no credit card and no commitment.';
+
+  @override
+  String get premiumTrialStart => 'Start the free trial';
+
+  @override
+  String get premiumTrialStarted => 'Trial started: 14 days free';
+
+  @override
+  String get premiumTrialAlreadyUsed =>
+      'The free trial has already been used on this device.';
+
+  @override
+  String premiumTrialProgress(int day, int total) {
+    return 'Day $day of $total';
+  }
+
+  @override
+  String get premiumPaymentTitle => 'Payment method';
+
+  @override
+  String get premiumPaymentNone => 'No saved card';
+
+  @override
+  String get premiumCardNumber => 'Card number';
+
+  @override
+  String get premiumCardHolder => 'Cardholder name';
+
+  @override
+  String get premiumCardExpiry => 'Expiry (MM/YY)';
+
+  @override
+  String get premiumCardCvc => 'Security code';
+
+  @override
+  String get premiumCardSave => 'Save card';
+
+  @override
+  String get premiumCardRemove => 'Remove card';
+
+  @override
+  String get premiumCardSaved => 'Card saved';
+
+  @override
+  String get premiumCardRemoved => 'Card removed';
+
+  @override
+  String get premiumCardNote =>
+      'Simulation: only the brand, last 4 digits and expiry are kept on the device. Test card: 4242 4242 4242 4242; a card ending in 0002 is declined.';
+
+  @override
+  String get premiumCardErrorNumber => 'Invalid card number';
+
+  @override
+  String get premiumCardErrorHolder => 'Cardholder name required';
+
+  @override
+  String get premiumCardErrorExpiry => 'Invalid expiry (MM/YY)';
+
+  @override
+  String get premiumCardErrorExpired => 'Card expired';
+
+  @override
+  String get premiumCardErrorCvc => 'Invalid security code';
+
+  @override
+  String premiumCardEnding(String brand, String last4) {
+    return '$brand ending in $last4';
+  }
+
+  @override
+  String premiumCardExpires(String date) {
+    return 'Expires $date';
+  }
+
+  @override
+  String get premiumPaymentProcessing => 'Processing payment…';
+
+  @override
+  String get premiumPaymentSuccess =>
+      'Payment accepted (simulation). Welcome to Orbit Premium!';
+
+  @override
+  String get premiumPaymentDeclined => 'Card declined (simulation).';
+
+  @override
+  String get premiumPaymentNoCard => 'Add a card in “Payment” first.';
+
+  @override
+  String get premiumCancelAction => 'Cancel subscription';
+
+  @override
+  String get premiumCancelConfirmTitle => 'Cancel the subscription?';
+
+  @override
+  String get premiumCancelConfirmBody =>
+      'The simulated subscription will stop immediately.';
+
+  @override
+  String get premiumCancelled => 'Subscription cancelled';
+
+  @override
+  String get premiumPromoTitle => 'Promo code';
+
+  @override
+  String get premiumPromoHint => 'Enter your code';
+
+  @override
+  String get premiumPromoApply => 'Apply';
+
+  @override
+  String premiumPromoResultTrial(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return '$_temp0 added to the trial';
+  }
+
+  @override
+  String premiumPromoResultDiscount(int percent) {
+    return '$percent% off your next payment';
+  }
+
+  @override
+  String premiumPromoResultFree(int days) {
+    return '$days days of subscription granted';
+  }
+
+  @override
+  String get premiumPromoUnknown => 'Unknown code';
+
+  @override
+  String get premiumPromoUsed => 'Code already used on this device';
+
+  @override
+  String get premiumPromoNotApplicable =>
+      'This code does not apply during a paid subscription';
+
+  @override
+  String get premiumPromoHistory => 'Codes used';
+
+  @override
+  String get premiumPromoNone => 'No code used yet';
+
+  @override
+  String premiumPromoDemo(String codes) {
+    return 'Demo codes: $codes';
+  }
+
+  @override
+  String get premiumToolsTitle => 'Simulation tools';
+
+  @override
+  String premiumToolsAdvance(int days) {
+    return 'Advance $days days';
+  }
+
+  @override
+  String get premiumToolsReset => 'Reset the plan';
+
+  @override
+  String get premiumToolsResetDone => 'Plan reset';
+
+  @override
+  String premiumToolsClock(String date) {
+    return 'Simulated date: $date';
+  }
+
+  @override
   String homePositionLabel(int current, int total) {
     return '$current of $total';
   }

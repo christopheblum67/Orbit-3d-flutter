@@ -434,6 +434,7 @@ class _AdvancedSection {
             title: l.updateTitle,
             onTap: () => showUpdateDialog(context),
           ),
+        _AccountSection.deviceProfileTile(context),
       ],),
     ];
   }

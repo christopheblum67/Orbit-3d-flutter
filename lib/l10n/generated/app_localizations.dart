@@ -8224,6 +8224,444 @@ abstract class AppLocalizations {
   /// **'URL du flux'**
   String get m3uStreamUrl;
 
+  /// No description provided for @premiumTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Orbit Premium'**
+  String get premiumTitle;
+
+  /// No description provided for @premiumSettingsSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Essai, paiement, code promo'**
+  String get premiumSettingsSubtitle;
+
+  /// No description provided for @premiumSimulationNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Simulation locale : aucun paiement réel n’est effectué et aucune fonctionnalité n’est verrouillée.'**
+  String get premiumSimulationNote;
+
+  /// No description provided for @premiumSectionOverview.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mon offre'**
+  String get premiumSectionOverview;
+
+  /// No description provided for @premiumSectionTrial.
+  ///
+  /// In fr, this message translates to:
+  /// **'Essai gratuit'**
+  String get premiumSectionTrial;
+
+  /// No description provided for @premiumSectionPayment.
+  ///
+  /// In fr, this message translates to:
+  /// **'Paiement'**
+  String get premiumSectionPayment;
+
+  /// No description provided for @premiumSectionPromo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code promo'**
+  String get premiumSectionPromo;
+
+  /// No description provided for @premiumStatusNone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune offre active'**
+  String get premiumStatusNone;
+
+  /// No description provided for @premiumStatusTrial.
+  ///
+  /// In fr, this message translates to:
+  /// **'Essai gratuit en cours'**
+  String get premiumStatusTrial;
+
+  /// No description provided for @premiumStatusTrialExpired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Essai gratuit terminé'**
+  String get premiumStatusTrialExpired;
+
+  /// No description provided for @premiumStatusSubscribed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Orbit Premium actif'**
+  String get premiumStatusSubscribed;
+
+  /// No description provided for @premiumStatusSubscriptionExpired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Abonnement expiré'**
+  String get premiumStatusSubscriptionExpired;
+
+  /// No description provided for @premiumDaysLeft.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{1 jour restant} other{{count} jours restants}}'**
+  String premiumDaysLeft(int count);
+
+  /// No description provided for @premiumTrialEndsOn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fin de l’essai : {date}'**
+  String premiumTrialEndsOn(String date);
+
+  /// No description provided for @premiumSubscribedUntil.
+  ///
+  /// In fr, this message translates to:
+  /// **'Valable jusqu’au {date}'**
+  String premiumSubscribedUntil(String date);
+
+  /// No description provided for @premiumViaPromo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Offert par un code promo'**
+  String get premiumViaPromo;
+
+  /// No description provided for @premiumPlanMonthly.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mensuel'**
+  String get premiumPlanMonthly;
+
+  /// No description provided for @premiumPlanYearly.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuel'**
+  String get premiumPlanYearly;
+
+  /// No description provided for @premiumPriceMonthly.
+  ///
+  /// In fr, this message translates to:
+  /// **'{price} / mois'**
+  String premiumPriceMonthly(String price);
+
+  /// No description provided for @premiumPriceYearly.
+  ///
+  /// In fr, this message translates to:
+  /// **'{price} / an'**
+  String premiumPriceYearly(String price);
+
+  /// No description provided for @premiumYearlySaving.
+  ///
+  /// In fr, this message translates to:
+  /// **'Économisez {percent} %'**
+  String premiumYearlySaving(int percent);
+
+  /// No description provided for @premiumChoosePlan.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir une formule'**
+  String get premiumChoosePlan;
+
+  /// No description provided for @premiumSubscribeAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'S’abonner · {price}'**
+  String premiumSubscribeAction(String price);
+
+  /// No description provided for @premiumDiscountApplied.
+  ///
+  /// In fr, this message translates to:
+  /// **'{percent} % de réduction sur votre prochain paiement'**
+  String premiumDiscountApplied(int percent);
+
+  /// No description provided for @premiumTrialTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'14 jours d’essai gratuit'**
+  String get premiumTrialTitle;
+
+  /// No description provided for @premiumTrialBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Découvrez Orbit Premium pendant 14 jours, sans carte bancaire et sans engagement.'**
+  String get premiumTrialBody;
+
+  /// No description provided for @premiumTrialStart.
+  ///
+  /// In fr, this message translates to:
+  /// **'Démarrer l’essai gratuit'**
+  String get premiumTrialStart;
+
+  /// No description provided for @premiumTrialStarted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Essai démarré : 14 jours offerts'**
+  String get premiumTrialStarted;
+
+  /// No description provided for @premiumTrialAlreadyUsed.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’essai gratuit a déjà été utilisé sur cet appareil.'**
+  String get premiumTrialAlreadyUsed;
+
+  /// No description provided for @premiumTrialProgress.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jour {day} sur {total}'**
+  String premiumTrialProgress(int day, int total);
+
+  /// No description provided for @premiumPaymentTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Moyen de paiement'**
+  String get premiumPaymentTitle;
+
+  /// No description provided for @premiumPaymentNone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune carte enregistrée'**
+  String get premiumPaymentNone;
+
+  /// No description provided for @premiumCardNumber.
+  ///
+  /// In fr, this message translates to:
+  /// **'Numéro de carte'**
+  String get premiumCardNumber;
+
+  /// No description provided for @premiumCardHolder.
+  ///
+  /// In fr, this message translates to:
+  /// **'Titulaire de la carte'**
+  String get premiumCardHolder;
+
+  /// No description provided for @premiumCardExpiry.
+  ///
+  /// In fr, this message translates to:
+  /// **'Échéance (MM/AA)'**
+  String get premiumCardExpiry;
+
+  /// No description provided for @premiumCardCvc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cryptogramme'**
+  String get premiumCardCvc;
+
+  /// No description provided for @premiumCardSave.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer la carte'**
+  String get premiumCardSave;
+
+  /// No description provided for @premiumCardRemove.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer la carte'**
+  String get premiumCardRemove;
+
+  /// No description provided for @premiumCardSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Carte enregistrée'**
+  String get premiumCardSaved;
+
+  /// No description provided for @premiumCardRemoved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Carte retirée'**
+  String get premiumCardRemoved;
+
+  /// No description provided for @premiumCardNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Simulation : seuls la marque, les 4 derniers chiffres et l’échéance sont conservés sur l’appareil. Carte de test : 4242 4242 4242 4242 ; une carte finissant par 0002 est refusée.'**
+  String get premiumCardNote;
+
+  /// No description provided for @premiumCardErrorNumber.
+  ///
+  /// In fr, this message translates to:
+  /// **'Numéro de carte invalide'**
+  String get premiumCardErrorNumber;
+
+  /// No description provided for @premiumCardErrorHolder.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom du titulaire requis'**
+  String get premiumCardErrorHolder;
+
+  /// No description provided for @premiumCardErrorExpiry.
+  ///
+  /// In fr, this message translates to:
+  /// **'Échéance invalide (MM/AA)'**
+  String get premiumCardErrorExpiry;
+
+  /// No description provided for @premiumCardErrorExpired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Carte expirée'**
+  String get premiumCardErrorExpired;
+
+  /// No description provided for @premiumCardErrorCvc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cryptogramme invalide'**
+  String get premiumCardErrorCvc;
+
+  /// No description provided for @premiumCardEnding.
+  ///
+  /// In fr, this message translates to:
+  /// **'{brand} se terminant par {last4}'**
+  String premiumCardEnding(String brand, String last4);
+
+  /// No description provided for @premiumCardExpires.
+  ///
+  /// In fr, this message translates to:
+  /// **'Expire le {date}'**
+  String premiumCardExpires(String date);
+
+  /// No description provided for @premiumPaymentProcessing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Paiement en cours…'**
+  String get premiumPaymentProcessing;
+
+  /// No description provided for @premiumPaymentSuccess.
+  ///
+  /// In fr, this message translates to:
+  /// **'Paiement accepté (simulation). Bienvenue dans Orbit Premium !'**
+  String get premiumPaymentSuccess;
+
+  /// No description provided for @premiumPaymentDeclined.
+  ///
+  /// In fr, this message translates to:
+  /// **'Carte refusée (simulation).'**
+  String get premiumPaymentDeclined;
+
+  /// No description provided for @premiumPaymentNoCard.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajoutez d’abord une carte dans « Paiement ».'**
+  String get premiumPaymentNoCard;
+
+  /// No description provided for @premiumCancelAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Résilier l’abonnement'**
+  String get premiumCancelAction;
+
+  /// No description provided for @premiumCancelConfirmTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Résilier l’abonnement ?'**
+  String get premiumCancelConfirmTitle;
+
+  /// No description provided for @premiumCancelConfirmBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’abonnement simulé sera arrêté immédiatement.'**
+  String get premiumCancelConfirmBody;
+
+  /// No description provided for @premiumCancelled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Abonnement résilié'**
+  String get premiumCancelled;
+
+  /// No description provided for @premiumPromoTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code promotionnel'**
+  String get premiumPromoTitle;
+
+  /// No description provided for @premiumPromoHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez votre code'**
+  String get premiumPromoHint;
+
+  /// No description provided for @premiumPromoApply.
+  ///
+  /// In fr, this message translates to:
+  /// **'Appliquer'**
+  String get premiumPromoApply;
+
+  /// No description provided for @premiumPromoResultTrial.
+  ///
+  /// In fr, this message translates to:
+  /// **'{days, plural, one{1 jour ajouté} other{{days} jours ajoutés}} à l’essai'**
+  String premiumPromoResultTrial(int days);
+
+  /// No description provided for @premiumPromoResultDiscount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{percent} % de réduction sur votre prochain paiement'**
+  String premiumPromoResultDiscount(int percent);
+
+  /// No description provided for @premiumPromoResultFree.
+  ///
+  /// In fr, this message translates to:
+  /// **'{days} jours d’abonnement offerts'**
+  String premiumPromoResultFree(int days);
+
+  /// No description provided for @premiumPromoUnknown.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code inconnu'**
+  String get premiumPromoUnknown;
+
+  /// No description provided for @premiumPromoUsed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code déjà utilisé sur cet appareil'**
+  String get premiumPromoUsed;
+
+  /// No description provided for @premiumPromoNotApplicable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce code ne s’applique pas pendant un abonnement payant'**
+  String get premiumPromoNotApplicable;
+
+  /// No description provided for @premiumPromoHistory.
+  ///
+  /// In fr, this message translates to:
+  /// **'Codes utilisés'**
+  String get premiumPromoHistory;
+
+  /// No description provided for @premiumPromoNone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun code utilisé'**
+  String get premiumPromoNone;
+
+  /// No description provided for @premiumPromoDemo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Codes de démonstration : {codes}'**
+  String premiumPromoDemo(String codes);
+
+  /// No description provided for @premiumToolsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Outils de simulation'**
+  String get premiumToolsTitle;
+
+  /// No description provided for @premiumToolsAdvance.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avancer de {days} jours'**
+  String premiumToolsAdvance(int days);
+
+  /// No description provided for @premiumToolsReset.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réinitialiser l’offre'**
+  String get premiumToolsReset;
+
+  /// No description provided for @premiumToolsResetDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Offre réinitialisée'**
+  String get premiumToolsResetDone;
+
+  /// No description provided for @premiumToolsClock.
+  ///
+  /// In fr, this message translates to:
+  /// **'Date simulée : {date}'**
+  String premiumToolsClock(String date);
+
   /// No description provided for @homePositionLabel.
   ///
   /// In fr, this message translates to:

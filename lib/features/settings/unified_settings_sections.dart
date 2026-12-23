@@ -374,12 +374,21 @@ class _AccountSection {
           onTap: () => context.go('/profile/preferences'),
         ),
         _NavTile(
-          icon: Icons.memory_rounded,
-          title: l.accountDeviceProfile,
-          onTap: () => context.go('/onboarding?from=settings'),
+          icon: Icons.workspace_premium_rounded,
+          title: l.premiumTitle,
+          onTap: () => context.push('/premium'),
         ),
       ],),
     ];
+  }
+
+  static Widget deviceProfileTile(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return _NavTile(
+      icon: Icons.memory_rounded,
+      title: l.accountDeviceProfile,
+      onTap: () => context.go('/onboarding?from=settings'),
+    );
   }
 
   static Widget cloudBackupTile(BuildContext context, WidgetRef ref) {
