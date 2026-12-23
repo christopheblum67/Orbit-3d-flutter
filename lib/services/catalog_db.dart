@@ -13,6 +13,7 @@ import 'package:orbit_3d_flutter/models/series.dart';
 import 'package:orbit_3d_flutter/models/series_compact.dart';
 import 'package:orbit_3d_flutter/providers/content_filter_provider.dart';
 import 'package:orbit_3d_flutter/services/catalog_item_codec.dart';
+import 'package:orbit_3d_flutter/services/catalog_memory_index.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
@@ -1637,6 +1638,25 @@ class CatalogDb {
         } catch (_) {
           // Sans l'index, la recherche reste correcte mais parcourt la table.
         }
+        // Index en mémoire prêt : filtre, tri et pagination n'ouvrent plus la
+        // base que pour les lignes de la page. Sinon, la requête SQL sert
+        // d'ici là et la construction démarre en arrière-plan.
+        if (searchIndex) {
+          final memory = _memoryIndexFor(db, kind, subKey);
+          if (memory != null) {
+            final ids = memory.pageIds(
+              filter,
+              sort,
+              limit: limit,
+              offset: offset,
+              after: after,
+            );
+            return await _timed(
+              'page:${kind.name}:${sort.name}:memory:ids=${ids.length}',
+              () => _rowsByIds(db, kind, subKey, ids),
+            );
+          }
+        }
       }
       Future<List<Map<String, Object?>>> run(bool indexed) {
         final query = _pageQuery(
@@ -1706,15 +1726,122 @@ class CatalogDb {
   /// Crée l'index à la première recherche plutôt qu'à l'ouverture de la base :
   /// sa construction (une dizaine de secondes sur la TV, mesurée pour des index
   /// voisins) ne retarde ainsi pas le démarrage. Les écrans l'amorcent dès que
-  /// l'utilisateur ouvre le clavier : elle s'achève pendant la saisie.
-  Future<void> prepareSearch() async {
+  /// l'utilisateur ouvre le clavier : elle s'achève pendant la saisie. Avec
+  /// [kind] et [subKey], la copie en mémoire du catalogue est aussi chargée.
+  Future<void> prepareSearch({CatalogKind? kind, String? subKey}) async {
     final db = await _db();
     if (db == null) return;
     try {
       await _ensureSearchIndex(db);
+      if (kind != null && subKey != null) {
+        await _startMemoryBuild(db, kind, subKey);
+      }
     } catch (_) {
       // La recherche retombe sur le parcours de la table.
     }
+  }
+
+  // ── Copie en mémoire des colonnes de recherche ──────────────────────────
+  final Map<String, CatalogMemoryIndex> _memory = {};
+  final Map<String, Future<void>> _memoryBuilds = {};
+  final Map<String, int> _memoryFailedAt = {};
+
+  /// Désactive la recherche en mémoire (comparer avec le chemin SQL).
+  @visibleForTesting
+  bool memorySearchEnabled = true;
+
+  /// Copie à jour, ou `null` (et chargement lancé en arrière-plan).
+  CatalogMemoryIndex? _memoryIndexFor(
+    Database db,
+    CatalogKind kind,
+    String subKey,
+  ) {
+    if (!memorySearchEnabled) return null;
+    final key = '${kind.index}|$subKey';
+    final ready = _memory[key];
+    if (ready != null && ready.revision == revision.value) return ready;
+    unawaited(_startMemoryBuild(db, kind, subKey));
+    return null;
+  }
+
+  /// Vrai si la recherche de ce catalogue se fait en mémoire.
+  @visibleForTesting
+  bool memoryIndexReady(CatalogKind kind, String subKey) {
+    final ready = _memory['${kind.index}|$subKey'];
+    return ready != null && ready.revision == revision.value;
+  }
+
+  Future<void> _startMemoryBuild(Database db, CatalogKind kind, String subKey) {
+    final key = '${kind.index}|$subKey';
+    final ready = _memory[key];
+    if (ready != null && ready.revision == revision.value) {
+      return Future<void>.value();
+    }
+    if (_memoryFailedAt[key] == revision.value) return Future<void>.value();
+    return _memoryBuilds[key] ??=
+        _buildMemory(db, kind, subKey, key).whenComplete(() {
+      // Bloc, pas expression : renvoyer la future retirée la ferait s'attendre
+      // elle-même.
+      _memoryBuilds.remove(key);
+    });
+  }
+
+  Future<void> _buildMemory(
+    Database db,
+    CatalogKind kind,
+    String subKey,
+    String key,
+  ) async {
+    final capturedRevision = revision.value;
+    try {
+      await _ensureSearchIndex(db);
+      final rows = await _timed(
+        'memoryIndex:${kind.name}',
+        () => db.rawQuery(
+          'SELECT ${CatalogMemoryIndex.columns} FROM items '
+          'INDEXED BY $_searchIndexName WHERE $_generationClause',
+          [kind.index, kind.index, subKey],
+        ),
+      );
+      if (rows.isNotEmpty) {
+        logDiag('DBQ memoryIndex ${kind.name} rows=${rows.length}');
+      }
+      final watch = Stopwatch()..start();
+      _memory[key] = CatalogMemoryIndex.fromRows(
+        rows,
+        revision: capturedRevision,
+      );
+      if (rows.isNotEmpty) {
+        logDiag('DBQ memoryIndex ${kind.name} built '
+            'ms=${watch.elapsedMilliseconds}');
+      }
+    } catch (error) {
+      _memoryFailedAt[key] = capturedRevision;
+      LoggerService.instance.error(
+        'CatalogDb : index mémoire impossible (${error.runtimeType})',
+        tag: 'db',
+      );
+    }
+  }
+
+  /// Lignes de la page par clé primaire, dans l'ordre des [ids].
+  Future<List<Map<String, Object?>>> _rowsByIds(
+    Database db,
+    CatalogKind kind,
+    String subKey,
+    List<String> ids,
+  ) async {
+    if (ids.isEmpty) return const [];
+    final rows = await db.rawQuery(
+      'SELECT $_pageColumns FROM items WHERE $_generationClause '
+      'AND id IN (${List.filled(ids.length, '?').join(',')})',
+      [kind.index, kind.index, subKey, ...ids],
+    );
+    final byId = {for (final r in rows) r['id'] as String: r};
+    return [
+      for (final id in ids)
+        if (byId[id] case final row?) row,
+    ];
   }
 
   Future<void> _ensureSearchIndex(Database db) {
@@ -1736,6 +1863,9 @@ class CatalogDb {
       'kind = ? AND sub_key = '
       '(SELECT COALESCE(data_key, sub_key) FROM meta WHERE kind = ? AND sub_key = ?)';
 
+  static const String _pageColumns = 'id, title, poster, stream_id, ext, year, '
+      'genre, rating, category_id, pegi, added, sort_added';
+
   static ({String sql, List<Object?> args}) _pageQuery(
     CatalogKind kind,
     String subKey,
@@ -1748,8 +1878,7 @@ class CatalogDb {
   }) {
     final q = _where(kind, subKey, filter);
     final cursor = after == null ? null : _after(sort, after);
-    const columns = 'id, title, poster, stream_id, ext, year, genre, rating, '
-        'category_id, pegi, added, sort_added';
+    const columns = _pageColumns;
     final order = _orderBy(sort);
     final cursorClause = cursor == null ? '' : 'AND ${cursor.clause} ';
     final paging = [

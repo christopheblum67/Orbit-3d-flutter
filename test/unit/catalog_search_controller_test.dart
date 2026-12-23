@@ -35,54 +35,30 @@ void main() {
 
   group('CatalogSearchController', () {
     const delay = Duration(milliseconds: 20);
-    late List<String> fetched;
     late CatalogSearchController search;
 
-    CatalogSearchController build({
-      Future<List<String>> Function(String)? fetch,
-    }) {
-      return CatalogSearchController(
-        fetchSuggestions: fetch ??
-            (q) async {
-              fetched.add(q);
-              return ['|FR| $q noir', '|EN| $q noir', 'Le $q blanc'];
-            },
-        applyDelay: delay,
-        suggestDelay: delay,
-        editGrace: delay * 3,
-      );
-    }
-
-    Future<void> settle() =>
-        Future<void>.delayed(delay * 4 + const Duration(milliseconds: 20));
+    Future<void> settle() => Future<void>.delayed(delay * 3);
 
     setUp(() {
-      fetched = [];
-      search = build();
+      search = CatalogSearchController(applyDelay: delay, editGrace: delay * 3);
     });
     tearDown(() => search.dispose());
 
-    test('moins de 3 lettres : ni filtre ni proposition', () async {
+    test('moins de 3 lettres : aucun filtre', () async {
       search
-        ..setEditing(true)
         ..text.text = 'ch'
         ..onChanged('ch');
       await settle();
       expect(search.applied, '');
-      expect(fetched, isEmpty);
-      expect(search.suggestions, isEmpty);
     });
 
-    test('dès 3 lettres : filtre appliqué et titres proposés', () async {
+    test('dès 3 lettres : filtre appliqué après la pause de frappe', () async {
       search
-        ..setEditing(true)
         ..text.text = 'cha'
         ..onChanged('cha');
+      expect(search.applied, '');
       await settle();
       expect(search.applied, 'cha');
-      expect(fetched, ['cha']);
-      expect(search.suggestions, ['cha noir', 'Le cha blanc']);
-      expect(search.suggestionsVisible, isTrue);
     });
 
     test('revenir sous 3 lettres retire le filtre et les propositions',
@@ -91,28 +67,30 @@ void main() {
         ..setEditing(true)
         ..onChanged('cha');
       await settle();
+      search.setSuggestions(['Chat noir']);
+      expect(search.suggestionsVisible, isTrue);
       search.onChanged('ch');
       expect(search.applied, '');
       expect(search.suggestions, isEmpty);
     });
 
-    test('une réponse périmée ne remplace pas la plus récente', () async {
-      final answers = <String, List<String>>{
-        'cha': ['Chat lent'],
-        'chat': ['Chat rapide'],
-      };
-      search.dispose();
-      search = build(fetch: (q) async {
-        if (q == 'cha') await Future<void>.delayed(delay * 6);
-        return answers[q]!;
-      });
+    test('les propositions suivent la requête appliquée', () async {
       search
         ..setEditing(true)
         ..onChanged('cha');
-      await Future<void>.delayed(delay * 2);
+      // Rien n'est proposé tant qu'aucune requête n'est appliquée.
+      search.setSuggestions(['Chat noir']);
+      expect(search.suggestions, isEmpty);
+      await settle();
+      search.setSuggestions(['Chat noir', 'Chaton']);
+      expect(search.suggestions, ['Chat noir', 'Chaton']);
+      // Une nouvelle requête garde les propositions jusqu'aux nouveaux résultats.
       search.onChanged('chat');
-      await Future<void>.delayed(delay * 10);
-      expect(search.suggestions, ['Chat rapide']);
+      await settle();
+      expect(search.applied, 'chat');
+      expect(search.suggestions, ['Chat noir', 'Chaton']);
+      search.setSuggestions(['Chat noir']);
+      expect(search.suggestions, ['Chat noir']);
     });
 
     test('la validation applique une saisie courte', () {
@@ -129,6 +107,7 @@ void main() {
         ..text.text = 'cha'
         ..onChanged('cha');
       await settle();
+      search.setSuggestions(['Chat noir']);
       search.applySuggestion('Chat noir');
       expect(search.text.text, 'Chat noir');
       expect(search.applied, 'Chat noir');
@@ -142,6 +121,7 @@ void main() {
         ..text.text = 'cha'
         ..onChanged('cha');
       await settle();
+      search.setSuggestions(['Chat noir']);
       search.clear();
       expect(search.text.text, isEmpty);
       expect(search.applied, '');
@@ -155,6 +135,7 @@ void main() {
         ..setEditing(true)
         ..onChanged('cha');
       await settle();
+      search.setSuggestions(['Chat noir']);
       search.setEditing(false);
       expect(search.suggestionsVisible, isTrue);
       await Future<void>.delayed(delay * 5);
@@ -172,6 +153,7 @@ void main() {
     test('hors saisie, les propositions ne sont pas visibles', () async {
       search.onChanged('cha');
       await settle();
+      search.setSuggestions(['Chat noir']);
       expect(search.suggestions, isNotEmpty);
       expect(search.suggestionsVisible, isFalse);
     });

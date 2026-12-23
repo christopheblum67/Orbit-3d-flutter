@@ -105,17 +105,19 @@ class _SuggestionRow extends StatelessWidget {
       child: InkWell(
         onTap: onChosen,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 7),
           child: Row(
             children: [
-              Icon(Icons.search, size: 20, color: scheme.onSurfaceVariant),
+              Icon(Icons.search, size: 18, color: scheme.onSurfaceVariant),
               const SizedBox(width: 14),
               Expanded(
                 child: Text(
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodyLarge,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                 ),
               ),
             ],

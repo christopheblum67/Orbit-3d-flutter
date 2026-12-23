@@ -62,8 +62,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
   SortMode _selectedSortMode = SortMode.recentlyAdded;
 
   /// Recherche : saisie, requête appliquée au catalogue, titres proposés.
-  late final CatalogSearchController _search =
-      CatalogSearchController(fetchSuggestions: _fetchSuggestions);
+  late final CatalogSearchController _search = CatalogSearchController();
   final FocusNode _searchFocus = FocusNode(debugLabel: 'FilmsSearch');
 
   CatalogPager<Movie>? _pager;
@@ -276,25 +275,12 @@ class _VodScreenState extends ConsumerState<VodScreen> {
     if (mounted) setState(() {});
   }
 
-  /// Titres candidats pour la liste de propositions : les mieux notés parmi les
-  /// films qui contiennent la saisie (lecture par l'index de recherche).
-  Future<List<String>> _fetchSuggestions(String query) async {
-    final args = _dbSyncArgs;
-    if (args == null) return const [];
-    final movies = await CatalogDb.instance.queryMovies(
-      args.subKey,
-      filter: CatalogFilter(
-        hiddenCategories: args.hidden,
-        query: query,
-        hiddenContentIds: args.parental.hiddenContentIds,
-        hideAdultContent: args.parental.hideAdultContent,
-        hideViolentContent: args.parental.hideViolentContent,
-      ),
-      sort: CatalogSort.rating,
-      limit: 40,
-      offset: 0,
+  /// Titres proposés sous le champ : ceux des premiers résultats de la grille.
+  void _refreshSuggestions(List<Movie> items) {
+    if (_search.applied.isEmpty) return;
+    _search.setSuggestions(
+      rankSuggestionTitles([for (final m in items) m.title], _search.applied),
     );
-    return [for (final m in movies) m.title];
   }
 
   /// La recherche a servi (fiche ouverte puis fermée, catégorie choisie,
@@ -306,7 +292,11 @@ class _VodScreenState extends ConsumerState<VodScreen> {
   }
 
   void _onSearchEditStart() {
-    CatalogDb.instance.prepareSearch();
+    // Charge l'index de recherche pendant la saisie (voir CatalogDb).
+    CatalogDb.instance.prepareSearch(
+      kind: CatalogKind.vod,
+      subKey: _dbSyncArgs?.subKey,
+    );
     // À la télécommande, corriger un mot-clé est pénible : ouvrir la recherche
     // repart d'un champ vide.
     if (ref.read(tvModeNotifierProvider).enabled) _clearSearchAfterUse();
@@ -396,6 +386,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
             while (_pageCache.length > 24) {
               _pageCache.remove(_pageCache.keys.first);
             }
+            _refreshSuggestions(p.items);
           }
           if (p != null && p.loaded) _warmInitial();
           if (mounted) setState(() {});
@@ -407,7 +398,9 @@ class _VodScreenState extends ConsumerState<VodScreen> {
       if (cached != null) {
         pager.seed(cached);
         Future.microtask(() {
-          if (mounted) setState(() {});
+          if (!mounted) return;
+          _refreshSuggestions(cached);
+          setState(() {});
         });
       } else {
         Future.microtask(pager.reset);

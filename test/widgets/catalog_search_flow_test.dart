@@ -277,7 +277,7 @@ void main() {
     expect(
       find.descendant(
         of: find.ancestor(
-          of: find.text('Chat noir').first,
+          of: find.text('Chaton').first,
           matching: find.byType(TvFocus),
         ),
         matching: find.byType(InkWell),
@@ -285,11 +285,11 @@ void main() {
       findsOneWidget,
     );
 
-    // OK choisit la proposition.
+    // OK choisit la proposition (la première : « Chaton »).
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await h.settle();
-    expect(h.fieldText, 'Chat noir');
-    expect(h.cards, 2);
+    expect(h.fieldText, 'Chaton');
+    expect(h.cards, 1);
 
     // Le focus est revenu sur le champ : OK ouvre la recherche à vide.
     await tester.sendKeyEvent(LogicalKeyboardKey.select);

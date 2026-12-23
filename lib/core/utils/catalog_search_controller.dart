@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 /// Nombre de lettres à partir duquel la recherche d'un catalogue filtre la
 /// grille et propose des titres. En dessous, une requête ne cible rien
 /// (des dizaines de milliers de titres contiennent « ch ») et coûterait une
-/// lecture de base inutile à chaque frappe.
+/// lecture inutile à chaque frappe.
 const int kCatalogSearchMinLetters = 3;
 
 /// Nombre maximal de titres proposés sous le champ.
@@ -60,22 +60,16 @@ List<String> rankSuggestionTitles(
 ///
 /// - La grille n'est filtrée qu'à partir de [kCatalogSearchMinLetters] lettres
 ///   (ou dès la validation du clavier), après [applyDelay] de pause de frappe.
-/// - Les titres proposés sont chargés par [fetchSuggestions] à partir du même
-///   seuil ; ils restent affichés pendant la saisie et tant que le focus est
-///   dans la liste.
+/// - Les titres proposés sont dérivés par l'écran des premiers résultats de la
+///   grille ([setSuggestions]) : aucune requête de plus. Ils restent affichés
+///   pendant la saisie et tant que le focus est dans la liste.
 class CatalogSearchController extends ChangeNotifier {
   CatalogSearchController({
-    required this.fetchSuggestions,
     this.applyDelay = const Duration(milliseconds: 200),
-    this.suggestDelay = const Duration(milliseconds: 150),
     this.editGrace = const Duration(milliseconds: 300),
   });
 
-  /// Titres candidats pour une saisie d'au moins [kCatalogSearchMinLetters]
-  /// lettres (le classement et le dédoublonnage sont faits ici).
-  final Future<List<String>> Function(String query) fetchSuggestions;
   final Duration applyDelay;
-  final Duration suggestDelay;
 
   /// Délai pendant lequel la liste reste affichée après la fin de la saisie :
   /// le temps que le focus passe du champ à la liste.
@@ -93,9 +87,11 @@ class CatalogSearchController extends ChangeNotifier {
   bool _panelFocused = false;
   bool _grace = false;
   bool _disposed = false;
-  int _generation = 0;
+
+  /// Vrai après le choix d'un titre ou une validation : la liste ne revient
+  /// qu'à la saisie suivante.
+  bool _suppressed = false;
   Timer? _applyTimer;
-  Timer? _suggestTimer;
   Timer? _graceTimer;
 
   /// Requête réellement appliquée au catalogue.
@@ -111,38 +107,27 @@ class CatalogSearchController extends ChangeNotifier {
   /// Saisie modifiée (champ de recherche ou effacement).
   void onChanged(String value) {
     final q = value.trim();
-    _cancelPending();
-    final generation = ++_generation;
+    _applyTimer?.cancel();
+    _suppressed = false;
     if (q.length < kCatalogSearchMinLetters) {
       _applyQuery('');
-      _setSuggestions(const []);
       return;
     }
     _applyTimer = Timer(applyDelay, () => _applyQuery(q));
-    _suggestTimer = Timer(suggestDelay, () async {
-      List<String> found;
-      try {
-        found = await fetchSuggestions(q);
-      } catch (_) {
-        found = const [];
-      }
-      if (_disposed || generation != _generation) return;
-      _setSuggestions(rankSuggestionTitles(found, q));
-    });
   }
 
   /// Validation du clavier : la saisie est appliquée telle quelle, même courte.
   void submit() {
-    _cancelPending();
-    _generation++;
+    _applyTimer?.cancel();
+    _suppressed = true;
     _applyQuery(text.text.trim());
     _setSuggestions(const []);
   }
 
   /// Titre choisi dans la liste : il remplace la saisie et filtre la grille.
   void applySuggestion(String title) {
-    _cancelPending();
-    _generation++;
+    _applyTimer?.cancel();
+    _suppressed = true;
     text.value = TextEditingValue(
       text: title,
       selection: TextSelection.collapsed(offset: title.length),
@@ -153,11 +138,19 @@ class CatalogSearchController extends ChangeNotifier {
 
   /// Retire les mots-clés : champ, filtre de la grille et propositions.
   void clear() {
-    _cancelPending();
-    _generation++;
+    _applyTimer?.cancel();
+    _suppressed = false;
     if (text.text.isNotEmpty) text.clear();
     _applyQuery('');
     _setSuggestions(const []);
+  }
+
+  /// Titres proposés pour la requête appliquée (premiers résultats de la
+  /// grille). Sans effet si plus aucune requête n'est appliquée, ou juste
+  /// après le choix d'un titre.
+  void setSuggestions(List<String> suggestions) {
+    if (_applied.isEmpty || _suppressed) return;
+    _setSuggestions(suggestions);
   }
 
   /// Le champ entre ou sort du mode saisie.
@@ -193,14 +186,12 @@ class CatalogSearchController extends ChangeNotifier {
     return true;
   }
 
-  void _cancelPending() {
-    _applyTimer?.cancel();
-    _suggestTimer?.cancel();
-  }
-
   void _applyQuery(String query) {
     if (_applied == query) return;
     _applied = query;
+    // Sans requête, plus de propositions ; sinon les précédentes restent
+    // affichées jusqu'à l'arrivée des premiers résultats de la nouvelle.
+    if (query.isEmpty) _setSuggestions(const []);
     _notify();
   }
 
@@ -222,7 +213,6 @@ class CatalogSearchController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _applyTimer?.cancel();
-    _suggestTimer?.cancel();
     _graceTimer?.cancel();
     text.dispose();
     firstSuggestionFocus.dispose();
