@@ -1,10 +1,51 @@
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_3d_flutter/core/utils/image_cache_config.dart';
 import 'package:orbit_3d_flutter/core/utils/poster_prefetcher.dart';
+import 'package:orbit_3d_flutter/core/widgets/media_card.dart';
 
 void main() {
+  group('mediaCardPosterDecodeWidth', () {
+    Future<int> decodeWidth(
+      WidgetTester tester, {
+      required double dpr,
+      required double width,
+    }) async {
+      late int result;
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(size: Size(width, 800), devicePixelRatio: dpr),
+          child: Builder(
+            builder: (context) {
+              result = mediaCardPosterDecodeWidth(context);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      return result;
+    }
+
+    testWidgets('un téléphone reste sous le seuil de la vignette', (tester) async {
+      // Au-delà du seuil, la tuile demanderait l'image d'origine sous une autre
+      // clé de cache que le préchargement.
+      for (final dpr in [1.0, 2.0, 2.625, 3.0, 3.5, 4.0, 4.5]) {
+        final width = await decodeWidth(tester, dpr: dpr, width: 400);
+        expect(width, lessThanOrEqualTo(kThumbnailMaxDecodeWidth),
+            reason: 'dpr $dpr',);
+        // Une tuile fait au plus 125 dp : jamais moins de pixels que nécessaire.
+        expect(width, greaterThanOrEqualTo((125 * dpr).floor()),
+            reason: 'dpr $dpr',);
+      }
+    });
+
+    testWidgets('la TV garde sa largeur de décodage', (tester) async {
+      expect(await decodeWidth(tester, dpr: 2, width: 960), 320);
+    });
+  });
+
   group('thumbnailImageUrl', () {
     const base = 'https://image.tmdb.org/t/p';
 
@@ -169,6 +210,36 @@ void main() {
 
       expect(fetched, ['https://image.tmdb.org/t/p/w342/a.jpg']);
       expect(keys, ['https://image.tmdb.org/t/p/w500/a.jpg']);
+    });
+
+    test('clé et URL identiques à celles de la tuile, pour toute largeur', () async {
+      // Une clé différente de celle de `OrbitCachedImage` ferait télécharger la
+      // même affiche deux fois : une fois en préchargement, une fois à l'écran.
+      const urls = [
+        'https://image.tmdb.org/t/p/original/a.jpg',
+        'https://image.tmdb.org/t/p/w780/a.jpg',
+        'https://image.tmdb.org/t/p/w500/a.jpg',
+        'https://provider.example/poster.jpg',
+      ];
+      for (final url in urls) {
+        for (var width = 64; width <= 1024; width += 64) {
+          final fetched = <String>[];
+          final keys = <String>[];
+          final prefetcher = PosterPrefetcher(
+            fetch: (u, headers, key) async {
+              fetched.add(u);
+              keys.add(key);
+            },
+          );
+          prefetcher.prefetch([url], decodeWidth: width);
+          await Future<void>.delayed(Duration.zero);
+
+          expect(keys, [imageUrlForDecodeWidth(url, width)],
+              reason: '$url @ $width',);
+          expect(fetched, [imageFetchUrlForDecodeWidth(url, width)],
+              reason: '$url @ $width',);
+        }
+      }
     });
 
     test('borne la concurrence', () async {

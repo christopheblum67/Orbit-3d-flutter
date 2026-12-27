@@ -16,8 +16,20 @@ bool isTvMediaLayout(BuildContext context) =>
 /// même vignette que la tuile.
 int mediaCardPosterDecodeWidth(BuildContext context) {
   final dpr = MediaQuery.devicePixelRatioOf(context);
-  return ((isTvMediaLayout(context) ? 160 : 200) * dpr / 64).ceil() * 64;
+  return ((isTvMediaLayout(context) ? 160 : kPhonePosterLogicalWidth) *
+              dpr /
+              64)
+          .ceil() *
+      64;
 }
+
+/// Largeur logique (dp) retenue pour décoder une affiche sur téléphone : la
+/// grille limite une tuile à 125 dp (`maxCrossAxisExtent`) et les rangées de
+/// l'accueil à ≈ 140 dp. L'ancienne valeur (200 dp) faisait décoder ≈ 2,6 fois
+/// trop de pixels et, au-delà de 3,2 de densité, dépassait
+/// [kThumbnailMaxDecodeWidth] : la tuile demandait alors l'image d'origine sous
+/// une autre clé de cache que le préchargement (deux fichiers par affiche).
+const double kPhonePosterLogicalWidth = 140;
 
 /// Grille d'affiches commune (films, séries, favoris, navigation, matchmaking).
 ///

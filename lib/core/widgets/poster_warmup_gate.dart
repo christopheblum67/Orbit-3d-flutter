@@ -85,14 +85,15 @@ class _PosterWarmupGateState extends State<PosterWarmupGate> {
   Future<void> _warm(String url) async {
     try {
       final cache = OrbitCacheManager.shared;
-      // Même clé que `OrbitCachedImage` : sans cela l'image resterait à
-      // télécharger au moment de l'affichage.
-      final key = thumbnailImageUrl(url);
+      // Même clé et même URL que `OrbitCachedImage` pour cette largeur de
+      // décodage : sans cela l'image serait téléchargée une seconde fois à
+      // l'affichage.
       final width = widget.decodeWidth;
+      final key = width == null
+          ? thumbnailImageUrl(url)
+          : imageUrlForDecodeWidth(url, width);
       final fetchUrl =
-          width != null && width <= kThumbnailLightMaxDecodeWidth
-              ? imageFetchUrlForDecodeWidth(url, width)
-              : key;
+          width == null ? key : imageFetchUrlForDecodeWidth(url, width);
       if (await cache.getFileFromCache(key) == null) {
         await cache.downloadFile(
           fetchUrl,

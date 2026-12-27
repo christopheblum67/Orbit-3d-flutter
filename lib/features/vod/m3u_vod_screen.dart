@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:orbit_3d_flutter/core/widgets/directional_focus_boundary.dart';
+import 'package:orbit_3d_flutter/core/widgets/media_card.dart'
+    show mediaCardPosterDecodeWidth;
+import 'package:orbit_3d_flutter/core/widgets/orbit_cached_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
@@ -296,11 +299,15 @@ class _M3uVodTile extends StatelessWidget {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: channel.logoUrl.isNotEmpty
-                      ? Image.network(
-                          channel.logoUrl,
+                      ? OrbitCachedImage(
+                          imageUrl: channel.logoUrl,
                           fit: BoxFit.cover,
                           width: double.infinity,
-                          errorBuilder: (_, __, ___) => _buildPlaceholder(context, isSeries),
+                          memCacheWidth: mediaCardPosterDecodeWidth(context),
+                          placeholder: (_, __) =>
+                              _buildPlaceholder(context, isSeries),
+                          errorWidget: (_, __, ___) =>
+                              _buildPlaceholder(context, isSeries),
                         )
                       : _buildPlaceholder(context, isSeries),
                 ),
@@ -404,12 +411,15 @@ class M3uVodDetailScreen extends ConsumerWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: channel.logoUrl.isNotEmpty
-                      ? Image.network(
-                          channel.logoUrl,
+                      ? OrbitCachedImage(
+                          imageUrl: channel.logoUrl,
                           width: 180,
                           height: 270,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => _buildPlaceholder(context, isSeries, 180, 270),
+                          placeholder: (_, __) =>
+                              _buildPlaceholder(context, isSeries, 180, 270),
+                          errorWidget: (_, __, ___) =>
+                              _buildPlaceholder(context, isSeries, 180, 270),
                         )
                       : _buildPlaceholder(context, isSeries, 180, 270),
                 ),
@@ -561,11 +571,14 @@ class _M3uMovieTile extends StatelessWidget {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: movie.posterUrl.isNotEmpty
-                      ? Image.network(
-                          movie.posterUrl,
+                      ? OrbitCachedImage(
+                          imageUrl: movie.posterUrl,
                           fit: BoxFit.cover,
                           width: double.infinity,
-                          errorBuilder: (_, __, ___) => _moviePlaceholder(context),
+                          memCacheWidth: mediaCardPosterDecodeWidth(context),
+                          placeholder: (_, __) => _moviePlaceholder(context),
+                          errorWidget: (_, __, ___) =>
+                              _moviePlaceholder(context),
                         )
                       : _moviePlaceholder(context),
                 ),
@@ -643,11 +656,14 @@ class _M3uSeriesTile extends StatelessWidget {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: series.coverUrl.isNotEmpty
-                      ? Image.network(
-                          series.coverUrl,
+                      ? OrbitCachedImage(
+                          imageUrl: series.coverUrl,
                           fit: BoxFit.cover,
                           width: double.infinity,
-                          errorBuilder: (_, __, ___) => _seriesPlaceholder(context),
+                          memCacheWidth: mediaCardPosterDecodeWidth(context),
+                          placeholder: (_, __) => _seriesPlaceholder(context),
+                          errorWidget: (_, __, ___) =>
+                              _seriesPlaceholder(context),
                         )
                       : _seriesPlaceholder(context),
                 ),

@@ -104,14 +104,19 @@ class PosterPrefetcher {
   ) {
     for (final url in urls) {
       if (url.isEmpty) continue;
-      // Clé = celle de la vignette `w500` (comme avant) ; l'URL téléchargée
-      // devient `w342` seulement pour les petites tuiles, comme dans le widget.
-      final key = thumbnailImageUrl(url);
-      final light =
-          decodeWidth != null && decodeWidth <= kThumbnailLightMaxDecodeWidth;
+      // Clé ET URL téléchargée = celles que calcule `OrbitCachedImage` pour ce
+      // décodage ([imageUrlForDecodeWidth] / [imageFetchUrlForDecodeWidth]) :
+      // une clé différente ferait télécharger la même jaquette deux fois (une
+      // fois ici, une fois à l'affichage). Sans largeur connue, on garde la
+      // vignette `w500`.
+      final key = decodeWidth == null
+          ? thumbnailImageUrl(url)
+          : imageUrlForDecodeWidth(url, decodeWidth);
       _queue.add(
         _Job(
-          light ? imageFetchUrlForDecodeWidth(url, decodeWidth) : key,
+          decodeWidth == null
+              ? key
+              : imageFetchUrlForDecodeWidth(url, decodeWidth),
           key,
           headersFor?.call(url),
           _generation,
