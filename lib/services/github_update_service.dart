@@ -180,6 +180,19 @@ class GithubUpdateService {
     return (url: uri, sha256: digest.substring(7).toLowerCase(), size: size);
   }
 
+  /// Supprime l'APK téléchargé (et un téléchargement interrompu) : installé ou
+  /// abandonné, il ne sert plus et occupait 107 Mo du cache (mesuré sur la TV).
+  /// Appelé au démarrage, avant tout nouveau téléchargement ; ne lève jamais.
+  static Future<void> deleteDownloadedApk({Directory? temporaryDirectory}) async {
+    try {
+      final base = temporaryDirectory ?? await getTemporaryDirectory();
+      final directory = Directory(path.join(base.path, 'updates'));
+      if (await directory.exists()) await directory.delete(recursive: true);
+    } catch (_) {
+      // Nettoyage opportuniste : un échec n'a aucune conséquence.
+    }
+  }
+
   Future<void> download(
       UpdateRelease release, void Function(double) progress,) async {
     final directory =

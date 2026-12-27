@@ -196,6 +196,28 @@ class CatalogDb {
     }
   }
 
+  /// Pages libres de la base : un fichier bien plus gros que ses données vives
+  /// (455 Mo pour une génération d'≈ 217 Mo sur la TV) vient de pages libérées
+  /// que SQLite ne rend pas au système tant que `auto_vacuum` n'est pas actif.
+  Future<void> _logPageUsage(Database db) async {
+    try {
+      int pragma(List<Map<String, Object?>> rows) =>
+          rows.isEmpty ? -1 : (rows.first.values.first as num).toInt();
+      final autoVacuum = pragma(await db.rawQuery('PRAGMA auto_vacuum'));
+      final pageSize = pragma(await db.rawQuery('PRAGMA page_size'));
+      final pages = pragma(await db.rawQuery('PRAGMA page_count'));
+      final free = pragma(await db.rawQuery('PRAGMA freelist_count'));
+      logDiag(
+        'STORAGE catalog auto_vacuum=$autoVacuum pageSize=$pageSize '
+        'pages=$pages freePages=$free '
+        'freeMo=${free * pageSize ~/ 1048576} '
+        'totalMo=${pages * pageSize ~/ 1048576}',
+      );
+    } catch (_) {
+      // Diagnostic seulement.
+    }
+  }
+
   Future<Database?> _open() async {
     final openWatch = Stopwatch()..start();
     try {
@@ -365,6 +387,7 @@ class CatalogDb {
         db = await openAt();
       }
       unawaited(_cleanupPending(db));
+      unawaited(_logPageUsage(db));
       logDiag('DBQ open ms=${openWatch.elapsedMilliseconds}');
       return db;
     } catch (e) {

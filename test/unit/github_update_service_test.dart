@@ -175,4 +175,21 @@ void main() {
         throwsA(
             isA<UpdateException>().having((e) => e.code, 'code', 'integrity'),),);
   });
+
+  test('l’APK téléchargé est supprimé au démarrage suivant', () async {
+    final temp = await Directory.systemTemp.createTemp('orbit_update_clean_');
+    addTearDown(() => temp.delete(recursive: true));
+    final updates = Directory('${temp.path}/updates')..createSync();
+    File('${updates.path}/update.apk').writeAsBytesSync(bytes);
+    File('${updates.path}/update.apk.part').writeAsBytesSync(bytes);
+    File('${temp.path}/orbit_image_cache.bin').writeAsBytesSync(bytes);
+
+    await GithubUpdateService.deleteDownloadedApk(temporaryDirectory: temp);
+
+    expect(updates.existsSync(), isFalse);
+    // Le reste du cache n'est pas touché.
+    expect(File('${temp.path}/orbit_image_cache.bin').existsSync(), isTrue);
+    // Rien à supprimer : aucune erreur.
+    await GithubUpdateService.deleteDownloadedApk(temporaryDirectory: temp);
+  });
 }
