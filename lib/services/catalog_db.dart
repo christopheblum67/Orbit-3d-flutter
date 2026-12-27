@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:orbit_3d_flutter/core/utils/app_log.dart';
 import 'package:orbit_3d_flutter/core/utils/logger_service.dart';
+import 'package:orbit_3d_flutter/core/utils/storage_audit.dart';
 import 'package:orbit_3d_flutter/models/movie.dart';
 import 'package:orbit_3d_flutter/models/movie_compact.dart';
 import 'package:orbit_3d_flutter/models/series.dart';
@@ -200,6 +201,7 @@ class CatalogDb {
     try {
       final path = _testPath ?? p.join(await getDatabasesPath(), _dbName);
       await _logDatabaseFiles(path);
+      if (_testPath == null) StorageAudit.logTreeSoon();
       if (await _databaseBytes(path) > maxDatabaseBytes) {
         // Le catalogue n'est qu'un cache reconstructible : au-delà de ce seuil,
         // des générations abandonnées (synchronisations interrompues) l'ont
