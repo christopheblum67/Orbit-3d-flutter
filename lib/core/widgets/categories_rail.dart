@@ -56,11 +56,16 @@ class CategoriesRail extends StatefulWidget {
 
 /// Rail des catégories de Films et de Séries : espacements réduits de moitié
 /// par rapport aux valeurs d'origine, polices réduites de moitié puis agrandies
-/// de 4 pt (12,5 → 10,25 pt ; 11 → 9,5 pt en mode compact). Live, Replay et
-/// Browse gardent les valeurs d'origine.
+/// de 4 pt. Live, Replay et Browse gardent les espacements et les polices
+/// d'origine. Tous les rails reçoivent en plus [kRailFontExtra].
 const double kCatalogRailFontScale = 0.5;
 const double kCatalogRailFontBoost = 4;
 const double kCatalogRailSpacingScale = 0.5;
+
+/// Points ajoutés aux polices de tous les rails de catégories (écrans en
+/// multi-grille : Live, Films, Séries, Replay, Browse), après l'échelle et
+/// l'ajustement propres à chaque écran.
+const double kRailFontExtra = 3;
 
 class _CategoriesRailState extends State<CategoriesRail> {
   final ScrollController _scroll = ScrollController();
@@ -137,8 +142,9 @@ class _CategoriesRailState extends State<CategoriesRail> {
                                   .textTheme
                                   .labelMedium
                                   ?.copyWith(
-                                    fontSize:
-                                        13 * widget.fontScale + widget.fontBoost,
+                                    fontSize: 13 * widget.fontScale +
+                                        widget.fontBoost +
+                                        kRailFontExtra,
                                     color: scheme.primary,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 0.4,
@@ -286,6 +292,7 @@ class _FocusableCategoryTileState extends State<_FocusableCategoryTile> {
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text.rich(
                 TextSpan(
@@ -308,13 +315,14 @@ class _FocusableCategoryTileState extends State<_FocusableCategoryTile> {
                 ),
                 maxLines: 3,
                 overflow: TextOverflow.visible,
-                textAlign: TextAlign.center,
+                textAlign: TextAlign.start,
                 style: TextStyle(
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color:
                       selected || showRing ? scheme.primary : scheme.onSurface,
                   fontSize: (widget.compact ? 11 : 12.5) * widget.fontScale +
-                      widget.fontBoost,
+                      widget.fontBoost +
+                      kRailFontExtra,
                 ),
               ),
             ],

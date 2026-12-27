@@ -84,12 +84,48 @@ void main() {
       spacingScale: kCatalogRailSpacingScale,
     );
 
-    expect(normal.$1, 12.5);
-    // 12,5 × 0,5 + 4.
-    expect(reduced.$1, 10.25);
+    // 12,5 + 3 pt sur tous les rails.
+    expect(normal.$1, 12.5 + kRailFontExtra);
+    // 12,5 × 0,5 + 4 + 3 pt.
+    expect(reduced.$1, 13.25);
     // Espacements réduits de moitié : la tuile reste plus basse que l'originale
     // malgré une police plus petite d'à peine 2 pt.
     expect(reduced.$2, lessThan(normal.$2));
+  });
+
+  testWidgets('les libellés de catégorie sont alignés à gauche',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: CategoriesRail(
+            categories: const [
+              MediaCategory(id: 'a', name: 'ACTION ET AVENTURE'),
+              MediaCategory(id: 'b', name: 'TV'),
+              MediaCategory(id: 'c', name: 'DRAME'),
+              MediaCategory(id: 'd', name: 'SPORT ET LOISIRS'),
+            ],
+            selectedId: 'a',
+            onSelected: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    double left(String name) => tester
+        .getTopLeft(
+          find.byWidgetPredicate(
+            (w) => w is RichText && w.text.toPlainText() == name,
+          ),
+        )
+        .dx;
+
+    // Un libellé court part du même bord gauche qu'un libellé long (la première
+    // catégorie, « Tous », partage sa ligne avec le titre du rail).
+    expect(left('TV'), left('DRAME'));
+    expect(left('TV'), left('SPORT ET LOISIRS'));
   });
 
   testWidgets('shows additions separately only for matching category counts',
