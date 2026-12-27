@@ -1659,7 +1659,21 @@ class CatalogDb {
         // base que pour les lignes de la page. Sinon, la requête SQL sert
         // d'ici là et la construction démarre en arrière-plan.
         if (searchIndex) {
-          final memory = _memoryIndexFor(db, kind, subKey);
+          var memory = _memoryIndexFor(db, kind, subKey);
+          if (memory == null) {
+            // Construction en cours : une requête SQL de plus (2,6 à 3,4 s
+            // chacune sur la TV, mesuré) ne ferait que doubler le travail de
+            // l'unique thread SQLite. On attend l'index, puis la frappe est
+            // servie en mémoire.
+            final building = _memoryBuilds['${kind.index}|$subKey'];
+            if (building != null) {
+              await building.timeout(
+                const Duration(seconds: 60),
+                onTimeout: () {},
+              );
+              memory = _memoryIndexFor(db, kind, subKey);
+            }
+          }
           if (memory != null) {
             final ids = memory.pageIds(
               filter,
@@ -1769,6 +1783,11 @@ class CatalogDb {
   @visibleForTesting
   bool memorySearchEnabled = true;
 
+  /// Retarde la construction de la copie en mémoire (tester l'attente d'une
+  /// construction en cours).
+  @visibleForTesting
+  Future<void> Function()? memoryBuildGateForTesting;
+
   /// Copie à jour, ou `null` (et chargement lancé en arrière-plan).
   CatalogMemoryIndex? _memoryIndexFor(
     Database db,
@@ -1813,26 +1832,26 @@ class CatalogDb {
   ) async {
     final capturedRevision = revision.value;
     try {
+      await memoryBuildGateForTesting?.call();
       await _ensureSearchIndex(db);
-      final rows = await _timed(
+      final groups = await _timed(
         'memoryIndex:${kind.name}',
         () => db.rawQuery(
-          'SELECT ${CatalogMemoryIndex.columns} FROM items '
-          'INDEXED BY $_searchIndexName WHERE $_generationClause',
+          'SELECT ${CatalogMemoryIndex.packedColumns} FROM items '
+          'INDEXED BY $_searchIndexName WHERE $_generationClause '
+          'GROUP BY category_id',
           [kind.index, kind.index, subKey],
         ),
       );
-      if (rows.isNotEmpty) {
-        logDiag('DBQ memoryIndex ${kind.name} rows=${rows.length}');
-      }
       final watch = Stopwatch()..start();
-      _memory[key] = CatalogMemoryIndex.fromRows(
-        rows,
+      final index = await CatalogMemoryIndex.fromPacked(
+        groups,
         revision: capturedRevision,
       );
-      if (rows.isNotEmpty) {
-        logDiag('DBQ memoryIndex ${kind.name} built '
-            'ms=${watch.elapsedMilliseconds}');
+      _memory[key] = index;
+      if (index.length > 0) {
+        logDiag('DBQ memoryIndex ${kind.name} rows=${index.length} '
+            'groups=${groups.length} built ms=${watch.elapsedMilliseconds}');
       }
     } catch (error) {
       _memoryFailedAt[key] = capturedRevision;

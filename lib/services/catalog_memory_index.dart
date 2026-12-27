@@ -5,10 +5,11 @@ import 'package:orbit_3d_flutter/services/catalog_db.dart';
 /// Séparateur entre le titre et le genre dans `search_key`.
 const String _keySeparator = '\u0001';
 
-/// Copie en mémoire des colonnes de recherche d'un catalogue (≈ 8 Mo pour
-/// 40 000 titres) : filtre, tri et pagination s'y font en quelques ms, là où la
-/// lecture de l'index SQLite coûtait 2,6 à 3,4 s par frappe sur la TV (mesuré).
-/// Seules les lignes de la page affichée sont ensuite lues dans la base.
+/// Copie en mémoire des colonnes de recherche d'un catalogue (≈ 175 octets par
+/// titre : ≈ 18 Mo pour les 102 147 films de la TV, PSS +21 Mo mesuré) :
+/// filtre, tri et pagination s'y font en quelques ms, là où la lecture de
+/// l'index SQLite coûtait 2,6 à 3,4 s par frappe sur la TV (mesuré). Seules les
+/// lignes de la page affichée sont ensuite lues dans la base.
 ///
 /// Mêmes règles que la requête SQL (`CatalogDb._where` / `_orderBy`) :
 /// catégorie, catégories masquées, contenus masqués, adultes / violents,
@@ -34,9 +35,78 @@ class CatalogMemoryIndex {
         _adult = adult,
         _violent = violent;
 
-  /// Colonnes lues dans l'index SQLite couvrant, dans cet ordre.
-  static const String columns =
-      'id, search_key, category_id, sort_added, rating, year, is_adult, is_violent';
+  /// Séparateurs de la lecture groupée : caractères de contrôle, absents des
+  /// titres et des genres.
+  static const String _fieldSeparator = '\u001f';
+  static const String _recordSeparator = '\u001e';
+
+  /// Lecture groupée : une ligne par catégorie, dont la colonne `p` concatène
+  /// les lignes de la catégorie (champs séparés par `char(31)`, lignes par
+  /// `char(30)`).
+  ///
+  /// Mesuré sur la TV : lire les 102 147 films ligne à ligne (8 colonnes, une
+  /// `Map` par ligne à travers le canal de plateforme) prenait **14 s**. Ici
+  /// SQLite concatène et le canal ne transporte qu'une ligne par catégorie.
+  static const String packedColumns = 'category_id AS c, '
+      "group_concat(id || char(31) || search_key || char(31) || sort_added || "
+      "char(31) || rating || char(31) || year || char(31) || is_adult || "
+      'char(31) || is_violent, char(30)) AS p';
+
+  /// Construit l'index depuis la lecture groupée ([packedColumns]).
+  ///
+  /// Lève [FormatException] si une ligne n'a pas 7 champs (donnée contenant un
+  /// séparateur) : l'appelant retombe alors sur la requête SQL. Cède la main à
+  /// l'interface régulièrement : sur une TV d'entrée de gamme, l'analyse de
+  /// 100 000 lignes ne doit pas figer l'écran.
+  static Future<CatalogMemoryIndex> fromPacked(
+    Iterable<Map<String, Object?>> groups, {
+    required int revision,
+    int yieldEvery = 4000,
+  }) async {
+    final ids = <String>[];
+    final keys = <String>[];
+    final categories = <String>[];
+    final added = <int>[];
+    final rating = <double>[];
+    final year = <int>[];
+    final adult = <int>[];
+    final violent = <int>[];
+    var sinceYield = 0;
+    for (final group in groups) {
+      final category = group['c'] as String;
+      final packed = group['p'];
+      if (packed is! String || packed.isEmpty) continue;
+      for (final record in packed.split(_recordSeparator)) {
+        final fields = record.split(_fieldSeparator);
+        if (fields.length != 7) {
+          throw const FormatException('Lecture groupée invalide');
+        }
+        ids.add(fields[0]);
+        keys.add(fields[1]);
+        categories.add(category);
+        added.add(int.parse(fields[2]));
+        rating.add(double.parse(fields[3]));
+        year.add(int.parse(fields[4]));
+        adult.add(int.parse(fields[5]));
+        violent.add(int.parse(fields[6]));
+        if (++sinceYield >= yieldEvery) {
+          sinceYield = 0;
+          await Future<void>.delayed(Duration.zero);
+        }
+      }
+    }
+    return CatalogMemoryIndex._(
+      revision: revision,
+      ids: ids,
+      searchKeys: keys,
+      categoryIds: categories,
+      sortAdded: Int64List.fromList(added),
+      rating: Float64List.fromList(rating),
+      year: Int32List.fromList(year),
+      adult: Int8List.fromList(adult),
+      violent: Int8List.fromList(violent),
+    );
+  }
 
   /// Révision de la base à la lecture : l'index est périmé dès qu'elle change.
   final int revision;
@@ -52,46 +122,6 @@ class CatalogMemoryIndex {
   List<String>? _titleKeys;
 
   int get length => _ids.length;
-
-  static int _int(Object? v) => v is num ? v.toInt() : 0;
-
-  factory CatalogMemoryIndex.fromRows(
-    List<Map<String, Object?>> rows, {
-    required int revision,
-  }) {
-    final n = rows.length;
-    final ids = List<String>.filled(n, '');
-    final keys = List<String>.filled(n, '');
-    final categories = List<String>.filled(n, '');
-    final added = Int64List(n);
-    final rating = Float64List(n);
-    final year = Int32List(n);
-    final adult = Int8List(n);
-    final violent = Int8List(n);
-    for (var i = 0; i < n; i++) {
-      final row = rows[i];
-      ids[i] = row['id'] as String;
-      keys[i] = row['search_key'] as String;
-      categories[i] = row['category_id'] as String;
-      added[i] = _int(row['sort_added']);
-      final r = row['rating'];
-      rating[i] = r is num ? r.toDouble() : 0;
-      year[i] = _int(row['year']);
-      adult[i] = _int(row['is_adult']);
-      violent[i] = _int(row['is_violent']);
-    }
-    return CatalogMemoryIndex._(
-      revision: revision,
-      ids: ids,
-      searchKeys: keys,
-      categoryIds: categories,
-      sortAdded: added,
-      rating: rating,
-      year: year,
-      adult: adult,
-      violent: violent,
-    );
-  }
 
   List<String> get _titles => _titleKeys ??= [
         for (final key in _searchKeys)

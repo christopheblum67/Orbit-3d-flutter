@@ -904,6 +904,31 @@ void main() {
       });
     }
 
+    test('une recherche pendant la construction attend l’index, puis répond en mémoire',
+        () async {
+      final fresh = CatalogDb.forTesting('${dir.path}\\gate.db');
+      addTearDown(fresh.closeForTesting);
+      await fresh.replaceMovies(sub, 'g1', [
+        _movie('1', 'Matrix'),
+        _movie('2', 'Alien'),
+      ]);
+      final release = Completer<void>();
+      fresh.memoryBuildGateForTesting = () => release.future;
+      unawaited(fresh.prepareSearch(kind: CatalogKind.vod, subKey: sub));
+
+      final answer = fresh.queryMovies(
+        sub,
+        filter: const CatalogFilter(query: 'matrix'),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      // La requête n'a pas lancé de parcours SQL concurrent : elle attend.
+      expect(fresh.memoryIndexReady(CatalogKind.vod, sub), isFalse);
+      release.complete();
+
+      expect((await answer).map((m) => m.id), ['1']);
+      expect(fresh.memoryIndexReady(CatalogKind.vod, sub), isTrue);
+    });
+
     test('la copie en mémoire se recharge après une nouvelle génération',
         () async {
       await db.prepareSearch(kind: CatalogKind.vod, subKey: sub);
@@ -911,7 +936,7 @@ void main() {
       await db.replaceMovies(sub, 'search2', [
         _movie('z1', 'Zorro Matrix', category: 'c9'),
       ]);
-      // Périmée : la requête SQL répond le temps du rechargement.
+      // Périmée : la requête attend le rechargement, puis répond en mémoire.
       expect(db.memoryIndexReady(CatalogKind.vod, sub), isFalse);
       final during = await db.queryMovies(
         sub,

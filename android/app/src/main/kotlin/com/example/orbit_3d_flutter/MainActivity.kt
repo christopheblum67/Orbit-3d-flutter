@@ -11,6 +11,7 @@ import android.view.KeyEvent
 import android.webkit.CookieManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.embedding.engine.FlutterShellArgs
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
@@ -21,6 +22,22 @@ class MainActivity : FlutterActivity() {
             setTheme(R.style.NormalTheme)
         }
         super.onCreate(savedInstanceState)
+    }
+
+    /**
+     * Skia sur TV, Impeller ailleurs.
+     *
+     * Mesuré sur la TCL (SoC d'entrée de gamme, 60 Hz) avec SurfaceFlinger
+     * (`dumpsys SurfaceFlinger --latency`), défilement D-pad des Films : Impeller
+     * ≈ 25 fps, Skia ≈ 31-32 fps (+28 %), sans image > 66 ms. Le manifeste garde
+     * Impeller pour les téléphones.
+     */
+    override fun getFlutterShellArgs(): FlutterShellArgs {
+        val args = super.getFlutterShellArgs()
+        if (isTvDevice()) {
+            args.add("--no-enable-impeller")
+        }
+        return args
     }
 
     private fun isTvDevice(): Boolean {
