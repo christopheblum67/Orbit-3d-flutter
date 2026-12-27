@@ -839,70 +839,58 @@ void main() {
       }
     }
 
-    for (final memory in [false, true]) {
-      final mode = memory ? 'index mémoire' : 'SQL';
-      test('même résultat que le parcours de la table, pour chaque tri ($mode)',
-          () async {
-        db.memorySearchEnabled = memory;
-        if (memory) {
-          await db.prepareSearch(kind: CatalogKind.vod, subKey: sub);
-          expect(db.memoryIndexReady(CatalogKind.vod, sub), isTrue);
-        }
-        for (final sort in CatalogSort.values) {
-          for (final category in const ['', 'c1']) {
-            for (final query in const ['a', 'ma', 'action', 'inconnu']) {
-              final everything = await pages(
-                sort,
-                CatalogFilter(categoryId: category),
-                cursor: false,
-              );
-              final byId = {for (final m in movies) m.id: m};
-              final expected = [
-                for (final id in everything)
-                  if (matches(byId[id]!, query)) id,
-              ];
-              final filter = CatalogFilter(categoryId: category, query: query);
-              final reason = '${sort.name} cat=$category q=$query ($mode)';
-              expect(await pages(sort, filter, cursor: false), expected,
-                  reason: reason,);
-              expect(await pages(sort, filter, cursor: true), expected,
-                  reason: '$reason (curseur)',);
-            }
+    test('même résultat que le parcours de la table, pour chaque tri',
+        () async {
+      for (final sort in CatalogSort.values) {
+        for (final category in const ['', 'c1']) {
+          for (final query in const ['a', 'ma', 'action', 'inconnu']) {
+            final everything = await pages(
+              sort,
+              CatalogFilter(categoryId: category),
+              cursor: false,
+            );
+            final byId = {for (final m in movies) m.id: m};
+            final expected = [
+              for (final id in everything)
+                if (matches(byId[id]!, query)) id,
+            ];
+            final filter = CatalogFilter(categoryId: category, query: query);
+            final reason = '${sort.name} cat=$category q=$query';
+            expect(await pages(sort, filter, cursor: false), expected,
+                reason: reason,);
+            expect(await pages(sort, filter, cursor: true), expected,
+                reason: '$reason (curseur)',);
           }
         }
-      });
+      }
+    });
 
-      test('le filtre de contenu et les ids masqués s’appliquent aussi ($mode)',
-          () async {
-        db.memorySearchEnabled = memory;
-        if (memory) {
-          await db.prepareSearch(kind: CatalogKind.vod, subKey: sub);
-        }
-        final all = await db.queryMovies(
-          sub,
-          filter: const CatalogFilter(query: 'matrix'),
-          sort: CatalogSort.title,
-          limit: 100,
-        );
-        expect(all, isNotEmpty);
-        final hidden = await db.queryMovies(
-          sub,
-          filter: CatalogFilter(
-            query: 'matrix',
-            hiddenContentIds: {all.first.id},
-            hiddenCategories: const {'c2'},
-            onlyIds: {for (final m in all) m.id},
-          ),
-          sort: CatalogSort.title,
-          limit: 100,
-        );
-        expect(hidden.map((m) => m.id), isNot(contains(all.first.id)));
-        expect(
-          hidden.every((m) => m.categoryId != 'c2'),
-          isTrue,
-        );
-      });
-    }
+    test('le filtre de contenu et les ids masqués s’appliquent aussi',
+        () async {
+      final all = await db.queryMovies(
+        sub,
+        filter: const CatalogFilter(query: 'matrix'),
+        sort: CatalogSort.title,
+        limit: 100,
+      );
+      expect(all, isNotEmpty);
+      final hidden = await db.queryMovies(
+        sub,
+        filter: CatalogFilter(
+          query: 'matrix',
+          hiddenContentIds: {all.first.id},
+          hiddenCategories: const {'c2'},
+          onlyIds: {for (final m in all) m.id},
+        ),
+        sort: CatalogSort.title,
+        limit: 100,
+      );
+      expect(hidden.map((m) => m.id), isNot(contains(all.first.id)));
+      expect(
+        hidden.every((m) => m.categoryId != 'c2'),
+        isTrue,
+      );
+    });
 
     test('instr et LIKE donnent le même résultat, caractères spéciaux compris',
         () async {
@@ -914,7 +902,6 @@ void main() {
         _movie('s5', 'Underscore', genre: 'x_y'),
       ];
       await db.replaceMovies(sub, 'special', special);
-      db.memorySearchEnabled = false;
       addTearDown(() => CatalogDb.useInstrSearch = true);
       for (final query in const [
         '%',
@@ -947,29 +934,6 @@ void main() {
               reason: 'q="$query" instr=$instr',);
         }
       }
-    });
-
-    test('la copie en mémoire se recharge après une nouvelle génération',
-        () async {
-      await db.prepareSearch(kind: CatalogKind.vod, subKey: sub);
-      expect(db.memoryIndexReady(CatalogKind.vod, sub), isTrue);
-      await db.replaceMovies(sub, 'search2', [
-        _movie('z1', 'Zorro Matrix', category: 'c9'),
-      ]);
-      // Périmée : la requête SQL répond le temps du rechargement.
-      expect(db.memoryIndexReady(CatalogKind.vod, sub), isFalse);
-      final during = await db.queryMovies(
-        sub,
-        filter: const CatalogFilter(query: 'matrix'),
-      );
-      expect(during.map((m) => m.id), ['z1']);
-      await db.prepareSearch(kind: CatalogKind.vod, subKey: sub);
-      expect(db.memoryIndexReady(CatalogKind.vod, sub), isTrue);
-      final after = await db.queryMovies(
-        sub,
-        filter: const CatalogFilter(query: 'matrix'),
-      );
-      expect(after.map((m) => m.id), ['z1']);
     });
 
     test('plan : parcours de l’index étroit, sans balayer la table', () async {

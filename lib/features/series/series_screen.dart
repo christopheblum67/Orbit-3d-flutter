@@ -241,11 +241,8 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
   }
 
   void _onSearchEditStart() {
-    // Charge l'index de recherche pendant la saisie (voir CatalogDb).
-    CatalogDb.instance.prepareSearch(
-      kind: CatalogKind.series,
-      subKey: _dbSyncArgs?.subKey,
-    );
+    // Crée l'index de recherche pendant la saisie (voir CatalogDb).
+    CatalogDb.instance.prepareSearch();
     // À la télécommande, corriger un mot-clé est pénible : ouvrir la recherche
     // repart d'un champ vide.
     if (ref.read(tvModeNotifierProvider).enabled) _clearSearchAfterUse();
