@@ -8512,6 +8512,12 @@ abstract class AppLocalizations {
   /// **'Expire le {date}'**
   String premiumCardExpires(String date);
 
+  /// No description provided for @premiumCardBrandUnknown.
+  ///
+  /// In fr, this message translates to:
+  /// **'Carte'**
+  String get premiumCardBrandUnknown;
+
   /// No description provided for @premiumPaymentProcessing.
   ///
   /// In fr, this message translates to:

@@ -4880,6 +4880,9 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get premiumCardBrandUnknown => 'Carte';
+
+  @override
   String get premiumPaymentProcessing => 'Paiement en cours…';
 
   @override

@@ -4700,273 +4700,275 @@ class AppLocalizationsIt extends AppLocalizations {
   String get premiumTitle => 'Orbit Premium';
 
   @override
-  String get premiumSettingsSubtitle => 'Essai, paiement, code promo';
+  String get premiumSettingsSubtitle => 'Prova, pagamento, codice promo';
 
   @override
   String get premiumSimulationNote =>
-      'Simulation locale : aucun paiement réel n’est effectué et aucune fonctionnalité n’est verrouillée.';
+      'Simulazione locale: nessun pagamento reale e nessuna funzione bloccata.';
 
   @override
-  String get premiumSectionOverview => 'Mon offre';
+  String get premiumSectionOverview => 'Il mio piano';
 
   @override
-  String get premiumSectionTrial => 'Essai gratuit';
+  String get premiumSectionTrial => 'Prova gratuita';
 
   @override
-  String get premiumSectionPayment => 'Paiement';
+  String get premiumSectionPayment => 'Pagamento';
 
   @override
-  String get premiumSectionPromo => 'Code promo';
+  String get premiumSectionPromo => 'Codice promo';
 
   @override
-  String get premiumStatusNone => 'Aucune offre active';
+  String get premiumStatusNone => 'Nessun piano attivo';
 
   @override
-  String get premiumStatusTrial => 'Essai gratuit en cours';
+  String get premiumStatusTrial => 'Prova gratuita in corso';
 
   @override
-  String get premiumStatusTrialExpired => 'Essai gratuit terminé';
+  String get premiumStatusTrialExpired => 'Prova gratuita terminata';
 
   @override
-  String get premiumStatusSubscribed => 'Orbit Premium actif';
+  String get premiumStatusSubscribed => 'Orbit Premium attivo';
 
   @override
-  String get premiumStatusSubscriptionExpired => 'Abonnement expiré';
+  String get premiumStatusSubscriptionExpired => 'Abbonamento scaduto';
 
   @override
   String premiumDaysLeft(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count jours restants',
-      one: '1 jour restant',
+      other: '$count giorni rimasti',
+      one: '1 giorno rimasto',
     );
     return '$_temp0';
   }
 
   @override
   String premiumTrialEndsOn(String date) {
-    return 'Fin de l’essai : $date';
+    return 'Fine della prova: $date';
   }
 
   @override
   String premiumSubscribedUntil(String date) {
-    return 'Valable jusqu’au $date';
+    return 'Valido fino al $date';
   }
 
   @override
-  String get premiumViaPromo => 'Offert par un code promo';
+  String get premiumViaPromo => 'Concesso da un codice promo';
 
   @override
-  String get premiumPlanMonthly => 'Mensuel';
+  String get premiumPlanMonthly => 'Mensile';
 
   @override
-  String get premiumPlanYearly => 'Annuel';
+  String get premiumPlanYearly => 'Annuale';
 
   @override
   String premiumPriceMonthly(String price) {
-    return '$price / mois';
+    return '$price / mese';
   }
 
   @override
   String premiumPriceYearly(String price) {
-    return '$price / an';
+    return '$price / anno';
   }
 
   @override
   String premiumYearlySaving(int percent) {
-    return 'Économisez $percent %';
+    return 'Risparmia il $percent%';
   }
 
   @override
-  String get premiumChoosePlan => 'Choisir une formule';
+  String get premiumChoosePlan => 'Scegli un piano';
 
   @override
   String premiumSubscribeAction(String price) {
-    return 'S’abonner · $price';
+    return 'Abbonati · $price';
   }
 
   @override
   String premiumDiscountApplied(int percent) {
-    return '$percent % de réduction sur votre prochain paiement';
+    return '$percent% di sconto sul prossimo pagamento';
   }
 
   @override
-  String get premiumTrialTitle => '14 jours d’essai gratuit';
+  String get premiumTrialTitle => '14 giorni di prova gratuita';
 
   @override
   String get premiumTrialBody =>
-      'Découvrez Orbit Premium pendant 14 jours, sans carte bancaire et sans engagement.';
+      'Prova Orbit Premium per 14 giorni, senza carta di credito e senza impegno.';
 
   @override
-  String get premiumTrialStart => 'Démarrer l’essai gratuit';
+  String get premiumTrialStart => 'Avvia la prova gratuita';
 
   @override
-  String get premiumTrialStarted => 'Essai démarré : 14 jours offerts';
+  String get premiumTrialStarted => 'Prova avviata: 14 giorni gratis';
 
   @override
   String get premiumTrialAlreadyUsed =>
-      'L’essai gratuit a déjà été utilisé sur cet appareil.';
+      'La prova gratuita è già stata utilizzata su questo dispositivo.';
 
   @override
   String premiumTrialProgress(int day, int total) {
-    return 'Jour $day sur $total';
+    return 'Giorno $day di $total';
   }
 
   @override
-  String get premiumPaymentTitle => 'Moyen de paiement';
+  String get premiumPaymentTitle => 'Metodo di pagamento';
 
   @override
-  String get premiumPaymentNone => 'Aucune carte enregistrée';
+  String get premiumPaymentNone => 'Nessuna carta salvata';
 
   @override
-  String get premiumCardNumber => 'Numéro de carte';
+  String get premiumCardNumber => 'Numero della carta';
 
   @override
-  String get premiumCardHolder => 'Titulaire de la carte';
+  String get premiumCardHolder => 'Intestatario della carta';
 
   @override
-  String get premiumCardExpiry => 'Échéance (MM/AA)';
+  String get premiumCardExpiry => 'Scadenza (MM/AA)';
 
   @override
-  String get premiumCardCvc => 'Cryptogramme';
+  String get premiumCardCvc => 'Codice di sicurezza';
 
   @override
-  String get premiumCardSave => 'Enregistrer la carte';
+  String get premiumCardSave => 'Salva la carta';
 
   @override
-  String get premiumCardRemove => 'Retirer la carte';
+  String get premiumCardRemove => 'Rimuovi la carta';
 
   @override
-  String get premiumCardSaved => 'Carte enregistrée';
+  String get premiumCardSaved => 'Carta salvata';
 
   @override
-  String get premiumCardRemoved => 'Carte retirée';
+  String get premiumCardRemoved => 'Carta rimossa';
 
   @override
   String get premiumCardNote =>
-      'Simulation : seuls la marque, les 4 derniers chiffres et l’échéance sont conservés sur l’appareil. Carte de test : 4242 4242 4242 4242 ; une carte finissant par 0002 est refusée.';
+      'Simulazione: sul dispositivo vengono conservati solo il circuito, le ultime 4 cifre e la scadenza. Carta di prova: 4242 4242 4242 4242; una carta che termina con 0002 viene rifiutata.';
 
   @override
-  String get premiumCardErrorNumber => 'Numéro de carte invalide';
+  String get premiumCardErrorNumber => 'Numero di carta non valido';
 
   @override
-  String get premiumCardErrorHolder => 'Nom du titulaire requis';
+  String get premiumCardErrorHolder => 'Nome dell’intestatario obbligatorio';
 
   @override
-  String get premiumCardErrorExpiry => 'Échéance invalide (MM/AA)';
+  String get premiumCardErrorExpiry => 'Scadenza non valida (MM/AA)';
 
   @override
-  String get premiumCardErrorExpired => 'Carte expirée';
+  String get premiumCardErrorExpired => 'Carta scaduta';
 
   @override
-  String get premiumCardErrorCvc => 'Cryptogramme invalide';
+  String get premiumCardErrorCvc => 'Codice di sicurezza non valido';
 
   @override
   String premiumCardEnding(String brand, String last4) {
-    return '$brand se terminant par $last4';
+    return '$brand che termina con $last4';
   }
 
   @override
   String premiumCardExpires(String date) {
-    return 'Expire le $date';
+    return 'Scade il $date';
   }
 
   @override
-  String get premiumPaymentProcessing => 'Paiement en cours…';
+  String get premiumCardBrandUnknown => 'Carta';
+
+  @override
+  String get premiumPaymentProcessing => 'Pagamento in corso…';
 
   @override
   String get premiumPaymentSuccess =>
-      'Paiement accepté (simulation). Bienvenue dans Orbit Premium !';
+      'Pagamento accettato (simulazione). Benvenuto in Orbit Premium!';
 
   @override
-  String get premiumPaymentDeclined => 'Carte refusée (simulation).';
+  String get premiumPaymentDeclined => 'Carta rifiutata (simulazione).';
 
   @override
-  String get premiumPaymentNoCard =>
-      'Ajoutez d’abord une carte dans « Paiement ».';
+  String get premiumPaymentNoCard => 'Aggiungi prima una carta in «Pagamento».';
 
   @override
-  String get premiumCancelAction => 'Résilier l’abonnement';
+  String get premiumCancelAction => 'Annulla l’abbonamento';
 
   @override
-  String get premiumCancelConfirmTitle => 'Résilier l’abonnement ?';
+  String get premiumCancelConfirmTitle => 'Annullare l’abbonamento?';
 
   @override
   String get premiumCancelConfirmBody =>
-      'L’abonnement simulé sera arrêté immédiatement.';
+      'L’abbonamento simulato verrà interrotto subito.';
 
   @override
-  String get premiumCancelled => 'Abonnement résilié';
+  String get premiumCancelled => 'Abbonamento annullato';
 
   @override
-  String get premiumPromoTitle => 'Code promotionnel';
+  String get premiumPromoTitle => 'Codice promozionale';
 
   @override
-  String get premiumPromoHint => 'Saisissez votre code';
+  String get premiumPromoHint => 'Inserisci il tuo codice';
 
   @override
-  String get premiumPromoApply => 'Appliquer';
+  String get premiumPromoApply => 'Applica';
 
   @override
   String premiumPromoResultTrial(int days) {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: '$days jours ajoutés',
-      one: '1 jour ajouté',
+      other: '$days giorni aggiunti',
+      one: '1 giorno aggiunto',
     );
-    return '$_temp0 à l’essai';
+    return '$_temp0 alla prova';
   }
 
   @override
   String premiumPromoResultDiscount(int percent) {
-    return '$percent % de réduction sur votre prochain paiement';
+    return '$percent% di sconto sul prossimo pagamento';
   }
 
   @override
   String premiumPromoResultFree(int days) {
-    return '$days jours d’abonnement offerts';
+    return '$days giorni di abbonamento in regalo';
   }
 
   @override
-  String get premiumPromoUnknown => 'Code inconnu';
+  String get premiumPromoUnknown => 'Codice sconosciuto';
 
   @override
-  String get premiumPromoUsed => 'Code déjà utilisé sur cet appareil';
+  String get premiumPromoUsed => 'Codice già utilizzato su questo dispositivo';
 
   @override
   String get premiumPromoNotApplicable =>
-      'Ce code ne s’applique pas pendant un abonnement payant';
+      'Questo codice non si applica durante un abbonamento a pagamento';
 
   @override
-  String get premiumPromoHistory => 'Codes utilisés';
+  String get premiumPromoHistory => 'Codici utilizzati';
 
   @override
-  String get premiumPromoNone => 'Aucun code utilisé';
+  String get premiumPromoNone => 'Nessun codice utilizzato';
 
   @override
   String premiumPromoDemo(String codes) {
-    return 'Codes de démonstration : $codes';
+    return 'Codici dimostrativi: $codes';
   }
 
   @override
-  String get premiumToolsTitle => 'Outils de simulation';
+  String get premiumToolsTitle => 'Strumenti di simulazione';
 
   @override
   String premiumToolsAdvance(int days) {
-    return 'Avancer de $days jours';
+    return 'Avanza di $days giorni';
   }
 
   @override
-  String get premiumToolsReset => 'Réinitialiser l’offre';
+  String get premiumToolsReset => 'Reimposta il piano';
 
   @override
-  String get premiumToolsResetDone => 'Offre réinitialisée';
+  String get premiumToolsResetDone => 'Piano reimpostato';
 
   @override
   String premiumToolsClock(String date) {
-    return 'Date simulée : $date';
+    return 'Data simulata: $date';
   }
 
   @override

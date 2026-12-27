@@ -20,11 +20,11 @@ String _price(BuildContext context, int cents) => NumberFormat.currency(
       decimalDigits: 2,
     ).format(cents / 100);
 
-String _brandName(CardBrand brand) => switch (brand) {
+String _brandName(AppLocalizations l, CardBrand brand) => switch (brand) {
       CardBrand.visa => 'Visa',
       CardBrand.mastercard => 'Mastercard',
       CardBrand.amex => 'American Express',
-      CardBrand.unknown => 'Carte',
+      CardBrand.unknown => l.premiumCardBrandUnknown,
     };
 
 void _snack(BuildContext context, String message) {
@@ -610,7 +610,7 @@ class _PremiumPaymentSectionState extends ConsumerState<PremiumPaymentSection> {
                         children: [
                           Text(
                             l.premiumCardEnding(
-                              _brandName(method.brand),
+                              _brandName(l, method.brand),
                               method.last4,
                             ),
                             style: textTheme.titleMedium?.copyWith(

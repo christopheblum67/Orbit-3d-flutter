@@ -4574,273 +4574,280 @@ class AppLocalizationsAr extends AppLocalizations {
   String get premiumTitle => 'Orbit Premium';
 
   @override
-  String get premiumSettingsSubtitle => 'Essai, paiement, code promo';
+  String get premiumSettingsSubtitle => 'التجربة والدفع ورمز الترويج';
 
   @override
   String get premiumSimulationNote =>
-      'Simulation locale : aucun paiement réel n’est effectué et aucune fonctionnalité n’est verrouillée.';
+      'محاكاة محلية: لا تتم أي عملية دفع حقيقية ولا يتم قفل أي ميزة.';
 
   @override
-  String get premiumSectionOverview => 'Mon offre';
+  String get premiumSectionOverview => 'اشتراكي';
 
   @override
-  String get premiumSectionTrial => 'Essai gratuit';
+  String get premiumSectionTrial => 'تجربة مجانية';
 
   @override
-  String get premiumSectionPayment => 'Paiement';
+  String get premiumSectionPayment => 'الدفع';
 
   @override
-  String get premiumSectionPromo => 'Code promo';
+  String get premiumSectionPromo => 'رمز ترويجي';
 
   @override
-  String get premiumStatusNone => 'Aucune offre active';
+  String get premiumStatusNone => 'لا توجد باقة نشطة';
 
   @override
-  String get premiumStatusTrial => 'Essai gratuit en cours';
+  String get premiumStatusTrial => 'التجربة المجانية جارية';
 
   @override
-  String get premiumStatusTrialExpired => 'Essai gratuit terminé';
+  String get premiumStatusTrialExpired => 'انتهت التجربة المجانية';
 
   @override
-  String get premiumStatusSubscribed => 'Orbit Premium actif';
+  String get premiumStatusSubscribed => 'Orbit Premium نشط';
 
   @override
-  String get premiumStatusSubscriptionExpired => 'Abonnement expiré';
+  String get premiumStatusSubscriptionExpired => 'انتهى الاشتراك';
 
   @override
   String premiumDaysLeft(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count jours restants',
-      one: '1 jour restant',
+      other: '$count يوم متبقٍ',
+      many: '$count يومًا متبقيًا',
+      few: '$count أيام متبقية',
+      two: 'يومان متبقيان',
+      one: 'يوم واحد متبقٍ',
     );
     return '$_temp0';
   }
 
   @override
   String premiumTrialEndsOn(String date) {
-    return 'Fin de l’essai : $date';
+    return 'تنتهي التجربة في $date';
   }
 
   @override
   String premiumSubscribedUntil(String date) {
-    return 'Valable jusqu’au $date';
+    return 'صالح حتى $date';
   }
 
   @override
-  String get premiumViaPromo => 'Offert par un code promo';
+  String get premiumViaPromo => 'ممنوح برمز ترويجي';
 
   @override
-  String get premiumPlanMonthly => 'Mensuel';
+  String get premiumPlanMonthly => 'شهري';
 
   @override
-  String get premiumPlanYearly => 'Annuel';
+  String get premiumPlanYearly => 'سنوي';
 
   @override
   String premiumPriceMonthly(String price) {
-    return '$price / mois';
+    return '$price / شهر';
   }
 
   @override
   String premiumPriceYearly(String price) {
-    return '$price / an';
+    return '$price / سنة';
   }
 
   @override
   String premiumYearlySaving(int percent) {
-    return 'Économisez $percent %';
+    return 'وفّر $percent%';
   }
 
   @override
-  String get premiumChoosePlan => 'Choisir une formule';
+  String get premiumChoosePlan => 'اختر باقة';
 
   @override
   String premiumSubscribeAction(String price) {
-    return 'S’abonner · $price';
+    return 'اشترك · $price';
   }
 
   @override
   String premiumDiscountApplied(int percent) {
-    return '$percent % de réduction sur votre prochain paiement';
+    return 'خصم $percent% على دفعتك القادمة';
   }
 
   @override
-  String get premiumTrialTitle => '14 jours d’essai gratuit';
+  String get premiumTrialTitle => 'تجربة مجانية لمدة 14 يومًا';
 
   @override
   String get premiumTrialBody =>
-      'Découvrez Orbit Premium pendant 14 jours, sans carte bancaire et sans engagement.';
+      'جرّب Orbit Premium لمدة 14 يومًا دون بطاقة مصرفية ودون أي التزام.';
 
   @override
-  String get premiumTrialStart => 'Démarrer l’essai gratuit';
+  String get premiumTrialStart => 'ابدأ التجربة المجانية';
 
   @override
-  String get premiumTrialStarted => 'Essai démarré : 14 jours offerts';
+  String get premiumTrialStarted => 'بدأت التجربة: 14 يومًا مجانًا';
 
   @override
   String get premiumTrialAlreadyUsed =>
-      'L’essai gratuit a déjà été utilisé sur cet appareil.';
+      'تم استخدام التجربة المجانية مسبقًا على هذا الجهاز.';
 
   @override
   String premiumTrialProgress(int day, int total) {
-    return 'Jour $day sur $total';
+    return 'اليوم $day من $total';
   }
 
   @override
-  String get premiumPaymentTitle => 'Moyen de paiement';
+  String get premiumPaymentTitle => 'طريقة الدفع';
 
   @override
-  String get premiumPaymentNone => 'Aucune carte enregistrée';
+  String get premiumPaymentNone => 'لا توجد بطاقة محفوظة';
 
   @override
-  String get premiumCardNumber => 'Numéro de carte';
+  String get premiumCardNumber => 'رقم البطاقة';
 
   @override
-  String get premiumCardHolder => 'Titulaire de la carte';
+  String get premiumCardHolder => 'اسم حامل البطاقة';
 
   @override
-  String get premiumCardExpiry => 'Échéance (MM/AA)';
+  String get premiumCardExpiry => 'تاريخ الانتهاء (MM/YY)';
 
   @override
-  String get premiumCardCvc => 'Cryptogramme';
+  String get premiumCardCvc => 'رمز الأمان';
 
   @override
-  String get premiumCardSave => 'Enregistrer la carte';
+  String get premiumCardSave => 'حفظ البطاقة';
 
   @override
-  String get premiumCardRemove => 'Retirer la carte';
+  String get premiumCardRemove => 'إزالة البطاقة';
 
   @override
-  String get premiumCardSaved => 'Carte enregistrée';
+  String get premiumCardSaved => 'تم حفظ البطاقة';
 
   @override
-  String get premiumCardRemoved => 'Carte retirée';
+  String get premiumCardRemoved => 'تمت إزالة البطاقة';
 
   @override
   String get premiumCardNote =>
-      'Simulation : seuls la marque, les 4 derniers chiffres et l’échéance sont conservés sur l’appareil. Carte de test : 4242 4242 4242 4242 ; une carte finissant par 0002 est refusée.';
+      'محاكاة: يتم الاحتفاظ على الجهاز بنوع البطاقة وآخر 4 أرقام وتاريخ الانتهاء فقط. بطاقة تجريبية: 4242 4242 4242 4242؛ تُرفض أي بطاقة تنتهي بـ 0002.';
 
   @override
-  String get premiumCardErrorNumber => 'Numéro de carte invalide';
+  String get premiumCardErrorNumber => 'رقم البطاقة غير صالح';
 
   @override
-  String get premiumCardErrorHolder => 'Nom du titulaire requis';
+  String get premiumCardErrorHolder => 'اسم حامل البطاقة مطلوب';
 
   @override
-  String get premiumCardErrorExpiry => 'Échéance invalide (MM/AA)';
+  String get premiumCardErrorExpiry => 'تاريخ انتهاء غير صالح (MM/YY)';
 
   @override
-  String get premiumCardErrorExpired => 'Carte expirée';
+  String get premiumCardErrorExpired => 'البطاقة منتهية الصلاحية';
 
   @override
-  String get premiumCardErrorCvc => 'Cryptogramme invalide';
+  String get premiumCardErrorCvc => 'رمز الأمان غير صالح';
 
   @override
   String premiumCardEnding(String brand, String last4) {
-    return '$brand se terminant par $last4';
+    return '$brand تنتهي بـ $last4';
   }
 
   @override
   String premiumCardExpires(String date) {
-    return 'Expire le $date';
+    return 'تنتهي في $date';
   }
 
   @override
-  String get premiumPaymentProcessing => 'Paiement en cours…';
+  String get premiumCardBrandUnknown => 'بطاقة';
+
+  @override
+  String get premiumPaymentProcessing => 'جارٍ معالجة الدفع…';
 
   @override
   String get premiumPaymentSuccess =>
-      'Paiement accepté (simulation). Bienvenue dans Orbit Premium !';
+      'تم قبول الدفع (محاكاة). مرحبًا بك في Orbit Premium!';
 
   @override
-  String get premiumPaymentDeclined => 'Carte refusée (simulation).';
+  String get premiumPaymentDeclined => 'تم رفض البطاقة (محاكاة).';
 
   @override
-  String get premiumPaymentNoCard =>
-      'Ajoutez d’abord une carte dans « Paiement ».';
+  String get premiumPaymentNoCard => 'أضف بطاقة أولًا من قسم «الدفع».';
 
   @override
-  String get premiumCancelAction => 'Résilier l’abonnement';
+  String get premiumCancelAction => 'إلغاء الاشتراك';
 
   @override
-  String get premiumCancelConfirmTitle => 'Résilier l’abonnement ?';
+  String get premiumCancelConfirmTitle => 'إلغاء الاشتراك؟';
 
   @override
-  String get premiumCancelConfirmBody =>
-      'L’abonnement simulé sera arrêté immédiatement.';
+  String get premiumCancelConfirmBody => 'سيتوقف الاشتراك التجريبي فورًا.';
 
   @override
-  String get premiumCancelled => 'Abonnement résilié';
+  String get premiumCancelled => 'تم إلغاء الاشتراك';
 
   @override
-  String get premiumPromoTitle => 'Code promotionnel';
+  String get premiumPromoTitle => 'رمز ترويجي';
 
   @override
-  String get premiumPromoHint => 'Saisissez votre code';
+  String get premiumPromoHint => 'أدخل الرمز';
 
   @override
-  String get premiumPromoApply => 'Appliquer';
+  String get premiumPromoApply => 'تطبيق';
 
   @override
   String premiumPromoResultTrial(int days) {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: '$days jours ajoutés',
-      one: '1 jour ajouté',
+      other: 'أُضيف $days يوم',
+      many: 'أُضيف $days يومًا',
+      few: 'أُضيفت $days أيام',
+      two: 'أُضيف يومان',
+      one: 'أُضيف يوم واحد',
     );
-    return '$_temp0 à l’essai';
+    return '$_temp0 إلى التجربة';
   }
 
   @override
   String premiumPromoResultDiscount(int percent) {
-    return '$percent % de réduction sur votre prochain paiement';
+    return 'خصم $percent% على دفعتك القادمة';
   }
 
   @override
   String premiumPromoResultFree(int days) {
-    return '$days jours d’abonnement offerts';
+    return '$days يومًا من الاشتراك مجانًا';
   }
 
   @override
-  String get premiumPromoUnknown => 'Code inconnu';
+  String get premiumPromoUnknown => 'رمز غير معروف';
 
   @override
-  String get premiumPromoUsed => 'Code déjà utilisé sur cet appareil';
+  String get premiumPromoUsed => 'تم استخدام الرمز مسبقًا على هذا الجهاز';
 
   @override
   String get premiumPromoNotApplicable =>
-      'Ce code ne s’applique pas pendant un abonnement payant';
+      'لا ينطبق هذا الرمز أثناء الاشتراك المدفوع';
 
   @override
-  String get premiumPromoHistory => 'Codes utilisés';
+  String get premiumPromoHistory => 'الرموز المستخدمة';
 
   @override
-  String get premiumPromoNone => 'Aucun code utilisé';
+  String get premiumPromoNone => 'لم يُستخدم أي رمز';
 
   @override
   String premiumPromoDemo(String codes) {
-    return 'Codes de démonstration : $codes';
+    return 'رموز تجريبية: $codes';
   }
 
   @override
-  String get premiumToolsTitle => 'Outils de simulation';
+  String get premiumToolsTitle => 'أدوات المحاكاة';
 
   @override
   String premiumToolsAdvance(int days) {
-    return 'Avancer de $days jours';
+    return 'تقديم $days يوم';
   }
 
   @override
-  String get premiumToolsReset => 'Réinitialiser l’offre';
+  String get premiumToolsReset => 'إعادة ضبط الباقة';
 
   @override
-  String get premiumToolsResetDone => 'Offre réinitialisée';
+  String get premiumToolsResetDone => 'تمت إعادة ضبط الباقة';
 
   @override
   String premiumToolsClock(String date) {
-    return 'Date simulée : $date';
+    return 'التاريخ المحاكى: $date';
   }
 
   @override

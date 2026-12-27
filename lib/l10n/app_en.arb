@@ -1461,6 +1461,7 @@
     "premiumCardErrorCvc":  "Invalid security code",
     "premiumCardEnding":  "{brand} ending in {last4}",
     "premiumCardExpires":  "Expires {date}",
+    "premiumCardBrandUnknown":  "Card",
     "premiumPaymentProcessing":  "Processing payment…",
     "premiumPaymentSuccess":  "Payment accepted (simulation). Welcome to Orbit Premium!",
     "premiumPaymentDeclined":  "Card declined (simulation).",

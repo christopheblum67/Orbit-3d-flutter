@@ -2261,6 +2261,7 @@
     "@premiumCardEnding": {"placeholders": {"brand": {"type": "String"}, "last4": {"type": "String"}}},
     "premiumCardExpires":  "Expire le {date}",
     "@premiumCardExpires": {"placeholders": {"date": {"type": "String"}}},
+    "premiumCardBrandUnknown":  "Carte",
     "premiumPaymentProcessing":  "Paiement en cours…",
     "premiumPaymentSuccess":  "Paiement accepté (simulation). Bienvenue dans Orbit Premium !",
     "premiumPaymentDeclined":  "Carte refusée (simulation).",

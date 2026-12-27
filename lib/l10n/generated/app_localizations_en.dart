@@ -4805,6 +4805,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get premiumCardBrandUnknown => 'Card';
+
+  @override
   String get premiumPaymentProcessing => 'Processing payment…';
 
   @override
