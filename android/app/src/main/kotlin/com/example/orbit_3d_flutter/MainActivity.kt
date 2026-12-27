@@ -35,7 +35,7 @@ class MainActivity : FlutterActivity() {
     override fun getFlutterShellArgs(): FlutterShellArgs {
         val args = super.getFlutterShellArgs()
         if (isTvDevice()) {
-            args.add("--no-enable-impeller")
+            args.add("--enable-impeller=false")
         }
         return args
     }
