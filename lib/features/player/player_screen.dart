@@ -304,7 +304,13 @@ class PlayerScreenState extends ConsumerState<PlayerScreen>
         );
         _saveProgress(externalResult: true);
       }
-      if (_externalPlaybackLaunched && result.completed) _offerNextEpisode();
+      if (_externalPlaybackLaunched && result.completed) {
+        if (widget.contentType == PlaybackContentType.vod) {
+          _exitAfterMovieEnd();
+        } else {
+          _offerNextEpisode();
+        }
+      }
     });
     WidgetsBinding.instance.addObserver(this);
     // Commandes de la MediaSession native (télécommande TV, casque, contrôles

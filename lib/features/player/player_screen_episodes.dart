@@ -53,6 +53,14 @@ extension _PlayerEpisodeLogic on PlayerScreenState {
       _markCurrentEpisodeWatched();
       _offerNextEpisode();
     }
+    if (controller != null &&
+        !controller.value.hasError &&
+        controller.value.isCompleted &&
+        !_completionHandled &&
+        widget.contentType == PlaybackContentType.vod) {
+      _completionHandled = true;
+      _exitAfterMovieEnd();
+    }
     if (controller == null || !controller.value.hasError) return;
     if (_status == _PlayerStatus.loading &&
         _proxySessions[controller]?.unsupportedDash == true) {
@@ -61,6 +69,18 @@ extension _PlayerEpisodeLogic on PlayerScreenState {
     debugPrint('Orbit3D video error');
     _lastErrorDescription = controller.value.errorDescription;
     _handleActiveError();
+  }
+
+  /// Fin d'un film : retour à la page d'où la lecture a été lancée. Une feuille
+  /// ou un dialogue resté ouvert (pistes audio, détails) est refermé d'abord,
+  /// sinon la sortie ne fermerait que lui.
+  void _exitAfterMovieEnd() {
+    if (!mounted) return;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) {
+      Navigator.of(context).popUntil((candidate) => candidate == route);
+    }
+    _requestExit();
   }
 
   /// Fin de lecture atteinte : l'épisode est « vu », même après une reprise

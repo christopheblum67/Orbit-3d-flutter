@@ -886,6 +886,91 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
+  for (final type in [PlaybackContentType.vod, PlaybackContentType.replay]) {
+    final returns = type == PlaybackContentType.vod;
+    testWidgets(
+        'end of ${type.name} playback ${returns ? 'returns to the previous page' : 'stays on the player'}',
+        (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      SharedPreferences.setMockInitialValues({});
+      PlayerProfileService.invalidate();
+      final previousPlatform = VideoPlayerPlatform.instance;
+      final video = _VideoPlatform();
+      VideoPlayerPlatform.instance = video;
+      addTearDown(() => VideoPlayerPlatform.instance = previousPlatform);
+      final monitor = _Online();
+      addTearDown(monitor.dispose);
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      for (final name in ['orbit/night_focus', 'orbit/player_config']) {
+        messenger.setMockMethodCallHandler(
+            MethodChannel(name), (_) async => null,);
+        addTearDown(() =>
+            messenger.setMockMethodCallHandler(MethodChannel(name), null),);
+      }
+      final router = GoRouter(routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, _) => Scaffold(
+            body: TextButton(
+              onPressed: () => context.push('/player'),
+              child: const Text('Fiche du film'),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: '/player',
+          builder: (_, __) => PlayerScreen(
+            streamUrl: 'https://example.test/movie.mp4',
+            contentType: type,
+          ),
+        ),
+      ],);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          connectivityMonitorProvider.overrideWithValue(monitor),
+          subtitleControllerProvider.overrideWith((ref) => _Subtitles()),
+          deviceProfileProvider.overrideWithValue(DeviceProfile.standard),
+          playbackProgressServiceProvider.overrideWith((ref) => _Progress()),
+          rustProxyManagerProvider.overrideWithValue(RustProxyManager.instance),
+          activeSubscriptionProvider.overrideWithValue(null),
+        ],
+        child: MaterialApp.router(
+          routerConfig: router,
+          locale: const Locale('fr'),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),);
+      await tester.tap(find.text('Fiche du film'));
+      await tester.pump();
+      for (var i = 0; i < 50 && !video.calls.contains('play:1'); i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(video.calls, contains('play:1'));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(PlayerScreen), findsOneWidget);
+
+      video.complete(1);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.byType(PlayerScreen), returns ? findsNothing : findsOneWidget);
+      expect(
+        find.text('Fiche du film'),
+        returns ? findsOneWidget : findsNothing,
+      );
+      if (returns) {
+        expect(video.calls, contains('dispose:1'));
+      }
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
+
   Future<void> testNextEpisode(WidgetTester tester, String cancelMode) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);

@@ -100,6 +100,16 @@ void main() {
     subtitles.update(useEmbedded: false, newTrack: track);
     await tester.pump();
     expect(find.text('Second'), findsOneWidget);
+    await tester.pumpAndSettle();
+    final screenBottom = tester.getBottomLeft(find.byType(Scaffold)).dy;
+    final textBox = find.ancestor(
+      of: find.text('Second'),
+      matching: find.byType(Container),
+    );
+    expect(
+      screenBottom - tester.getBottomLeft(textBox.first).dy,
+      closeTo(kPlayerSubtitleBottomInset, 0.5),
+    );
     subtitles.update(useEmbedded: false);
     await tester.pump();
     expect(find.text('Updated'), findsNothing);
