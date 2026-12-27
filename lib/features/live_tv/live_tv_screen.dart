@@ -295,7 +295,8 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                                     controller: gridFocusId == null
                                         ? null
                                         : ScrollController(
-                                            initialScrollOffset: _gridOffsetFor(
+                                            initialScrollOffset:
+                                                channelGridOffsetFor(
                                               filteredChannels.indexWhere(
                                                 (c) => c.id == gridFocusId,
                                               ),
@@ -375,19 +376,6 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
         ),
     ];
     return categories;
-  }
-
-  /// Décalage de défilement approximatif pour amener la rangée de [index] dans
-  /// la zone construite, afin que son focus automatique puisse s'appliquer.
-  double _gridOffsetFor(int index, double width, bool isTv) {
-    if (index < 0) return 0;
-    final inner = width - 16;
-    final cols = isTv ? 5 : (inner / 133).ceil().clamp(1, 100);
-    final spacing = isTv ? 20.0 : 8.0;
-    final tileW = (inner - spacing * (cols - 1)) / cols;
-    final rowH = tileW / 0.67 + spacing;
-    final row = index ~/ cols;
-    return row > 1 ? (row - 1) * rowH : 0;
   }
 
   /// Ferme la vue de navigation et revient à la grille.

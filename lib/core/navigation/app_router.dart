@@ -573,7 +573,7 @@ final GoRouter router = GoRouter(
             key: state.pageKey,
             restorationId: 'replay',
             child: const WithBackHandling(
-              meta: RouteMeta.popOrFallback('/home', restorationId: 'replay'),
+              meta: RouteMeta.custom(handleReplayBack, restorationId: 'replay'),
               child: ReplayScreen(),
             ),
           ),
@@ -657,7 +657,7 @@ final GoRouter router = GoRouter(
             key: state.pageKey,
             restorationId: 'premium',
             child: WithBackHandling(
-              meta: RouteMeta.popOrFallback(
+              meta: const RouteMeta.popOrFallback(
                 '/settings',
                 restorationId: 'premium',
               ),

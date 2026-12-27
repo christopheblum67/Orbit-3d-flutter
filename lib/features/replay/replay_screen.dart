@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:orbit_3d_flutter/core/widgets/categories_rail.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_loading_cinematic.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
+import 'package:orbit_3d_flutter/core/widgets/tv_focus_ring.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_logo_icon.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_safe_area.dart';
 import 'package:orbit_3d_flutter/features/favorites/widgets/favorite_toggle.dart';
@@ -51,6 +52,33 @@ import 'package:orbit_3d_flutter/services/user_friendly_error.dart';
 ///
 /// Le niveau 1 réutilise la tuile de chaîne du Live TV : c'est le même objet,
 /// il doit avoir la même taille et la même apparence.
+/// Fermeture du détail d'une chaîne, publiée par l'écran tant qu'une chaîne est
+/// ouverte.
+///
+/// Le retour système est géré au niveau de la ROUTE ([WithBackHandling]) : un
+/// `PopScope` posé dans l'écran n'y change rien, la route déclenche aussi sa
+/// propre sortie. C'est donc le gestionnaire de la route ([handleReplayBack])
+/// qui consulte ce notifier avant de quitter l'écran.
+final replayDetailCloserProvider = Provider<ValueNotifier<VoidCallback?>>((ref) {
+  final notifier = ValueNotifier<VoidCallback?>(null);
+  ref.onDispose(notifier.dispose);
+  return notifier;
+});
+
+/// Retour système du Replay : referme d'abord la chaîne ouverte (retour à la
+/// grille), puis seulement quitte l'écran.
+void handleReplayBack(BuildContext context, GoRouter router) {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final closeDetail = container.read(replayDetailCloserProvider).value;
+  if (closeDetail != null) {
+    closeDetail();
+  } else if (router.canPop()) {
+    router.pop();
+  } else {
+    router.go('/home');
+  }
+}
+
 class ReplayScreen extends ConsumerStatefulWidget {
   const ReplayScreen({super.key});
 
@@ -59,12 +87,44 @@ class ReplayScreen extends ConsumerStatefulWidget {
 }
 
 class _ReplayScreenState extends ConsumerState<ReplayScreen> {
+  late final ValueNotifier<VoidCallback?> _detailCloser;
+
   /// Chaîne ouverte au niveau 2, ou `null` au niveau 1.
   Channel? _selected;
 
-  void _open(Channel channel) => setState(() => _selected = channel);
+  /// Catégorie du rail de la grille (vide = toutes). Elle vit ici, et non dans
+  /// la grille : la grille est reconstruite à chaque retour du niveau 2, et la
+  /// catégorie choisie se perdait.
+  String _group = '';
 
-  void _close() => setState(() => _selected = null);
+  /// Chaîne à refocaliser au retour sur la grille : celle qu'on vient de
+  /// quitter, pas la première.
+  String? _returnFocusId;
+
+  @override
+  void initState() {
+    super.initState();
+    _detailCloser = ref.read(replayDetailCloserProvider);
+  }
+
+  @override
+  void dispose() {
+    _detailCloser.value = null;
+    super.dispose();
+  }
+
+  void _open(Channel channel) {
+    _detailCloser.value = _close;
+    setState(() => _selected = channel);
+  }
+
+  void _close() {
+    _detailCloser.value = null;
+    setState(() {
+      _returnFocusId = _selected?.id;
+      _selected = null;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -88,6 +148,9 @@ class _ReplayScreenState extends ConsumerState<ReplayScreen> {
               title: OrbitAppBarTitle(AppLocalizations.of(context).replay),
             )
           : null,
+      // Le retour SYSTÈME (touche Retour de la télécommande, geste) ramène à la
+      // grille de chaînes tant qu'une chaîne est ouverte : voir
+      // [handleReplayBack], appelé par la route.
       body: TvSafeArea(
         minimum: EdgeInsets.zero,
         child: channelsAsync.when(
@@ -103,7 +166,13 @@ class _ReplayScreenState extends ConsumerState<ReplayScreen> {
               if (replayable.isEmpty) {
                 return const _NoReplayAtAll();
               }
-              return _ChannelGrid(channels: replayable, onOpen: _open);
+              return _ChannelGrid(
+                channels: replayable,
+                onOpen: _open,
+                selectedGroup: _group,
+                onGroupChanged: (id) => setState(() => _group = id),
+                returnFocusId: _returnFocusId,
+              );
             }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -164,18 +233,48 @@ class _NoReplayAtAll extends StatelessWidget {
 
 /// Niveau 1 : les chaînes replayables, groupées par pays.
 class _ChannelGrid extends ConsumerStatefulWidget {
-  const _ChannelGrid({required this.channels, required this.onOpen});
+  const _ChannelGrid({
+    required this.channels,
+    required this.onOpen,
+    required this.selectedGroup,
+    required this.onGroupChanged,
+    this.returnFocusId,
+  });
 
   final List<Channel> channels;
   final ValueChanged<Channel> onOpen;
+
+  /// Catégorie du rail ; vide = toutes. Possédée par l'écran.
+  final String selectedGroup;
+  final ValueChanged<String> onGroupChanged;
+
+  /// Chaîne qui reprend le focus (et le défilement) à l'ouverture de la grille :
+  /// celle qu'on vient de quitter. `null` à la première arrivée.
+  final String? returnFocusId;
 
   @override
   ConsumerState<_ChannelGrid> createState() => _ChannelGridState();
 }
 
 class _ChannelGridState extends ConsumerState<_ChannelGrid> {
-  /// Catégorie du rail ; vide = toutes.
-  String _selectedGroup = '';
+  ScrollController? _scroll;
+
+  String get _selectedGroup => widget.selectedGroup;
+
+  @override
+  void didUpdateWidget(covariant _ChannelGrid oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedGroup != widget.selectedGroup &&
+        (_scroll?.hasClients ?? false)) {
+      _scroll!.jumpTo(0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -210,15 +309,24 @@ class _ChannelGridState extends ConsumerState<_ChannelGrid> {
       favIds: favIds,
       recentIds: recentIds,
     );
+    final railVisible = grouped && categories.isNotEmpty;
+    final returnId = widget.returnFocusId;
+    final returnIndex = returnId == null
+        ? -1
+        : visible.indexWhere((channel) => channel.id == returnId);
+    final tv = ref.read(tvModeNotifierProvider).enabled;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (grouped && categories.isNotEmpty)
+        if (railVisible)
           CategoriesRail(
             categories: categories,
             selectedId: _selectedGroup,
-            onSelected: (id) => setState(() => _selectedGroup = id),
+            // Comme le Live TV : à l'arrivée, le focus est sur le rail ; au
+            // retour d'une chaîne, il est sur la chaîne.
+            focusSelectedOnMount: tv && returnIndex < 0,
+            onSelected: widget.onGroupChanged,
           ),
         Expanded(
           child: visible.isEmpty
@@ -226,31 +334,45 @@ class _ChannelGridState extends ConsumerState<_ChannelGrid> {
               : DirectionalFocusBoundary(
                   lockedAxis: Axis.vertical,
                   child: FocusTraversalGroup(
-                  policy: OrderedTraversalPolicy(),
-                  child: GridView.builder(
-                    padding: channelGridPadding,
-                    // Même tuile que le Live TV : le Replay montre des chaînes,
-                    // il doit les montrer comme le Live TV.
-                    gridDelegate: channelGridDelegate(isTv: context.isTv),
-                    itemCount: visible.length,
-                    itemBuilder: (context, index) {
-                      final channel = visible[index];
-                      return ChannelGridCard(
-                        name: channel.name,
-                        logoUrl: channel.logoUrl,
-                        badgeNumber: channel.orderNum,
-                        autofocus: index == 0,
-                        favoriteEntry: FavoriteEntry(
-                          type: ContentType.live,
-                          id: channel.id,
-                          title: channel.name,
-                          posterUrl: channel.logoUrl,
-                          subtitle: channel.groupLabel,
-                          streamUrl: channel.streamUrl,
-                        ),
-                        onTap: () => widget.onOpen(channel),
-                      );
-                    },
+                    policy: OrderedTraversalPolicy(),
+                    child: LayoutBuilder(
+                      builder: (context, box) {
+                        _scroll ??= ScrollController(
+                          initialScrollOffset: channelGridOffsetFor(
+                            returnIndex,
+                            box.maxWidth,
+                            context.isTv,
+                          ),
+                        );
+                        return GridView.builder(
+                          controller: _scroll,
+                          padding: channelGridPadding,
+                          // Même tuile que le Live TV : le Replay montre des
+                          // chaînes, il doit les montrer comme le Live TV.
+                          gridDelegate: channelGridDelegate(isTv: context.isTv),
+                          itemCount: visible.length,
+                          itemBuilder: (context, index) {
+                            final channel = visible[index];
+                            return ChannelGridCard(
+                              name: channel.name,
+                              logoUrl: channel.logoUrl,
+                              badgeNumber: channel.orderNum,
+                              autofocus: returnIndex >= 0
+                                  ? index == returnIndex
+                                  : index == 0 && !railVisible,
+                              favoriteEntry: FavoriteEntry(
+                                type: ContentType.live,
+                                id: channel.id,
+                                title: channel.name,
+                                posterUrl: channel.logoUrl,
+                                subtitle: channel.groupLabel,
+                                streamUrl: channel.streamUrl,
+                              ),
+                              onTap: () => widget.onOpen(channel),
+                            );
+                          },
+                        );
+                      },
                     ),
                   ),
                 ),
@@ -381,15 +503,19 @@ class _ChannelBand extends StatelessWidget {
     final scheme = theme.colorScheme;
     final l = AppLocalizations.of(context);
     return Container(
-      color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
+      color: scheme.surfaceContainerHigh,
       padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
       child: Row(
         children: [
-          IconButton(
-            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-            icon: const Icon(Icons.arrow_back_rounded),
-            onPressed: onBack,
+          TvFocusRing(
+            circular: true,
+            child: IconButton.filledTonal(
+              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+              icon: const Icon(Icons.arrow_back_rounded),
+              onPressed: onBack,
+            ),
           ),
+          const SizedBox(width: 8),
           if (channel.orderNum > 0) ...[
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -431,11 +557,15 @@ class _ChannelBand extends StatelessWidget {
               ],
             ),
           ),
-          IconButton(
-            tooltip:
-                MaterialLocalizations.of(context).refreshIndicatorSemanticLabel,
-            icon: const Icon(Icons.refresh),
-            onPressed: onRefresh,
+          const SizedBox(width: 8),
+          TvFocusRing(
+            circular: true,
+            child: IconButton.filledTonal(
+              tooltip: MaterialLocalizations.of(context)
+                  .refreshIndicatorSemanticLabel,
+              icon: const Icon(Icons.refresh),
+              onPressed: onRefresh,
+            ),
           ),
         ],
       ),
@@ -466,20 +596,22 @@ String replayWindowBadgeLabel(AppLocalizations l, Channel channel) {
 
 /// Le détail : bandeau de chaîne, onglets de jours, puis les programmes du
 /// jour en lignes de table.
-class _ReplayDayView extends StatefulWidget {
+class _ReplayDayView extends ConsumerStatefulWidget {
   const _ReplayDayView({required this.channel, required this.items});
 
   final Channel channel;
   final List<ReplayItem> items;
 
   @override
-  State<_ReplayDayView> createState() => _ReplayDayViewState();
+  ConsumerState<_ReplayDayView> createState() => _ReplayDayViewState();
 }
 
-class _ReplayDayViewState extends State<_ReplayDayView> {
+class _ReplayDayViewState extends ConsumerState<_ReplayDayView> {
   /// Jour sélectionné. `null` tant que l'utilisateur n'a pas choisi : on part
   /// alors sur le jour le plus récent, qui est le cas d'usage dominant.
   DateTime? _selectedDay;
+
+  bool _autofocusPending = true;
 
   @override
   Widget build(BuildContext context) {
@@ -525,50 +657,63 @@ class _ReplayDayViewState extends State<_ReplayDayView> {
         newestFirst.contains(_selectedDay) ? _selectedDay! : newestFirst.first;
     final tabs = newestFirst;
     final items = byDay[active] ?? const <ReplayItem>[];
+    final tv = ref.read(tvModeNotifierProvider).enabled;
+    // Focus initial sur le jour affiché, une seule fois : une puce recréée par
+    // le défilement ne doit pas reprendre le focus.
+    final autofocusDay = tv && _autofocusPending;
+    if (autofocusDay) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _autofocusPending = false;
+      });
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // ── Onglets de jours ─────────────────────────────────────────────
         SizedBox(
-          height: 48,
+          height: 56,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             reverse: true,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             itemCount: tabs.length,
             separatorBuilder: (_, __) => const SizedBox(width: 8),
             itemBuilder: (context, i) {
               final day = tabs[i];
               final isActive = day == active;
-              return ChoiceChip(
-                label: Text(_tabLabel(day)),
-                selected: isActive,
-                onSelected: (_) => setState(() => _selectedDay = day),
-                labelStyle: theme.textTheme.labelLarge?.copyWith(
-                  color: isActive ? scheme.onSecondaryContainer : null,
-                  fontWeight: isActive ? FontWeight.w700 : FontWeight.w400,
-                ),
-                selectedColor: scheme.secondaryContainer,
-                backgroundColor: scheme.surfaceContainerHighest,
-                side: BorderSide(
-                  color: isActive
-                      ? scheme.primary
-                      : scheme.outlineVariant.withValues(alpha: 0.5),
+              return TvFocusRing(
+                borderRadius: 20,
+                child: ChoiceChip(
+                  // À l'arrivée sur une chaîne, le focus est sur le jour
+                  // affiché : flèches gauche/droite pour changer de jour, bas
+                  // pour les programmes.
+                  autofocus: isActive && autofocusDay,
+                  label: Text(_tabLabel(day)),
+                  selected: isActive,
+                  onSelected: (_) => setState(() => _selectedDay = day),
+                  labelStyle: theme.textTheme.labelLarge?.copyWith(
+                    color: isActive ? scheme.onSecondaryContainer : null,
+                    fontWeight: isActive ? FontWeight.w700 : FontWeight.w400,
+                  ),
+                  selectedColor: scheme.secondaryContainer,
+                  backgroundColor: scheme.surfaceContainerHighest,
+                  side: BorderSide(
+                    color: isActive
+                        ? scheme.primary
+                        : scheme.outlineVariant.withValues(alpha: 0.5),
+                  ),
                 ),
               );
             },
           ),
         ),
         const Divider(height: 1),
-        // ── Lignes du jour sélectionné ───────────────────────────────────
+        // ── Programmes du jour sélectionné ───────────────────────────────
         Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: ListView.builder(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
             itemCount: items.length,
-            // Un filet entre les lignes : la lecture est verticale et continue,
-            // comme les bandes de la grille des programmes.
-            separatorBuilder: (_, __) => const Divider(height: 1),
             itemBuilder: (context, i) => _ReplaySlotRow(
               slot: items[i],
               dayStamp: _stampPrefix(active),
@@ -630,6 +775,33 @@ class _ReplayDayViewState extends State<_ReplayDayView> {
   }
 }
 
+/// Ligne ou carte D-pad qui teinte son fond tant qu'elle a le focus (en plus de
+/// l'anneau de [TvFocus]) : le focus se lit d'un coup d'œil à distance.
+class _FocusFill extends StatefulWidget {
+  const _FocusFill({required this.onActivate, required this.builder});
+
+  final VoidCallback onActivate;
+  final Widget Function(BuildContext context, bool focused) builder;
+
+  @override
+  State<_FocusFill> createState() => _FocusFillState();
+}
+
+class _FocusFillState extends State<_FocusFill> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return TvFocus(
+      onActivate: widget.onActivate,
+      glow: false,
+      focusScale: 1.02,
+      onFocusChange: (focused) => setState(() => _focused = focused),
+      child: widget.builder(context, _focused),
+    );
+  }
+}
+
 /// Une ligne de la table : titre, intervalle daté, description.
 class _ReplaySlotRow extends StatelessWidget {
   const _ReplaySlotRow({required this.slot, this.dayStamp});
@@ -664,82 +836,95 @@ class _ReplaySlotRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return TvFocus(
-      onActivate: () => _play(context),
-      // Ligne de table : ni carte ni ombre. Le relief faisait lire ces
-      // programmes comme des objets empilés, alors que la maquette les veut en
-      // bandes successives.
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () => _play(context),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Titre d'abord, puis l'intervalle : l'ordre de la maquette.
-                // L'inverser donnait l'horaire comme une ligne d'en-tête et le
-                // titre comme une légende.
-                Text(
-                  slot.title,
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _range,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                if (slot.description.isNotEmpty) ...[
-                  const SizedBox(height: 6),
+    final scheme = theme.colorScheme;
+    // Une ligne = une carte pleine : le fond doit se lire sur l'écran, et se
+    // teinter au focus en plus de l'anneau.
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: _FocusFill(
+        onActivate: () => _play(context),
+        builder: (context, focused) => Material(
+          color: focused
+              ? Color.alphaBlend(
+                  scheme.primary.withValues(alpha: 0.16),
+                  scheme.surfaceContainerHigh,
+                )
+              : scheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(12),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            // Un seul arrêt de focus par ligne : celui de TvFocus. Un InkWell
+            // focalisable doublait chaque ligne au D-pad (deux appuis).
+            canRequestFocus: false,
+            onTap: () => _play(context),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Titre d'abord, puis l'intervalle : l'ordre de la maquette.
+                  // L'inverser donnait l'horaire comme une ligne d'en-tête et le
+                  // titre comme une légende.
                   Text(
-                    slot.description,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall,
+                    slot.title,
+                    style: theme.textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
                   ),
-                ],
-                if (slot.host.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.person_outline,
-                        size: 14,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          slot.host,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                  const SizedBox(height: 4),
+                  Text(
+                    _range,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  if (slot.description.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      slot.description,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                  if (slot.host.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.person_outline,
+                          size: 14,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            slot.host,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
                           ),
                         ),
-                      ),
-                      const Icon(
-                        Icons.play_circle_outline_rounded,
-                        size: 26,
-                      ),
-                      const SizedBox(width: 8),
-                      FavoriteToggle(entry: _favoriteEntry),
-                    ],
-                  ),
-                ] else
-                  Row(
-                    children: [
-                      const Spacer(),
-                      const Icon(Icons.play_circle_outline_rounded, size: 26),
-                      const SizedBox(width: 8),
-                      FavoriteToggle(entry: _favoriteEntry),
-                    ],
-                  ),
-              ],
+                        const Icon(
+                          Icons.play_circle_outline_rounded,
+                          size: 26,
+                        ),
+                        const SizedBox(width: 8),
+                        FavoriteToggle(entry: _favoriteEntry, focusable: false),
+                      ],
+                    ),
+                  ] else
+                    Row(
+                      children: [
+                        const Spacer(),
+                        const Icon(Icons.play_circle_outline_rounded, size: 26),
+                        const SizedBox(width: 8),
+                        FavoriteToggle(entry: _favoriteEntry, focusable: false),
+                      ],
+                    ),
+                ],
+              ),
             ),
           ),
         ),

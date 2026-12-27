@@ -13,7 +13,11 @@ class _NoActiveBanner extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: scheme.secondaryContainer.withValues(alpha: 0.3),
+        // Fonds pleins : un fond translucide s'effaçait sur le noir de la page.
+        color: Color.alphaBlend(
+          scheme.secondaryContainer.withValues(alpha: 0.35),
+          scheme.surfaceContainerHigh,
+        ),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: scheme.secondary.withValues(alpha: 0.5)),
       ),
@@ -97,7 +101,10 @@ class _CategoryFilterInfoBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
-        color: scheme.secondaryContainer.withValues(alpha: 0.45),
+        color: Color.alphaBlend(
+          scheme.secondaryContainer.withValues(alpha: 0.45),
+          scheme.surfaceContainerHigh,
+        ),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: scheme.secondary.withValues(alpha: 0.25),
@@ -128,6 +135,9 @@ class _SubscriptionCard extends ConsumerWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
+  /// Focus initial du D-pad : l'abonnement actif (ou le premier à défaut).
+  final bool autofocus;
+
   const _SubscriptionCard({
     required this.subscription,
     required this.isActive,
@@ -137,6 +147,7 @@ class _SubscriptionCard extends ConsumerWidget {
     required this.onTest,
     required this.onEdit,
     required this.onDelete,
+    this.autofocus = false,
   });
 
   @override
@@ -168,14 +179,19 @@ class _SubscriptionCard extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(14, 14, 6, 14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-        color: scheme.surfaceContainerLowest.withValues(alpha: 0.5),
-        border:
-            Border.all(color: scheme.outlineVariant.withValues(alpha: 0.35)),
+        // Fond plein : la carte doit se lire sur l'écran (un fond translucide
+        // s'effaçait sur le noir de la page).
+        color: scheme.surfaceContainerHigh,
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           TvFocus(
+            autofocus: autofocus,
+            circular: true,
+            glow: false,
+            focusScale: 1.03,
             onActivate: onTap,
             child: GestureDetector(
               onTap: onTap,
@@ -193,8 +209,11 @@ class _SubscriptionCard extends ConsumerWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: isActive
-                        ? scheme.primaryContainer.withValues(alpha: 0.35)
-                        : scheme.surfaceContainerLow,
+                        ? Color.alphaBlend(
+                            scheme.primaryContainer.withValues(alpha: 0.55),
+                            scheme.surfaceContainerHighest,
+                          )
+                        : scheme.surfaceContainerHighest,
                     border: Border.all(
                       color: isActive
                           ? scheme.primary
@@ -313,10 +332,12 @@ class _SubscriptionCard extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               TvFocus(
+                circular: true,
+                glow: false,
                 onActivate:
                     isTesting ? null : () => _testWithErrorDialog(context, ref),
                 child: ExcludeFocus(
-                  child: IconButton(
+                  child: IconButton.filledTonal(
                     tooltip: l.subscriptionTestAction,
                     icon: const Icon(Icons.wifi_find),
                     onPressed: isTesting
@@ -325,20 +346,26 @@ class _SubscriptionCard extends ConsumerWidget {
                   ),
                 ),
               ),
+              const SizedBox(height: 4),
               TvFocus(
+                circular: true,
+                glow: false,
                 onActivate: onEdit,
                 child: ExcludeFocus(
-                  child: IconButton(
+                  child: IconButton.filledTonal(
                     tooltip: l.profileEdit,
                     icon: const Icon(Icons.edit),
                     onPressed: onEdit,
                   ),
                 ),
               ),
+              const SizedBox(height: 4),
               TvFocus(
+                circular: true,
+                glow: false,
                 onActivate: onDelete,
                 child: ExcludeFocus(
-                  child: IconButton(
+                  child: IconButton.filledTonal(
                     tooltip: l.profileDelete,
                     icon: const Icon(Icons.delete),
                     onPressed: onDelete,

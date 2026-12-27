@@ -18,6 +18,7 @@ class FavoriteToggle extends ConsumerWidget {
     required this.entry,
     this.showMessage = true,
     this.overlay = false,
+    this.focusable = true,
   });
 
   /// [overlay] = variante en fondu sur un poster (cartes MediaCard) :
@@ -25,11 +26,17 @@ class FavoriteToggle extends ConsumerWidget {
   /// Sinon : IconButton classique (trailing de ligne / liste).
   const FavoriteToggle.overlay({super.key, required this.entry})
       : showMessage = true,
-        overlay = true;
+        overlay = true,
+        focusable = false;
 
   final FavoriteEntry entry;
   final bool showMessage;
   final bool overlay;
+
+  /// `false` : le cœur n'est pas un arrêt de focus à part. Au D-pad, un appui
+  /// long sur OK, déclaré au [TvFocus] de la ligne, bascule le favori ; le
+  /// toucher reste actif.
+  final bool focusable;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -95,7 +102,24 @@ class FavoriteToggle extends ConsumerWidget {
       );
     }
 
-    return IconButton(
+    return _heartButton(
+      focusable: focusable,
+      onToggle: onToggle,
+      isFavorite: isFavorite,
+      l: l,
+      context: context,
+    );
+  }
+
+  Widget _heartButton({
+    required bool focusable,
+    required Future<void> Function() onToggle,
+    required bool isFavorite,
+    required AppLocalizations l,
+    required BuildContext context,
+  }) {
+    if (!focusable) registerTvFavoriteToggle(context, onToggle);
+    final button = IconButton(
       tooltip: isFavorite ? l.favoritesRemove : l.favoritesAdd,
       icon: Icon(
         isFavorite ? Icons.favorite : Icons.favorite_border,
@@ -103,6 +127,7 @@ class FavoriteToggle extends ConsumerWidget {
       ),
       onPressed: onToggle,
     );
+    return focusable ? button : ExcludeFocus(child: button);
   }
 
   /// Clé canonique alignée sur [FavoritesNotifier] : les entrées construites à

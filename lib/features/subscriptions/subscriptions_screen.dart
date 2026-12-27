@@ -8,6 +8,7 @@ import 'package:orbit_3d_flutter/core/utils/logger_service.dart';
 import 'package:orbit_3d_flutter/core/constants/app_constants.dart';
 import 'package:orbit_3d_flutter/core/widgets/orbit_logo_icon.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
+import 'package:orbit_3d_flutter/core/widgets/tv_focus_ring.dart';
 import 'package:orbit_3d_flutter/features/startup/refresh_progress_screen.dart';
 import 'package:orbit_3d_flutter/features/subscriptions/widgets/connection_error_dialog.dart';
 import 'package:orbit_3d_flutter/services/user_friendly_error.dart';
@@ -54,6 +55,7 @@ class SubscriptionsScreen extends ConsumerStatefulWidget {
 class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
   bool _refreshing = false;
   bool _activating = false;
+  bool _autofocusPending = true;
   static const _restartChannel = MethodChannel('orbit/restart');
 
   Future<void> _forceRefresh() async {
@@ -91,18 +93,24 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: context.canPop()
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back_rounded),
-                tooltip: l.profileBack,
-                onPressed: () => context.pop(),
+            ? TvFocusRing(
+                circular: true,
+                child: IconButton(
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  tooltip: l.profileBack,
+                  onPressed: () => context.pop(),
+                ),
               )
             : null,
         title: Text(l.subscriptionTitle),
         actions: [
-          IconButton(
-            tooltip: l.addSubscription,
-            icon: const Icon(Icons.add_rounded),
-            onPressed: () => _showAddSubscriptionDialog(context),
+          TvFocusRing(
+            circular: true,
+            child: IconButton(
+              tooltip: l.addSubscription,
+              icon: const Icon(Icons.add_rounded),
+              onPressed: () => _showAddSubscriptionDialog(context),
+            ),
           ),
         ],
       ),
@@ -200,6 +208,16 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
     double circleDiameter,
   ) {
     final cardWidth = circleDiameter + 84;
+    // Focus initial du D-pad : une seule fois, et seulement si la page est au
+    // premier plan. Sinon une carte créée derrière un dialogue (ajout d'un
+    // abonnement) lui volait le focus.
+    final autofocusAllowed =
+        _autofocusPending && (ModalRoute.of(context)?.isCurrent ?? true);
+    if (autofocusAllowed) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _autofocusPending = false;
+      });
+    }
     return ListView.separated(
       key: const PageStorageKey<String>('subscriptions-carousel'),
       scrollDirection: Axis.horizontal,
@@ -214,6 +232,8 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
           child: _SubscriptionCard(
             subscription: sub,
             isActive: isActive,
+            autofocus: autofocusAllowed &&
+                (activeId == null ? index == 0 : isActive),
             isPossibleDuplicate: duplicateIds.contains(sub.id),
             circleDiameter: circleDiameter,
             onTap: () async {

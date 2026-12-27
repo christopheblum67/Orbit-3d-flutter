@@ -31,6 +31,20 @@ SliverGridDelegate channelGridDelegate({bool isTv = false}) => isTv
 /// Marge de grille commune aux écrans de chaînes.
 const channelGridPadding = EdgeInsets.symmetric(horizontal: 8, vertical: 8);
 
+/// Décalage de défilement approximatif pour amener la rangée de [index] dans
+/// la zone construite, afin que le focus automatique d'une tuile éloignée
+/// puisse s'appliquer (une grille paresseuse ne construit que le visible).
+double channelGridOffsetFor(int index, double width, bool isTv) {
+  if (index < 0) return 0;
+  final inner = width - channelGridPadding.horizontal;
+  final cols = isTv ? 5 : (inner / 133).ceil().clamp(1, 100);
+  final spacing = isTv ? 20.0 : 8.0;
+  final tileW = (inner - spacing * (cols - 1)) / cols;
+  final rowH = tileW / 0.67 + spacing;
+  final row = index ~/ cols;
+  return row > 1 ? (row - 1) * rowH : 0;
+}
+
 /// Tuile de chaîne, partagée par le Live TV et le Replay.
 ///
 /// Reprend exactement les réglages du Live TV — logo en `contain` avec marge
