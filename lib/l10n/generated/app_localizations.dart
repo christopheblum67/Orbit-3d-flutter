@@ -550,6 +550,36 @@ abstract class AppLocalizations {
   /// **'Choisissez un profil'**
   String get onboardingChooseProfile;
 
+  /// No description provided for @onboardingChooseRenderer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Moteur de rendu'**
+  String get onboardingChooseRenderer;
+
+  /// No description provided for @onboardingRendererSkiaDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus fluide sur les appareils modestes (TV d\'entrée de gamme) · ≈ 60 à 80 Mo de mémoire en plus'**
+  String get onboardingRendererSkiaDescription;
+
+  /// No description provided for @onboardingRendererImpellerDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Moteur récent, adapté aux téléphones et aux TV puissantes'**
+  String get onboardingRendererImpellerDescription;
+
+  /// No description provided for @onboardingActiveRenderer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Moteur de rendu actif'**
+  String get onboardingActiveRenderer;
+
+  /// No description provided for @onboardingRendererRestart.
+  ///
+  /// In fr, this message translates to:
+  /// **'Appliqué au prochain démarrage de l\'application.'**
+  String get onboardingRendererRestart;
+
   /// No description provided for @onboardingRecommendedProfile.
   ///
   /// In fr, this message translates to:

@@ -35,6 +35,18 @@ object HardwareChannel {
                         ),
                     )
                 }
+                "getRenderer" -> {
+                    result.success(
+                        mapOf(
+                            "active" to MainActivity.activeRenderer,
+                            "stored" to RendererPrefs.stored(context),
+                        ),
+                    )
+                }
+                "setRenderer" -> {
+                    val engine = call.argument<String>("engine")
+                    result.success(engine != null && RendererPrefs.store(context, engine))
+                }
                 "setKeepScreenOn" -> {
                     val enabled = call.argument<Boolean>("enabled") == true
                     val activity = context as? android.app.Activity

@@ -1,5 +1,6 @@
 package com.example.orbit_3d_flutter
 
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -25,19 +26,41 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
-     * Skia sur TV, Impeller ailleurs.
+     * Moteur de rendu : Skia ou Impeller, choisi au diagnostic (Dart enregistre
+     * le choix via `HardwareChannel.setRenderer`, lu ici avant la création du
+     * moteur). Sans choix enregistré, même règle que le profil Eco du
+     * diagnostic : Skia sous 3 Go de RAM, Impeller ailleurs.
      *
-     * Mesuré sur la TCL (SoC d'entrée de gamme, 60 Hz) avec SurfaceFlinger
-     * (`dumpsys SurfaceFlinger --latency`), défilement D-pad des Films : Impeller
-     * ≈ 25 fps, Skia ≈ 31-32 fps (+28 %), sans image > 66 ms. Le manifeste garde
-     * Impeller pour les téléphones.
+     * Mesuré sur la TCL (2 Go, 60 Hz) avec SurfaceFlinger (`dumpsys
+     * SurfaceFlinger --latency`), défilement D-pad des Films : Impeller
+     * ≈ 25 fps, Skia ≈ 30 fps, première image 0,7 s contre 1,8 s.
      */
     override fun getFlutterShellArgs(): FlutterShellArgs {
         val args = super.getFlutterShellArgs()
-        if (isTvDevice()) {
+        val engine = RendererPrefs.stored(this) ?: defaultRenderer()
+        activeRenderer = engine
+        if (engine == RendererPrefs.SKIA) {
             args.add("--enable-impeller=false")
         }
         return args
+    }
+
+    private fun defaultRenderer(): String {
+        val activityManager = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val memoryInfo = ActivityManager.MemoryInfo()
+        activityManager.getMemoryInfo(memoryInfo)
+        val totalMb = memoryInfo.totalMem / (1024 * 1024)
+        return if (activityManager.isLowRamDevice || totalMb < 3072) {
+            RendererPrefs.SKIA
+        } else {
+            RendererPrefs.IMPELLER
+        }
+    }
+
+    companion object {
+        /** Moteur avec lequel ce processus a démarré (lu par le diagnostic). */
+        @Volatile
+        var activeRenderer: String = RendererPrefs.IMPELLER
     }
 
     private fun isTvDevice(): Boolean {

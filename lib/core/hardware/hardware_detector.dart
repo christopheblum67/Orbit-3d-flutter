@@ -26,6 +26,35 @@ enum DeviceProfile {
   }
 }
 
+/// Moteur de rendu de Flutter sur Android, choisi au diagnostic (premier
+/// démarrage ou Réglages › Profil appareil & Diagnostic) et appliqué au
+/// démarrage suivant de l'application.
+enum RenderEngine {
+  skia,
+  impeller;
+
+  /// Skia sur les appareils modestes (profil Eco), Impeller ailleurs.
+  ///
+  /// Mesuré sur une TV de 2 Go (profil Eco), défilement des Films :
+  /// ≈ 30 fps en Skia contre ≈ 25 fps en Impeller, 1re image 0,7 s contre
+  /// 1,8 s, pour ≈ +60 à 80 Mo de mémoire. Le démarrage natif applique la
+  /// même règle (RAM < 3 Go) tant qu'aucun choix n'est enregistré.
+  static RenderEngine forProfile(DeviceProfile profile) =>
+      profile == DeviceProfile.eco ? RenderEngine.skia : RenderEngine.impeller;
+
+  static RenderEngine? fromStoredName(String? name) {
+    for (final e in RenderEngine.values) {
+      if (e.name == name) return e;
+    }
+    return null;
+  }
+
+  String get label => switch (this) {
+        RenderEngine.skia => 'Skia',
+        RenderEngine.impeller => 'Impeller',
+      };
+}
+
 /// Nature de la connexion réseau au moment du diagnostic.
 enum ConnectionKind { ethernet, wifi, mobile, other, none }
 
@@ -42,6 +71,7 @@ class HardwareSpecs {
     required this.connection,
     required this.recommendedProfile,
     this.chipset = '',
+    this.activeRenderer,
   });
 
   final String deviceName;
@@ -54,6 +84,13 @@ class HardwareSpecs {
   final ConnectionKind connection;
   final DeviceProfile recommendedProfile;
   final String chipset;
+
+  /// Moteur de rendu avec lequel l'application tourne actuellement (`null` si
+  /// le canal natif est indisponible).
+  final RenderEngine? activeRenderer;
+
+  RenderEngine get recommendedRenderer =>
+      RenderEngine.forProfile(recommendedProfile);
 
   String get memoryLabel => totalRamMb > 0
       ? (totalRamMb >= 1024
@@ -85,6 +122,19 @@ class HardwareDetectorService {
 
   static Future<bool> isTv() async =>
       _isTv(await DeviceInfoPlugin().androidInfo);
+
+  /// Enregistre le moteur de rendu à utiliser au prochain démarrage (lu par
+  /// `MainActivity` avant la création du moteur Flutter). N'attend pas plus de
+  /// 2 s : un canal muet ne doit pas bloquer la validation du diagnostic.
+  static Future<void> setRenderEngine(RenderEngine engine) async {
+    await safeAsync<Object?>(
+      () => _memoryChannel.invokeMethod<Object?>(
+        'setRenderer',
+        {'engine': engine.name},
+      ).timeout(const Duration(seconds: 2)),
+      context: 'HardwareDetectorService.setRenderEngine',
+    );
+  }
 
   static Future<HardwareSpecs> analyze() async {
     final android = DeviceInfoPlugin().androidInfo;
@@ -124,6 +174,14 @@ class HardwareDetectorService {
     }
     // Canal natif indisponible (émulateur/tests) : on gère sans.
 
+    final renderer = (await safeAsync<Map<Object?, Object?>?>(
+      () async =>
+          await _memoryChannel.invokeMethod<Map<Object?, Object?>>('getRenderer'),
+      context: 'HardwareDetectorService.analyze.renderer',
+    ))
+        .valueOrNull;
+    final activeRenderer =
+        RenderEngine.fromStoredName(renderer?['active'] as String?);
     var connection = ConnectionKind.none;
     final results = (await safeAsync<List<ConnectivityResult>>(
       () => Connectivity().checkConnectivity(),
@@ -150,6 +208,7 @@ class HardwareDetectorService {
       sdkInt: sdkInt,
       connection: connection,
       chipset: chipset,
+      activeRenderer: activeRenderer,
       recommendedProfile: _recommend(
         totalRamMb: totalRamMb,
         lowRam: lowRam,

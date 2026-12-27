@@ -266,6 +266,23 @@ class AppLocalizationsAr extends AppLocalizations {
   String get onboardingChooseProfile => 'اختر ملفاً';
 
   @override
+  String get onboardingChooseRenderer => 'محرك العرض';
+
+  @override
+  String get onboardingRendererSkiaDescription =>
+      'أكثر سلاسة على الأجهزة المتواضعة (أجهزة التلفاز الأساسية) · نحو 60 إلى 80 ميغابايت ذاكرة إضافية';
+
+  @override
+  String get onboardingRendererImpellerDescription =>
+      'محرك حديث، مناسب للهواتف وأجهزة التلفاز القوية';
+
+  @override
+  String get onboardingActiveRenderer => 'محرك العرض الحالي';
+
+  @override
+  String get onboardingRendererRestart => 'يُطبَّق عند التشغيل التالي للتطبيق.';
+
+  @override
   String get onboardingRecommendedProfile => 'الملف الموصى به';
 
   @override

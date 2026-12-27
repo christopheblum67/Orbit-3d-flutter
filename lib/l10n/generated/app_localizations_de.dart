@@ -270,6 +270,24 @@ class AppLocalizationsDe extends AppLocalizations {
   String get onboardingChooseProfile => 'Profil auswählen';
 
   @override
+  String get onboardingChooseRenderer => 'Rendering-Engine';
+
+  @override
+  String get onboardingRendererSkiaDescription =>
+      'Flüssiger auf einfachen Geräten (Einsteiger-TVs) · etwa 60 bis 80 MB mehr Speicher';
+
+  @override
+  String get onboardingRendererImpellerDescription =>
+      'Neuere Engine, geeignet für Smartphones und leistungsstarke TVs';
+
+  @override
+  String get onboardingActiveRenderer => 'Aktive Rendering-Engine';
+
+  @override
+  String get onboardingRendererRestart =>
+      'Wird beim nächsten Start der App angewendet.';
+
+  @override
   String get onboardingRecommendedProfile => 'Empfohlenes Profil';
 
   @override

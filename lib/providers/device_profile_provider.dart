@@ -17,5 +17,15 @@ final deviceProfileProvider = Provider<DeviceProfile>((ref) {
 /// Clé de réglage stockée pour [deviceProfileProvider].
 const kDeviceProfileKey = 'device_profile';
 
+/// Moteur de rendu choisi au diagnostic (`skia` ou `impeller`), appliqué au
+/// démarrage suivant ; absent tant que l'utilisateur n'a rien validé.
+const kRenderEngineKey = 'render_engine';
+
+final renderEngineProvider = Provider<RenderEngine?>((ref) {
+  final storage = ref.watch(storageServiceProvider);
+  final raw = storage.getSetting(kRenderEngineKey);
+  return RenderEngine.fromStoredName(raw is String ? raw : null);
+});
+
 /// Flag de premier lancement : écran de diagnostic terminé.
 const kOnboardingDoneKey = 'onboarding_done';

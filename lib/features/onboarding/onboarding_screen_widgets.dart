@@ -48,6 +48,7 @@ class _DeviceRow extends StatelessWidget {
 /// Option focale (d-pad) : sélectionnable quand [onTap] n'est pas null.
 class _FocusableOption extends StatefulWidget {
   const _FocusableOption({
+    super.key,
     required this.child,
     this.onTap,
     required this.selected,

@@ -40,6 +40,9 @@ class _OnboardingConfigScreenState
   late Future<HardwareSpecs> _detection;
   HardwareSpecs? _specs;
   DeviceProfile? _selected;
+
+  /// Moteur choisi explicitement ; sinon il suit le profil affiché.
+  RenderEngine? _selectedEngine;
   bool _saving = false;
 
   @override
@@ -48,15 +51,22 @@ class _OnboardingConfigScreenState
     _detection = ref.read(deviceHardwareDetectionProvider)();
   }
 
+  RenderEngine _engineFor(DeviceProfile profile) =>
+      _selectedEngine ?? RenderEngine.forProfile(profile);
+
   Future<void> _validate() async {
     final profile = _selected ?? _specs?.recommendedProfile;
     if (profile == null || _saving) return;
     setState(() => _saving = true);
     final storage = ref.read(storageServiceProvider);
+    final engine = _engineFor(profile);
     await storage.setSetting(kDeviceProfileKey, profile.name);
+    await storage.setSetting(kRenderEngineKey, engine.name);
+    await HardwareDetectorService.setRenderEngine(engine);
     await storage.setSetting(kOnboardingDoneKey, true);
     if (!mounted) return;
     ref.invalidate(deviceProfileProvider);
+    ref.invalidate(renderEngineProvider);
     context.go('/startup');
   }
 
@@ -162,6 +172,109 @@ class _OnboardingConfigScreenState
             label: l.sdkAndroid,
             value: specs.sdkInt > 0 ? 'API ${specs.sdkInt}' : '—',
           ),
+          if (specs.activeRenderer != null)
+            _DeviceRow(
+              icon: Icons.layers_outlined,
+              label: l.onboardingActiveRenderer,
+              value: specs.activeRenderer!.label,
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Choix du moteur de rendu : celui du profil affiché est recommandé et
+  /// présélectionné ; un choix explicite l'emporte ensuite sur le profil.
+  Widget _buildRendererCard(HardwareSpecs specs, DeviceProfile profile) {
+    final scheme = Theme.of(context).colorScheme;
+    final l = AppLocalizations.of(context);
+    final chosen = _engineFor(profile);
+    final recommended = RenderEngine.forProfile(profile);
+
+    Widget option(RenderEngine engine) {
+      final isSelected = chosen == engine;
+      final description = switch (engine) {
+        RenderEngine.skia => l.onboardingRendererSkiaDescription,
+        RenderEngine.impeller => l.onboardingRendererImpellerDescription,
+      };
+      return _FocusableOption(
+        key: ValueKey('render-engine-${engine.name}'),
+        onTap: _saving ? null : () => setState(() => _selectedEngine = engine),
+        selected: isSelected,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: engine == recommended
+                ? scheme.primaryContainer
+                : scheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isSelected ? scheme.primary : scheme.outlineVariant,
+              width: isSelected ? 2.5 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      engine.label,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      description,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+              if (isSelected) Icon(Icons.check_circle, color: scheme.primary),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final other = RenderEngine.values.firstWhere((e) => e != recommended);
+    return Container(
+      key: const ValueKey('render-engine-options'),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l.onboardingChooseRenderer,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+          ),
+          const SizedBox(height: 10),
+          option(recommended),
+          const SizedBox(height: 8),
+          option(other),
+          if (specs.activeRenderer != null &&
+              specs.activeRenderer != chosen) ...[
+            const SizedBox(height: 8),
+            Text(
+              l.onboardingRendererRestart,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ],
         ],
       ),
     );
@@ -287,6 +400,14 @@ class _OnboardingConfigScreenState
                   _specs ??= specs;
                   final recommended = specs.recommendedProfile;
                   final displayed = _selected ?? recommended;
+                  final deviceColumn = Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildDeviceCard(specs),
+                      const SizedBox(height: 16),
+                      _buildRendererCard(specs, displayed),
+                    ],
+                  );
                   final profileOptions = Column(
                     key: const ValueKey('device-profile-options'),
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -320,7 +441,7 @@ class _OnboardingConfigScreenState
                             ? Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Expanded(child: _buildDeviceCard(specs)),
+                                  Expanded(child: deviceColumn),
                                   const SizedBox(width: 16),
                                   Expanded(child: profileOptions),
                                 ],
@@ -328,7 +449,7 @@ class _OnboardingConfigScreenState
                             : Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  _buildDeviceCard(specs),
+                                  deviceColumn,
                                   const SizedBox(height: 16),
                                   profileOptions,
                                 ],

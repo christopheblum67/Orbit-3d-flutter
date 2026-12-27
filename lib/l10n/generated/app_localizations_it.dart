@@ -269,6 +269,24 @@ class AppLocalizationsIt extends AppLocalizations {
   String get onboardingChooseProfile => 'Scegli un profilo';
 
   @override
+  String get onboardingChooseRenderer => 'Motore di rendering';
+
+  @override
+  String get onboardingRendererSkiaDescription =>
+      'Più fluido sui dispositivi modesti (TV di fascia bassa) · circa 60-80 MB di memoria in più';
+
+  @override
+  String get onboardingRendererImpellerDescription =>
+      'Motore recente, adatto a smartphone e TV potenti';
+
+  @override
+  String get onboardingActiveRenderer => 'Motore di rendering attivo';
+
+  @override
+  String get onboardingRendererRestart =>
+      'Applicato al prossimo avvio dell\'app.';
+
+  @override
   String get onboardingRecommendedProfile => 'Profilo consigliato';
 
   @override
