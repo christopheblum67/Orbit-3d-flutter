@@ -95,6 +95,27 @@ void main() {
     expect(await db.count(CatalogKind.vod, sub), 3);
   });
 
+  test('warmUp opens the database before the first query and never throws',
+      () async {
+    final coldPath = '${dir.path}\\cold.db';
+    final cold = CatalogDb.forTesting(coldPath);
+    expect(File(coldPath).existsSync(), isFalse);
+
+    await cold.warmUp();
+
+    expect(File(coldPath).existsSync(), isTrue);
+    expect(cold.isAvailable, isTrue);
+    await cold.warmUp();
+    expect(cold.isAvailable, isTrue);
+    await cold.closeForTesting();
+
+    // Un dossier à la place du fichier : l'ouverture échoue sans exception.
+    final broken = CatalogDb.forTesting(dir.path);
+    await broken.warmUp();
+    expect(broken.isAvailable, isFalse);
+    await broken.warmUp();
+  });
+
   group('comptages mémorisés', () {
     // Un comptage parcourt le catalogue (jusqu'à 5 s sur la TV) sur l'unique
     // thread SQLite natif, que partage le cache d'images : il n'est recalculé

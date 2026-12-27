@@ -150,6 +150,23 @@ class CatalogDb {
     return _opening ??= _open();
   }
 
+  /// Ouvre (et migre au besoin) la base sans attendre la première requête.
+  ///
+  /// Après une mise à jour qui ajoute une migration, la première ouverture peut
+  /// durer plusieurs dizaines de secondes sur une TV d'entrée de gamme
+  /// (création d'index sur ≈ 100 000 lignes). La lancer pendant que
+  /// l'utilisateur choisit son profil évite de la payer devant l'accueil. Sans
+  /// effet si la base est déjà ouverte, en cours d'ouverture ou indisponible ;
+  /// ne lève jamais.
+  Future<void> warmUp() async {
+    if (_failed) return;
+    try {
+      await _db();
+    } catch (_) {
+      // `_open` journalise déjà l'échec et marque la base indisponible.
+    }
+  }
+
   Future<int> _databaseBytes(String path) async {
     var total = 0;
     for (final suffix in const ['', '-wal', '-shm', '-journal']) {

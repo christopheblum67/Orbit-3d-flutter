@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:orbit_3d_flutter/providers/catalog_db_provider.dart';
 import 'package:orbit_3d_flutter/core/widgets/home_menu_drawer.dart';
 import 'package:orbit_3d_flutter/core/widgets/tv_focus.dart';
 import 'package:orbit_3d_flutter/core/widgets/widgets.dart';
@@ -50,6 +53,14 @@ class _ProfileSelectionScreenState
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => StartupTrace.mark('profiles_first_frame'),
     );
+    // Le choix du profil laisse plusieurs secondes : on en profite pour ouvrir
+    // (et migrer, après une mise à jour) la base du catalogue, afin que l'accueil
+    // ne l'attende pas.
+    try {
+      unawaited(ref.read(catalogDatabaseProvider).warmUp());
+    } catch (_) {
+      // Pré-ouverture opportuniste : jamais bloquante.
+    }
   }
 
   @override
