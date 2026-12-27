@@ -904,29 +904,49 @@ void main() {
       });
     }
 
-    test('une recherche pendant la construction attend l’index, puis répond en mémoire',
+    test('instr et LIKE donnent le même résultat, caractères spéciaux compris',
         () async {
-      final fresh = CatalogDb.forTesting('${dir.path}\\gate.db');
-      addTearDown(fresh.closeForTesting);
-      await fresh.replaceMovies(sub, 'g1', [
-        _movie('1', 'Matrix'),
-        _movie('2', 'Alien'),
-      ]);
-      final release = Completer<void>();
-      fresh.memoryBuildGateForTesting = () => release.future;
-      unawaited(fresh.prepareSearch(kind: CatalogKind.vod, subKey: sub));
-
-      final answer = fresh.queryMovies(
-        sub,
-        filter: const CatalogFilter(query: 'matrix'),
-      );
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-      // La requête n'a pas lancé de parcours SQL concurrent : elle attend.
-      expect(fresh.memoryIndexReady(CatalogKind.vod, sub), isFalse);
-      release.complete();
-
-      expect((await answer).map((m) => m.id), ['1']);
-      expect(fresh.memoryIndexReady(CatalogKind.vod, sub), isTrue);
+      final special = [
+        _movie('s1', '100% Pur_Sang', genre: 'Drame'),
+        _movie('s2', r'Back\Slash', genre: 'Action'),
+        _movie('s3', 'Étoile ÉTÉ', genre: 'Comédie'),
+        _movie('s4', 'Plain', genre: 'a%b'),
+        _movie('s5', 'Underscore', genre: 'x_y'),
+      ];
+      await db.replaceMovies(sub, 'special', special);
+      db.memorySearchEnabled = false;
+      addTearDown(() => CatalogDb.useInstrSearch = true);
+      for (final query in const [
+        '%',
+        '_',
+        r'\',
+        'ÉTOILE',
+        'été',
+        'pur_s',
+        'a%b',
+        'x_y',
+        '  plain ',
+        'zzz',
+      ]) {
+        final q = query.trim().toLowerCase();
+        final expected = [
+          for (final m in special)
+            if ('${m.title.toLowerCase()}\u0001${m.genre.toLowerCase()}'
+                .contains(q))
+              m.id,
+        ]..sort();
+        for (final instr in [true, false]) {
+          CatalogDb.useInstrSearch = instr;
+          final got = await db.queryMovies(
+            sub,
+            filter: CatalogFilter(query: query),
+            sort: CatalogSort.title,
+            limit: 100,
+          );
+          expect(got.map((m) => m.id).toList()..sort(), expected,
+              reason: 'q="$query" instr=$instr',);
+        }
+      }
     });
 
     test('la copie en mémoire se recharge après une nouvelle génération',
@@ -936,7 +956,7 @@ void main() {
       await db.replaceMovies(sub, 'search2', [
         _movie('z1', 'Zorro Matrix', category: 'c9'),
       ]);
-      // Périmée : la requête attend le rechargement, puis répond en mémoire.
+      // Périmée : la requête SQL répond le temps du rechargement.
       expect(db.memoryIndexReady(CatalogKind.vod, sub), isFalse);
       final during = await db.queryMovies(
         sub,
